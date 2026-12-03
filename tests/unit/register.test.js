@@ -5,13 +5,28 @@ import { registerMarkup } from '~/tools/register.js';
 const SKILL_INPUT = {
    moduleId: 'wiretap-markup',
    name: 'markup',
-   files: ['skills/wiretap-markup/SKILL.md', 'skills/wiretap-markup/reference.md'],
+   files: [
+      'skills/wiretap-markup/SKILL.md',
+      'skills/wiretap-markup/reference.md',
+   ],
 };
 
 /** @type {object[]} Two fake tools. */
 const TOOLS = [
-   { definition: { name: 'one', version: '1.0.0' }, handler: () => 1 },
-   { definition: { name: 'two', version: '1.0.0' }, handler: () => 2 },
+   {
+      definition: {
+         name: 'one',
+         version: '1.0.0',
+      },
+      handler: () => 1,
+   },
+   {
+      definition: {
+         name: 'two',
+         version: '1.0.0',
+      },
+      handler: () => 2,
+   },
 ];
 
 afterEach(() => {
@@ -27,16 +42,31 @@ describe('registerMarkup', () => {
          apiVersion: 1,
          registerTool: (input) => {
             seen.push(input);
-            return { ok: true, name: `wiretap-markup__${input.name}` };
+            return {
+               ok: true,
+               name: `wiretap-markup__${input.name}`,
+            };
          },
-         registerSkill: async () => ({ ok: true, name: 'wiretap-markup__markup' }),
+         registerSkill: async () => ({
+            ok: true,
+            name: 'wiretap-markup__markup',
+         }),
       };
       /** @type {{ tools: object[], skill: object | null }} The outcomes. */
       const result = await registerMarkup(api, TOOLS);
-      expect(seen.map((s) => s.name)).toEqual(['one', 'two']);
-      expect(seen[0]).toMatchObject({ moduleId: 'wiretap-markup', handler: TOOLS[0].handler });
+      expect(seen.map((s) => s.name)).toEqual([
+         'one',
+         'two',
+      ]);
+      expect(seen[0]).toMatchObject({
+         moduleId: 'wiretap-markup',
+         handler: TOOLS[0].handler,
+      });
       expect(result.tools).toHaveLength(2);
-      expect(result.skill).toEqual({ ok: true, name: 'wiretap-markup__markup' });
+      expect(result.skill).toEqual({
+         ok: true,
+         name: 'wiretap-markup__markup',
+      });
    });
 
    it('registers the markup skill after the tools and returns its outcome', async () => {
@@ -49,19 +79,32 @@ describe('registerMarkup', () => {
          apiVersion: 1,
          registerTool: (input) => {
             calls.push(input.name);
-            return { ok: true, name: input.name };
+            return {
+               ok: true,
+               name: input.name,
+            };
          },
          registerSkill: async (input) => {
             calls.push('skill');
             skills.push(input);
-            return { ok: true, name: 'wiretap-markup__markup' };
+            return {
+               ok: true,
+               name: 'wiretap-markup__markup',
+            };
          },
       };
       /** @type {{ tools: object[], skill: object | null }} The outcomes. */
       const result = await registerMarkup(api, TOOLS);
-      expect(calls).toEqual(['one', 'two', 'skill']);
+      expect(calls).toEqual([
+         'one',
+         'two',
+         'skill',
+      ]);
       expect(skills).toEqual([SKILL_INPUT]);
-      expect(result.skill).toEqual({ ok: true, name: 'wiretap-markup__markup' });
+      expect(result.skill).toEqual({
+         ok: true,
+         name: 'wiretap-markup__markup',
+      });
    });
 
    it('warns about a refused skill with the reason', async () => {
@@ -70,12 +113,21 @@ describe('registerMarkup', () => {
       /** @type {object} The fake API refusing the skill. */
       const api = {
          apiVersion: 1,
-         registerTool: (input) => ({ ok: true, name: input.name }),
-         registerSkill: async () => ({ ok: false, reason: 'bad file' }),
+         registerTool: (input) => ({
+            ok: true,
+            name: input.name,
+         }),
+         registerSkill: async () => ({
+            ok: false,
+            reason: 'bad file',
+         }),
       };
       /** @type {{ tools: object[], skill: object | null }} The outcomes. */
       const result = await registerMarkup(api, TOOLS);
-      expect(result.skill).toEqual({ ok: false, reason: 'bad file' });
+      expect(result.skill).toEqual({
+         ok: false,
+         reason: 'bad file',
+      });
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy.mock.calls[0][0]).toContain('Wiretap refused the markup skill: bad file');
    });
@@ -87,7 +139,11 @@ describe('registerMarkup', () => {
       const registerTool = vi.fn();
       /** @type {import('vitest').Mock} The skill spy. */
       const registerSkill = vi.fn();
-      await registerMarkup({ apiVersion: 2, registerTool, registerSkill }, TOOLS);
+      await registerMarkup({
+         apiVersion: 2,
+         registerTool,
+         registerSkill,
+      }, TOOLS);
       expect(registerTool).not.toHaveBeenCalled();
       expect(registerSkill).not.toHaveBeenCalled();
       expect(spy).toHaveBeenCalledTimes(1);
@@ -104,12 +160,24 @@ describe('registerMarkup', () => {
          apiVersion: 1,
          registerTool: (input) => {
             names.push(input.name);
-            return input.name === 'one' ? { ok: false, reason: 'bad' } : { ok: true, name: input.name };
+            return input.name === 'one' ? {
+               ok: false,
+               reason: 'bad',
+            } : {
+               ok: true,
+               name: input.name,
+            };
          },
-         registerSkill: async () => ({ ok: true, name: 'wiretap-markup__markup' }),
+         registerSkill: async () => ({
+            ok: true,
+            name: 'wiretap-markup__markup',
+         }),
       };
       await registerMarkup(api, TOOLS);
-      expect(names).toEqual(['one', 'two']);
+      expect(names).toEqual([
+         'one',
+         'two',
+      ]);
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy.mock.calls[0][0]).toContain('Wiretap refused one: bad');
    });

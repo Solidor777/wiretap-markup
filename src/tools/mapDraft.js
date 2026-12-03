@@ -193,7 +193,10 @@ export async function mapDraftHandler(
    deps.store.set(target.key, draft);
    return {
       ...summarize(draft),
-      work: [work.width, work.height],
+      work: [
+         work.width,
+         work.height,
+      ],
    };
 }
 

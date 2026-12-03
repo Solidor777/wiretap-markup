@@ -30,13 +30,29 @@ import { pointAtOffset, polylineLength, projectOnPolyline } from '~/draft/geomet
 
 /** @type {Record<RunKind, OpeningKind[]>} The opening kinds each run kind accepts. */
 export const OPENING_KINDS_BY_RUN = {
-   wall: ['unknown', 'door', 'secret', 'window', 'gap'],
-   fence: ['unknown', 'door', 'gap'],
-   curtain: ['unknown', 'gap'],
+   wall: [
+      'unknown',
+      'door',
+      'secret',
+      'window',
+      'gap',
+   ],
+   fence: [
+      'unknown',
+      'door',
+      'gap',
+   ],
+   curtain: [
+      'unknown',
+      'gap',
+   ],
 };
 
 /** @type {string[]} The window styles. */
-const WINDOW_STYLES = ['clear', 'closeup'];
+const WINDOW_STYLES = [
+   'clear',
+   'closeup',
+];
 /** @type {number} The smallest close-up distance in spaces. */
 const SPACES_MIN = 0.25;
 /** @type {number} The largest close-up distance in spaces. */
@@ -81,7 +97,12 @@ function isNumber(value) {
  * @returns {Draft} The empty draft.
  */
 export function createDraft(source = 'trace') {
-   return { runs: [], nextRun: 1, nextOpening: 1, source };
+   return {
+      runs: [],
+      nextRun: 1,
+      nextOpening: 1,
+      source,
+   };
 }
 
 /**
@@ -149,7 +170,10 @@ function findOpening(draft, id) {
       /** @type {Opening | undefined} The opening with the given id, if any. */
       const opening = run.openings.find((candidate) => candidate.id === id);
       if (opening) {
-         return { run, opening };
+         return {
+            run,
+            opening,
+         };
       }
    }
    return undefined;
@@ -223,7 +247,12 @@ function reprojectOpenings(run, oldPoints, gridSize) {
  */
 function addRun(draft, kind, points, openings) {
    /** @type {Run} The run being added. */
-   const run = { id: `r${draft.nextRun}`, kind, points, openings };
+   const run = {
+      id: `r${draft.nextRun}`,
+      kind,
+      points,
+      openings,
+   };
    draft.nextRun += 1;
    draft.runs.push(run);
    return run;
@@ -314,7 +343,11 @@ function opSplit(draft, op) {
    /** @type {Opening[]} The openings that move to the new run, offsets reduced. */
    const moved = run.openings
       .filter((opening) => opening.from >= cut)
-      .map((opening) => ({ ...opening, from: round1(opening.from - cut), to: round1(opening.to - cut) }));
+      .map((opening) => ({
+         ...opening,
+         from: round1(opening.from - cut),
+         to: round1(opening.to - cut),
+      }));
    /** @type {number[]} The points of the new run. */
    const newPoints = run.points.slice(at * 2);
    run.openings = run.openings.filter((opening) => opening.to <= cut);
@@ -346,7 +379,11 @@ function reverseRun(run) {
       ...run,
       points,
       openings: run.openings
-         .map((opening) => ({ ...opening, from: round1(length - opening.to), to: round1(length - opening.from) }))
+         .map((opening) => ({
+            ...opening,
+            from: round1(length - opening.to),
+            to: round1(length - opening.from),
+         }))
          .reverse(),
    };
 }
@@ -386,10 +423,22 @@ function opJoin(draft, op) {
    // The orderings that need no reversal come first, so a tie keeps the runs' directions.
    /** @type {{ first: Run, second: Run }[]} The four ways to line the nearest ends up. */
    const pairs = [
-      { first: a, second: b },
-      { first: b, second: a },
-      { first: a, second: bBack },
-      { first: aBack, second: b },
+      {
+         first: a,
+         second: b,
+      },
+      {
+         first: b,
+         second: a,
+      },
+      {
+         first: a,
+         second: bBack,
+      },
+      {
+         first: aBack,
+         second: b,
+      },
    ];
    /** @type {{ first: Run, second: Run }} The pair with the closest ends. */
    let best = pairs[0];
@@ -452,7 +501,10 @@ function setWindowFields(opening, op, bounds) {
       }
       /** @type {number[]} The rounded point. */
       const inside = readPoints(op.inside, 2, bounds, 2);
-      opening.inside = [inside[0], inside[1]];
+      opening.inside = [
+         inside[0],
+         inside[1],
+      ];
    }
 }
 
@@ -535,7 +587,12 @@ function opOpening(draft, op, bounds) {
       fail('OPENING_OVERLAP', 'the opening overlaps another opening of the run');
    }
    /** @type {Opening} The new opening. */
-   const opening = { id: `o${draft.nextOpening}`, from, to, kind };
+   const opening = {
+      id: `o${draft.nextOpening}`,
+      from,
+      to,
+      kind,
+   };
    setWindowFields(opening, op, bounds);
    draft.nextOpening += 1;
    run.openings.push(opening);
@@ -594,5 +651,8 @@ export function applyEdits(draft, ops, bounds) {
          throw error;
       }
    });
-   return { draft: next, created };
+   return {
+      draft: next,
+      created,
+   };
 }

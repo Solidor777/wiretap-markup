@@ -231,9 +231,16 @@ export async function useAgentEndpoint(page) {
  * @returns {Promise<void>} Resolves once the setting reads the value.
  */
 export async function setSetting(page, namespace, key, value) {
-   await page.evaluate(([ns, name, stored]) => game.settings.set(ns, name, stored), [namespace, key, value]);
+   await page.evaluate(([ns, name, stored]) => game.settings.set(ns, name, stored), [
+      namespace,
+      key,
+      value,
+   ]);
    await expect
-      .poll(() => page.evaluate(([ns, name]) => game.settings.get(ns, name), [namespace, key]), {
+      .poll(() => page.evaluate(([ns, name]) => game.settings.get(ns, name), [
+         namespace,
+         key,
+      ]), {
          timeout: SETTING_POLL_MS,
       })
       .toEqual(value);

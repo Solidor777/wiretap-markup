@@ -56,7 +56,10 @@ function recordScene(world, id) {
    const record = readRecord();
    writeRecord({
       world,
-      ids: record?.world === world ? [...record.ids, id] : [id],
+      ids: record?.world === world ? [
+         ...record.ids,
+         id,
+      ] : [id],
    });
 }
 

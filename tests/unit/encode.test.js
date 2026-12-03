@@ -4,7 +4,11 @@ import { encodeWithin } from '~/view/encode.js';
 describe('encodeWithin', () => {
    it('shrinks until the PNG fits and reports the factor', async () => {
       /** @type {number[]} The base64 lengths the renders produce, in order. */
-      const sizes = [1_200_000, 1_000_000, 870_000];
+      const sizes = [
+         1_200_000,
+         1_000_000,
+         870_000,
+      ];
       /** @type {number[]} The factors the renders were asked for. */
       const factors = [];
       /**
@@ -18,8 +22,18 @@ describe('encodeWithin', () => {
       };
       /** @type {{ data: string, factor: number }} The encoded view. */
       const out = await encodeWithin(render);
-      expect([out.data.length, out.factor]).toEqual([870_000, 0.85 * 0.85]);
-      expect(factors).toEqual([1, 0.85, 0.85 * 0.85]);
+      expect([
+         out.data.length,
+         out.factor,
+      ]).toEqual([
+         870_000,
+         0.85 * 0.85,
+      ]);
+      expect(factors).toEqual([
+         1,
+         0.85,
+         0.85 * 0.85,
+      ]);
       expect(out.data.startsWith('data:')).toBe(false);
    });
 

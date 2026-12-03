@@ -8,7 +8,11 @@ export const FLAG_SCOPE = 'wiretap-markup';
 export const SETTING_WINDOW_STYLE = 'windowStyle';
 
 /** @type {readonly string[]} The values of the Default window style setting. */
-export const WINDOW_STYLES = ['clear', 'closeup', 'mixed'];
+export const WINDOW_STYLES = [
+   'clear',
+   'closeup',
+   'mixed',
+];
 
 /** @type {string} The Default window style when none is stored. */
 export const WINDOW_STYLE_DEFAULT = 'mixed';

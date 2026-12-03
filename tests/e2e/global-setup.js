@@ -14,10 +14,22 @@ import { restorePendingWorldState } from './worldState.js';
  * @returns {Promise<void>} Resolves once both builds exist, the map is written and the world holds no leftover.
  */
 export default async function globalSetup() {
-   execSync('npm run build', { cwd: WIRETAP_ROOT, stdio: 'inherit' });
-   execSync('npm run check:build', { cwd: WIRETAP_ROOT, stdio: 'inherit' });
-   execSync('npm run build', { cwd: REPO_ROOT, stdio: 'inherit' });
-   execSync('npm run check:build', { cwd: REPO_ROOT, stdio: 'inherit' });
+   execSync('npm run build', {
+      cwd: WIRETAP_ROOT,
+      stdio: 'inherit',
+   });
+   execSync('npm run check:build', {
+      cwd: WIRETAP_ROOT,
+      stdio: 'inherit',
+   });
+   execSync('npm run build', {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+   });
+   execSync('npm run check:build', {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+   });
    writeSyntheticMap();
    await restorePendingWorldState();
    /** @type {import('@playwright/test').Browser} A headless browser used only for the sweep. */

@@ -26,7 +26,10 @@ export async function encodeWithin(render, budget = IMAGE_BASE64_MAX) {
       /** @type {string} The base64 PNG data without its data URL prefix. */
       const data = render(factor).toDataURL('image/png').slice(PNG_DATA_URL_PREFIX.length);
       if (data.length <= budget) {
-         return { data, factor };
+         return {
+            data,
+            factor,
+         };
       }
       factor *= SHRINK;
    }

@@ -40,7 +40,12 @@ function count(mask) {
 describe('morphology', () => {
    test('dilate grows a pixel to a square and erode shrinks it back', () => {
       /** @type {Uint8Array} A single set pixel. */
-      const dot = maskOf(9, 9, [[4, 4, 1, 1]]);
+      const dot = maskOf(9, 9, [[
+         4,
+         4,
+         1,
+         1,
+      ]]);
       /** @type {Uint8Array} The grown mask. */
       const grown = dilate(dot, 9, 9, 2);
       expect(count(grown)).toBe(25);
@@ -48,17 +53,40 @@ describe('morphology', () => {
    });
 
    test('erode treats pixels outside the image as unset', () => {
-      expect(count(erode(maskOf(5, 5, [[0, 0, 5, 5]]), 5, 5, 1))).toBe(9);
+      expect(count(erode(maskOf(5, 5, [[
+         0,
+         0,
+         5,
+         5,
+      ]]), 5, 5, 1))).toBe(9);
    });
 
    test('closeMask fills a 2 px hole and openMask removes a 1 px speck', () => {
       /** @type {Uint8Array} A block with a 2 px hole. */
-      const holed = maskOf(20, 20, [[2, 2, 16, 16]]);
+      const holed = maskOf(20, 20, [[
+         2,
+         2,
+         16,
+         16,
+      ]]);
       holed[10 * 20 + 10] = 0;
       holed[10 * 20 + 11] = 0;
       expect(closeMask(holed, 20, 20, 2)[10 * 20 + 10]).toBe(1);
       /** @type {Uint8Array} A block and a speck. */
-      const specked = maskOf(20, 20, [[8, 8, 8, 8], [1, 1, 1, 1]]);
+      const specked = maskOf(20, 20, [
+         [
+            8,
+            8,
+            8,
+            8,
+         ],
+         [
+            1,
+            1,
+            1,
+            1,
+         ],
+      ]);
       /** @type {Uint8Array} The opened mask. */
       const opened = openMask(specked, 20, 20, 1);
       expect(opened[1 * 20 + 1]).toBe(0);
@@ -67,7 +95,20 @@ describe('morphology', () => {
 
    test('removeSmallComponents keeps a component at minArea and drops a smaller one', () => {
       /** @type {Uint8Array} A 4 px component, a 3 px one and a diagonal pair that joins as one. */
-      const mask = maskOf(20, 10, [[1, 1, 2, 2], [10, 1, 3, 1]]);
+      const mask = maskOf(20, 10, [
+         [
+            1,
+            1,
+            2,
+            2,
+         ],
+         [
+            10,
+            1,
+            3,
+            1,
+         ],
+      ]);
       mask[6 * 20 + 1] = 1;
       mask[7 * 20 + 2] = 1;
       /** @type {Uint8Array} The result. */
@@ -80,7 +121,12 @@ describe('morphology', () => {
 
    test('clearBorder unsets the margin only', () => {
       /** @type {Uint8Array} The result. */
-      const cleared = clearBorder(maskOf(10, 10, [[0, 0, 10, 10]]), 10, 10, 2);
+      const cleared = clearBorder(maskOf(10, 10, [[
+         0,
+         0,
+         10,
+         10,
+      ]]), 10, 10, 2);
       expect(count(cleared)).toBe(36);
       expect(cleared[2 * 10 + 2]).toBe(1);
       expect(cleared[1 * 10 + 5]).toBe(0);

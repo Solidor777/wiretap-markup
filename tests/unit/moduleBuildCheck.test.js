@@ -47,7 +47,10 @@ describe('module.json build paths', () => {
    });
 
    it('names an esmodules file that does not exist', () => {
-      const root = scratchModule({ esmodules: ['dist/index.js', 'dist/other.js'] }, ['dist/index.js']);
+      const root = scratchModule({ esmodules: [
+         'dist/index.js',
+         'dist/other.js',
+      ] }, ['dist/index.js']);
       expect(findMissingBuildFiles(root)).toEqual(['dist/other.js']);
    });
 
@@ -58,16 +61,26 @@ describe('module.json build paths', () => {
 
 describe('release check of dist/', () => {
    it('allows exactly the production build files', () => {
-      expect(RELEASE_DIST_FILES).toEqual(['index.js', 'index.js.map']);
+      expect(RELEASE_DIST_FILES).toEqual([
+         'index.js',
+         'index.js.map',
+      ]);
    });
 
    it('passes with only index.js and index.js.map', () => {
-      const root = scratchModule({}, ['dist/index.js', 'dist/index.js.map']);
+      const root = scratchModule({}, [
+         'dist/index.js',
+         'dist/index.js.map',
+      ]);
       expect(findUnexpectedDistFiles(root)).toEqual([]);
    });
 
    it('names dist/extra.js', () => {
-      const root = scratchModule({}, ['dist/index.js', 'dist/index.js.map', 'dist/extra.js']);
+      const root = scratchModule({}, [
+         'dist/index.js',
+         'dist/index.js.map',
+         'dist/extra.js',
+      ]);
       expect(findUnexpectedDistFiles(root)).toEqual(['extra.js']);
    });
 

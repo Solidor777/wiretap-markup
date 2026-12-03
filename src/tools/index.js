@@ -7,4 +7,10 @@ import { mapViewTool } from '~/tools/mapView.js';
 /** @typedef {{ definition: object, handler: (args: object, ctx: object) => Promise<unknown> }} MarkupTool */
 
 /** @type {MarkupTool[]} The tools this module registers, in registration order. */
-export const MARKUP_TOOLS = [mapViewTool, mapDraftTool, mapEditTool, mapCheckTool, mapCommitTool];
+export const MARKUP_TOOLS = [
+   mapViewTool,
+   mapDraftTool,
+   mapEditTool,
+   mapCheckTool,
+   mapCommitTool,
+];

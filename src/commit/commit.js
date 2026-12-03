@@ -46,7 +46,10 @@ export function levelWalls(scene, levelId) {
          other.push(wall);
       }
    }
-   return { own, other };
+   return {
+      own,
+      other,
+   };
 }
 
 /**
@@ -106,7 +109,11 @@ async function createWalls(scene, data, core, progress) {
    let done = 0;
    for (const chunk of chunksOf(data, COMMIT_CHUNK)) {
       try {
-         await core.createDocuments({ documentName: 'Wall', parentUuid: scene.uuid, data: chunk });
+         await core.createDocuments({
+            documentName: 'Wall',
+            parentUuid: scene.uuid,
+            data: chunk,
+         });
       } catch (error) {
          throw new MarkupError(
             'COMMIT_FAILED',
@@ -173,10 +180,19 @@ export async function commitDraft({
    /** @type {number} The walls deleted so far. */
    let deleted = 0;
    /** @type {CommitResult} The counts and notes handed back to the agent. */
-   const result = { created: data.length, deleted: 0, keptModule: 0, keptOther: 0, progress };
+   const result = {
+      created: data.length,
+      deleted: 0,
+      keptModule: 0,
+      keptOther: 0,
+      progress,
+   };
    try {
       for (const chunk of chunksOf(doomed, COMMIT_CHUNK)) {
-         await core.deleteDocuments({ uuids: chunk.map((wall) => wall.uuid), reason: why });
+         await core.deleteDocuments({
+            uuids: chunk.map((wall) => wall.uuid),
+            reason: why,
+         });
          deleted += chunk.length;
          progress.push(`delete ${deleted}/${doomed.length}`);
       }

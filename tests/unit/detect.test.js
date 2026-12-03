@@ -4,13 +4,48 @@ import { addNoise, blankImage, fillRect, roomsMap } from '../helpers/syntheticIm
 
 /** @type {number[][]} The walls of the standard map as [x0, y0, x1, y1], each with its expected confidence. */
 const EXPECTED = [
-   [100, 100, 900, 100],
-   [100, 100, 100, 700],
-   [900, 100, 900, 700],
-   [100, 700, 600, 700],
-   [720, 700, 900, 700],
-   [500, 100, 500, 700],
-   [560, 640, 700, 500],
+   [
+      100,
+      100,
+      900,
+      100,
+   ],
+   [
+      100,
+      100,
+      100,
+      700,
+   ],
+   [
+      900,
+      100,
+      900,
+      700,
+   ],
+   [
+      100,
+      700,
+      600,
+      700,
+   ],
+   [
+      720,
+      700,
+      900,
+      700,
+   ],
+   [
+      500,
+      100,
+      500,
+      700,
+   ],
+   [
+      560,
+      640,
+      700,
+      500,
+   ],
 ];
 
 /**
@@ -22,8 +57,16 @@ const EXPECTED = [
  */
 function matches(points, expected, tolerance) {
    /** @type {number[]} The expected points in the other direction. */
-   const reversed = [expected[2], expected[3], expected[0], expected[1]];
-   return [expected, reversed].some((candidate) => {
+   const reversed = [
+      expected[2],
+      expected[3],
+      expected[0],
+      expected[1],
+   ];
+   return [
+      expected,
+      reversed,
+   ].some((candidate) => {
       return candidate.every((value, index) => Math.abs(points[index] - value) <= tolerance);
    });
 }

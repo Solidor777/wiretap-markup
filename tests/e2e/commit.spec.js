@@ -256,8 +256,15 @@ test.describe('wiretap-markup map_commit', () => {
       const mover = windowWalls.find((wall) => wall.move === 20);
       /** @type {typeof walls[number]} The one-sided close-up wall. */
       const closeup = windowWalls.find((wall) => wall.sight === 30);
-      expect(mover).toMatchObject({ move: 20, sight: 0 });
-      expect(closeup).toMatchObject({ move: 0, sight: 30, sightRange: 5 });
+      expect(mover).toMatchObject({
+         move: 20,
+         sight: 0,
+      });
+      expect(closeup).toMatchObject({
+         move: 0,
+         sight: 30,
+         sightRange: 5,
+      });
       expect(mover.flag.opening).toBe('o2');
       expect(closeup.flag.opening).toBe('o2');
       // Foundry's own sight test decides the direction: a ray from outside the window to inside it is blocked, and
@@ -274,9 +281,15 @@ test.describe('wiretap-markup map_commit', () => {
                useThreshold: false,
             };
             /** @type {{ x: number, y: number }} A point outside the window, across the wall from the inside point. */
-            const outsidePoint = { x, y: y - 50 };
+            const outsidePoint = {
+               x,
+               y: y - 50,
+            };
             /** @type {{ x: number, y: number }} A point inside the window. */
-            const insidePoint = { x, y: y + 50 };
+            const insidePoint = {
+               x,
+               y: y + 50,
+            };
             return {
                inward: backend.testCollision(outsidePoint, insidePoint, options),
                outward: backend.testCollision(insidePoint, outsidePoint, options),
@@ -287,7 +300,10 @@ test.describe('wiretap-markup map_commit', () => {
             y: scene.sceneY + 100,
          },
       );
-      expect(sight).toMatchObject({ inward: true, outward: false });
+      expect(sight).toMatchObject({
+         inward: true,
+         outward: false,
+      });
    });
 
    test('a second commit replaces only its own walls and keeps a hand-made wall', async ({ page }) => {

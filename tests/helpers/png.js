@@ -51,14 +51,21 @@ function crc32(bytes) {
  */
 function chunk(type, data) {
    /** @type {Buffer} The type and data, the bytes the CRC covers. */
-   const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+   const body = Buffer.concat([
+      Buffer.from(type, 'latin1'),
+      data,
+   ]);
    /** @type {Buffer} The 4-byte length. */
    const length = Buffer.alloc(4);
    length.writeUInt32BE(data.length);
    /** @type {Buffer} The 4-byte CRC. */
    const crc = Buffer.alloc(4);
    crc.writeUInt32BE(crc32(body));
-   return Buffer.concat([length, body, crc]);
+   return Buffer.concat([
+      length,
+      body,
+      crc,
+   ]);
 }
 
 /**

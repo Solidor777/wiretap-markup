@@ -66,7 +66,10 @@ export const mapEditTool = {
  * @returns {Promise<{ applied: number, created: string[], runs: number, openings: number }>} The counts and the ids
  * the ops created.
  */
-export async function mapEditHandler(args, ctx, deps = { resolve: resolveTarget, store: draftStore }) {
+export async function mapEditHandler(args, ctx, deps = {
+   resolve: resolveTarget,
+   store: draftStore,
+}) {
    /** @type {import('~/scene/target.js').MapTarget} The target level. */
    const target = deps.resolve(args);
    /** @type {object} The draft the ops start from. */

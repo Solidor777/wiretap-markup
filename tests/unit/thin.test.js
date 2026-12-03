@@ -30,7 +30,10 @@ function setPixels(mask, width) {
    const found = [];
    for (let i = 0; i < mask.length; i++) {
       if (mask[i]) {
-         found.push([i % width, Math.floor(i / width)]);
+         found.push([
+            i % width,
+            Math.floor(i / width),
+         ]);
       }
    }
    return found;
@@ -58,7 +61,10 @@ function isConnected(mask, width, height) {
             const n = (y + dy) * width + x + dx;
             if (x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height && mask[n] && !seen.has(n)) {
                seen.add(n);
-               stack.push([x + dx, y + dy]);
+               stack.push([
+                  x + dx,
+                  y + dy,
+               ]);
             }
          }
       }
@@ -89,7 +95,12 @@ function runsMask(width, height, runs) {
 describe('thin', () => {
    test('thin turns a 5 px bar into a one pixel line on its middle rows', () => {
       /** @type {Uint8Array} The input bar. */
-      const mask = barMask(60, 20, { x: 5, y: 8, w: 50, h: 5 });
+      const mask = barMask(60, 20, {
+         x: 5,
+         y: 8,
+         w: 50,
+         h: 5,
+      });
       /** @type {Uint8Array} The thinned result. */
       const skeleton = thin(mask, 60, 20);
       /** @type {Set<number>} The rows holding skeleton pixels. */
@@ -100,7 +111,12 @@ describe('thin', () => {
 
    test('thin keeps an L shape connected', () => {
       /** @type {Uint8Array} The input L. */
-      const mask = barMask(60, 60, { x: 5, y: 5, w: 5, h: 45 });
+      const mask = barMask(60, 60, {
+         x: 5,
+         y: 5,
+         w: 5,
+         h: 45,
+      });
       for (let y = 45; y < 50; y++) {
          for (let x = 5; x < 50; x++) {
             mask[y * 60 + x] = 1;
@@ -115,8 +131,18 @@ describe('thin', () => {
    test('pruneSpurs removes a 4 px branch and keeps the main line', () => {
       /** @type {Uint8Array} A line with a 4 px branch down from its middle. */
       const skeleton = runsMask(50, 20, [
-         [5, 10, 45, 10],
-         [25, 11, 25, 14],
+         [
+            5,
+            10,
+            45,
+            10,
+         ],
+         [
+            25,
+            11,
+            25,
+            14,
+         ],
       ]);
       /** @type {Uint8Array} The pruned skeleton. */
       const pruned = pruneSpurs(skeleton, 50, 20, 5);
@@ -132,15 +158,30 @@ describe('thin', () => {
    test('pruneSpurs keeps a branch longer than the limit', () => {
       /** @type {Uint8Array} A line with a 4 px branch. */
       const skeleton = runsMask(50, 20, [
-         [5, 10, 45, 10],
-         [25, 11, 25, 14],
+         [
+            5,
+            10,
+            45,
+            10,
+         ],
+         [
+            25,
+            11,
+            25,
+            14,
+         ],
       ]);
       expect(setPixels(pruneSpurs(skeleton, 50, 20, 2), 50).some(([, y]) => y === 14)).toBe(true);
    });
 
    test('pruneSpurs keeps a free-standing line shorter than the limit', () => {
       /** @type {Uint8Array} A short line. */
-      const skeleton = runsMask(20, 5, [[3, 2, 8, 2]]);
+      const skeleton = runsMask(20, 5, [[
+         3,
+         2,
+         8,
+         2,
+      ]]);
       expect(setPixels(pruneSpurs(skeleton, 20, 5, 10), 20).length).toBe(6);
    });
 });

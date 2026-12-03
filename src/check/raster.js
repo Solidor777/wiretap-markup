@@ -54,15 +54,15 @@ export function createRaster(rect, gridSize) {
 
 /**
  * Find the cell that holds a scene point.
- * @param {Raster} raster - The raster.
+ * @param {Raster} raster - The raster whose origin and cell side convert the point to a cell.
  * @param {number} x - The scene x.
  * @param {number} y - The scene y.
  * @returns {number} The cell index (row * columns + column), or -1 when the point is outside the raster.
  */
 export function cellAt(raster, x, y) {
-   /** @type {number} The column. */
+   /** @type {number} The column from the left edge; out of range when the point is off the grid. */
    const column = Math.floor((x - raster.x) / raster.cell);
-   /** @type {number} The row. */
+   /** @type {number} The row from the top edge; out of range when the point is off the grid. */
    const row = Math.floor((y - raster.y) / raster.cell);
    if (column < 0 || column >= raster.columns || row < 0 || row >= raster.rows) {
       return -1;
@@ -84,9 +84,9 @@ export function blockSegment(raster, x0, y0, x1, y1) {
    let column = Math.floor((x0 - raster.x) / raster.cell);
    /** @type {number} The current row. */
    let row = Math.floor((y0 - raster.y) / raster.cell);
-   /** @type {number} The last column. */
+   /** @type {number} The column holding the segment's end point, where the walk stops. */
    const lastColumn = Math.floor((x1 - raster.x) / raster.cell);
-   /** @type {number} The last row. */
+   /** @type {number} The row holding the segment's end point, where the walk stops. */
    const lastRow = Math.floor((y1 - raster.y) / raster.cell);
    /** @type {number} The absolute column distance. */
    const dx = Math.abs(lastColumn - column);
@@ -120,7 +120,7 @@ export function blockSegment(raster, x0, y0, x1, y1) {
 
 /**
  * Label the 4-connected components of the open cells.
- * @param {Raster} raster - The raster.
+ * @param {Raster} raster - The raster whose unblocked cells are labelled; blocked cells are left at -1.
  * @returns {{ labels: Int32Array, sizes: number[], touchesBorder: boolean[] }} The label of each cell (-1 for a
  * blocked cell, else the component index), each component's cell count and whether it holds a cell of the raster's
  * outer ring.
@@ -156,9 +156,9 @@ export function components(raster) {
          top -= 1;
          /** @type {number} The cell being expanded. */
          const index = stack[top];
-         /** @type {number} Its column. */
+         /** @type {number} The popped cell's column, counted from the raster's left edge. */
          const column = index % raster.columns;
-         /** @type {number} Its row. */
+         /** @type {number} The popped cell's row, counted from the raster's top edge. */
          const row = (index - column) / raster.columns;
          size += 1;
          if (column === 0 || row === 0 || column === raster.columns - 1 || row === raster.rows - 1) {
@@ -182,5 +182,9 @@ export function components(raster) {
       sizes.push(size);
       touchesBorder.push(border);
    }
-   return { labels, sizes, touchesBorder };
+   return {
+      labels,
+      sizes,
+      touchesBorder,
+   };
 }
