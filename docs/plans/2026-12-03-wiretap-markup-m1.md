@@ -1668,3 +1668,37 @@ own files are unchanged by this plan, so Wiretap's `docs/PLAN.md` is not edited.
   describes all five tools).
 - Types: `MapTarget`, `Draft`, `Run`, `Opening`, `DetectedRun`, `MarkupTool` and every function a later task consumes
   are defined in the task named in its Consumes line.
+
+
+## Amendment 2026-12-03: milestone-close tasks (dispatcher, under the owner's delegated authority)
+
+Reason: Task 16 hit its 3-round stop; the drift check (debug/dumps/m1-task16-drift-check.md) found the plan at fault:
+Task 16 demanded comparison totals that only the held Tasks 14 and 15 can produce, and style minors deferred from Tasks 2
+to 13 had no owning task. Changes:
+
+- Task 16 no longer requires comparison totals in PROGRESS.md; that requirement moves to the end of Task 15. Task 16 is
+  closed as delivered.
+- The 120-column rule covers code and prose lines. Markdown tables and JSON string values are exempt (Wiretap's own
+  `.claude/CLAUDE.md` and README carry wide tables). The README tool list goes back to the one table Task 16 asked for.
+- Every entry in `docs/OPEN_BUGS.md` is fixed before M1 closes (project rule), plus the TODO item "Opening offsets scale
+  by x only" (a latent bug: move it to OPEN_BUGS.md and fix it).
+
+### Task 17: Style clean-up (wiretap:foundry-module-dev for src/, wiretap:wiretap-coder for tests/)
+Make every object with more than one property and every array with more than one entry multi-line, in src/ and tests/;
+rewrite the 37 `jsdoc/informative-docs` descriptions so each says something the name does not; restore the README tool
+table; remove the "Style debt" section from docs/TODO.md. Done when `npm run eslint` reports 0 warnings and tests pass.
+
+### Task 18: Bugs in map_commit and the draft model (wiretap:foundry-module-dev)
+Every entry under "map_commit and the draft model" in docs/OPEN_BUGS.md, each with a failing test first.
+
+### Task 19: Bugs in map_view and map_draft (wiretap:foundry-module-dev)
+Every entry under "map_view and map_draft", plus the x-only opening scale, each with a failing test first.
+
+### Task 20: Bugs in the detector and map_check (wiretap:foundry-module-dev)
+Every entry under "Detector" and "map_check", each with a failing test first.
+
+### Task 21: Bugs in the tests and harness (wiretap:wiretap-coder)
+Every entry under "Tests and harness"; then one full e2e run of this module, alone on the machine.
+
+Each of Tasks 18-21 moves its fixed entries to a new docs/CLOSED_BUGS.md with the cause and fix. When all are done,
+docs/OPEN_BUGS.md says "None.".
