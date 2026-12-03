@@ -7,6 +7,7 @@ Source: https://github.com/DimitroffVodka/foundry-auto-wall
 Files of this module that adapt FAW code:
 
 - `src/detect/morphology.js` (adapts `scripts/detect-core.js`: `erode`, `dilate`, `removeSmallComponents`, `applyEdgeMargin`)
+- `src/detect/trace.js` (adapts `scripts/detect-core.js`: the collapse of junction blobs to one node in `traceSkeleton`)
 
 The FAW license text follows.
 
