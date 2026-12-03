@@ -1767,3 +1767,19 @@ joins. Add a unit test that reads every tracked text file (git ls-files) and fai
 A wall with an empty levels set (it applies to every level) counts toward the "other walls" ask threshold of
 map_commit, and is never deleted, with or without removeOtherWalls. The ask's reason text says when such walls are
 counted. Failing unit test first; update the guide skill, README and the wiretap:wiretap-markup codebase skill.
+
+
+## Amendment 2026-12-03 (owner answers, second set)
+
+The line-width test keeps its package-lock.json skip. The e2e Foundry install is now 14.370 (owner copied it).
+
+### Task 24: walls on every floor (wiretap:foundry-module-dev)
+A wall counts toward the map_commit "other walls" ask when it applies to every level of the scene: an empty levels set,
+or a levels set holding every level of the scene. Neither kind is ever deleted. Failing unit test first; update the
+guide skill, README and the wiretap:wiretap-markup codebase skill.
+
+### Task 25: Wiretap's own 120-column lines and the 14.370 install (wiretap:wiretap-coder, in the Wiretap repository)
+In Wiretap (main branch), every line of .claude/CLAUDE.md and README.md is at most 120 characters, tables included.
+Wiretap's TODO item on moving the e2e install to 14.370 is removed (done), and the README "Known limit" note on
+Foundry 14.364 placeable writes is updated to say the e2e server is 14.370 and the limit applies only to Foundry
+14.364 and earlier builds. The wiretap codebase skill text naming that limit is updated the same way.
