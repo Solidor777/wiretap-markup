@@ -346,12 +346,13 @@ export function countOpenings(draft: Draft): number;
 |---|---|---|---|
 | `add` | `points` (even count, at least 4), `kind` (wall, fence, curtain; default wall) | New run `r<n>`, points rounded to integers | `POINTS_INVALID`, `POINT_OUTSIDE`, `KIND_INVALID` |
 | `delete` | `id` of a run or an opening | Removes the run with its openings, or the opening (the wall closes over it) | `ID_UNKNOWN` |
-| `move` | `id` (run), `at`, `points: [x, y]` | Moves point `at` | `ID_UNKNOWN`, `INDEX_INVALID`, `POINT_OUTSIDE`, `OPENING_DISPLACED` |
+| `move` | `id` (run), `at`, `points: [x, y]` | Moves point `at` | `ID_UNKNOWN`, `INDEX_INVALID`, `POINTS_INVALID`, `POINT_OUTSIDE`, `OPENING_DISPLACED`, `OPENING_OVERLAP` |
 | `insert` | `id` (run), `at` (0 to point count), `points: [x, y]` | Inserts the point so it becomes index `at` (count appends) | as `move` |
 | `split` | `id` (run), `at` (1 to count - 2) | Run keeps points 0..at; new run `r<n>` of the same kind gets at..end; openings past the cut move with offsets reduced | `INDEX_INVALID`, `SPLIT_THROUGH_OPENING` |
 | `join` | `id`, `with` (runs) | Joins the closest pair of ends into run `id`; `with` is removed; ends 1 px or more apart get a connecting segment; openings keep their scene positions | `ID_UNKNOWN`, `KIND_MISMATCH` |
 | `set` | `id` of a run with `kind`; or of an opening with any of `kind`, `style`, `spaces`, `inside` | Changes the fields; `style`, `spaces`, `inside` only on a window | `KIND_INVALID`, `FIELD_INVALID` |
-| `opening` | `id` (run), `points: [x0, y0, x1, y1]`, `kind` (default unknown) | Adds `o<n>` between the projections of the two points | `OPENING_OFF_RUN`, `OPENING_OVERLAP`, `KIND_INVALID` |
+| `opening` | `id` (run), `points: [x0, y0, x1, y1]`, `kind` (default unknown) | Adds `o<n>` between the projections of the two points | `OPENING_OFF_RUN`, `OPENING_OVERLAP`, `POINTS_INVALID`, `POINT_OUTSIDE`, `KIND_INVALID` |
+| any other name | none | Refused | `OP_INVALID` |
 
 Rules: a point outside `[0, width] x [0, height]` is `POINT_OUTSIDE`; an opening kind not in
 `OPENING_KINDS_BY_RUN[run.kind]` is `KIND_INVALID` (also when a run's new kind would disallow an existing opening);
@@ -751,16 +752,19 @@ mixed-mode rule).
 2. `commitBlockers`: unknown openings → `OPENING_UNCLASSIFIED` naming up to 10 ids; unstyled windows under `mixed` →
    `WINDOW_STYLE_NEEDED` naming up to 10 ids ("Default window style is mixed: set style on each window").
 3. `levelWalls`: the walls of `wallsOnLevel`; `own` = those with a `flags['wiretap-markup']`
-   entry; `other` = the rest. Both lists are taken before anything is written.
+   entry; `other` = the rest that have exactly one level (the chosen one). A wall with no level or with several levels
+   also applies to other levels, so it is in neither list: it is not counted and not deleted. Both lists are taken
+   before anything is written.
 4. `other.length > 20` and not `userAsked` → `OTHER_WALLS_ASK` ("The level has <n> walls this module did not make; ask
    the user, then call again with userAsked: true.").
 5. Create `runsToWallData(...)` in chunks of 500 with `core.createDocuments({ documentName: 'Wall', parentUuid:
    scene.uuid, data })`; push `create <done>/<total>` after each chunk. A throw → `COMMIT_FAILED` ("<done> of <total>
    walls created, then: <message>").
 6. Delete `own` (plus `other` when `removeOtherWalls`) by uuid in chunks of 500 with `core.deleteDocuments({ uuids,
-   reason })`, `reason` = the argument or "Replace <n> walls Wiretap Markup made earlier on <scene name>." (cut to 500
-   characters); push `delete <done>/<total>`. A throw stops the deletes: the result gets `deleteError` (the error's
-   message) and `note: 'The scene keeps the old and the new walls until the old ones are deleted. Call map_commit
+   reason })`, `reason` = the argument or "Replace <n> walls Wiretap Markup made earlier on <scene name>, level <level name>."
+   (with `removeOtherWalls`: "Replace <n> walls Wiretap Markup made earlier and remove <m> other walls on <scene name>,
+   level <level name>."; cut to 500 characters); push `delete <done>/<total>`. A throw stops the deletes: the result gets `deleteError` (the error's code and
+   message, as `<code>: <message>`, the message cut to a bounded length) and `note: 'The scene keeps the old and the new walls until the old ones are deleted. Call map_commit
    again once the user allows it.'`. Missing walls are worse than duplicates, so nothing is rolled back.
 7. Return the `CommitResult` (`keptModule` = own walls not deleted, `keptOther` = other walls not deleted).
 
@@ -795,7 +799,8 @@ test('outsideDirection matches Foundry orient2dFast on both sides and is null on
 test('commitBlockers lists unknown openings and, under mixed only, unstyled windows', ...);
 // commit.test.js: a fake core recording calls; a fake scene { uuid, name, walls: [...] }
 test('commit creates in chunks of 500 and reports each chunk', ...);         // 1200 walls: create 500/1200 ... 1200/1200
-test('commit deletes only the walls this module made on this level', ...);   // hand-made and other-level walls untouched
+test('commit deletes only the walls this module made on this level', ...);   // other, no-level, multi-level walls kept
+test('walls with no level or several levels are neither counted nor deleted', ...); // not in other
 test('more than 20 other walls refuses without userAsked and proceeds with it', ...); // /^OTHER_WALLS_ASK/
 test('removeOtherWalls deletes the other walls of the level too', ...);
 test('a denied delete keeps both sets and says so', ...);                    // deleteError, note, keptModule = old count

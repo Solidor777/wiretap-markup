@@ -34,7 +34,7 @@ initial level). One level is worked per call, and the draft reads only that leve
 | `map_draft` | `timeoutMs` (1,000 to 60,000) | The working draft is replaced; `{ runs, openings, high, low, sure, work }`. Writes nothing to the scene |
 | `map_edit` | `ops`: 1 to 100 edit operations, applied in order, all or none (the guide skill lists them) | `{ applied, created, runs, openings }` |
 | `map_check` | `scene` and `level` (both optional) | `{ issues, counts, insideSet, more, windowStyle }`: likely mistakes by id. Sets the inside side of windows it can place |
-| `map_commit` | `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters) | `{ created, deleted, keptModule, keptOther, progress }`, plus `deleteError` and `note` when the old walls could not be deleted |
+| `map_commit` | `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters) | `{ created, deleted, keptModule, keptOther, progress }`, plus `deleteError` (starting with Wiretap's code, such as `APPROVAL_DENIED` or `GATE_DENIED`) and `note` when the old walls could not be deleted |
 
 Every refusal is an error whose text starts with a code, such as `NO_BACKGROUND: The level has no background image.`.
 Positions are Foundry scene pixels: the canvas including its padding, the numbers wall documents store.
@@ -67,7 +67,9 @@ The module writes only through Wiretap's tools, so Wiretap's permission settings
 - Every wall the module writes carries `flags['wiretap-markup'] = { run: <run id> }`, plus `opening: <opening id>` on
   door and window walls. A later commit replaces only walls with that flag and keeps hand-made walls, unless the user
   asked to remove them.
-- With more than 20 hand-made walls on the level, the commit refuses until the user has been asked.
+- With more than 20 hand-made walls on the level, the commit refuses until the user has been asked. Only walls set to
+  that one level count. Walls with no level or with several levels are neither counted for the ask nor deleted by
+  `removeOtherWalls`.
 - Under **Always deny** for Map deletes the commit creates the new walls and keeps the old ones; change the setting and
   commit again.
 

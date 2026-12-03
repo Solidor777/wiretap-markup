@@ -4,21 +4,7 @@ Each entry says what is wrong and who it hurts. None is fixed yet.
 
 ## map_commit and the draft model
 
-- `deleteError` drops the error code. A refused delete reaches the agent with only the message, so it cannot tell
-  `APPROVAL_DENIED` (the user said no) from `GATE_DENIED` (Always deny is set). The message is also not length-bounded
-  the way the create failure is. Hurts: an agent that must decide whether to ask again or stop.
-- `COMMIT_FAILED` cuts the failure text by characters, not UTF-8 bytes. Wiretap cuts a handler error to 256 bytes, so a
-  message with multi-byte characters can lose its tail. Hurts: an agent reading a failure reason.
-- Walls with no level, or with several levels, count as hand-made walls of the chosen level. The "other walls" ask
-  threshold then counts walls that are not on that level, and with `removeOtherWalls` `src/commit/commit.js` also
-  deletes the walls with no level set, which apply to every level of the scene; the default reason text names only the
-  scene, not the level. Hurts: the GM, who is asked about walls that are not there, and loses walls of other levels.
-- Splitting a run: the rounding of the cut point and the cut offset can differ, so the two halves can disagree by a
-  rounding step about where the cut is. Hurts: an agent that lines up an opening with the cut.
-- Re-projecting openings after `move` or `insert` does not check that two openings still do not overlap. Hurts: an
-  agent that moves a wall and then commits overlapping doors.
-- The op table in the plan and the skill reference omits the unknown-op refusals `OP_INVALID` and `POINTS_INVALID`.
-  Hurts: an agent or maintainer reading the table to learn the refusal codes.
+None.
 
 ## map_view and map_draft
 

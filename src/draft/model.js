@@ -213,7 +213,7 @@ function checkOpeningKind(runKind, kind) {
  * @param {number[]} oldPoints - The points before the change.
  * @param {number} gridSize - The space size in px.
  * @returns {void}
- * @throws {MarkupError} OPENING_DISPLACED.
+ * @throws {MarkupError} OPENING_DISPLACED, or OPENING_OVERLAP when two openings no longer keep apart.
  */
 function reprojectOpenings(run, oldPoints, gridSize) {
    for (const opening of run.openings) {
@@ -234,6 +234,14 @@ function reprojectOpenings(run, oldPoints, gridSize) {
       }
       opening.from = round1(pa.offset);
       opening.to = round1(pb.offset);
+   }
+   for (let i = 1; i < run.openings.length; i++) {
+      if (run.openings[i].from < run.openings[i - 1].to) {
+         fail(
+            'OPENING_OVERLAP',
+            `the change makes openings ${run.openings[i - 1].id} and ${run.openings[i].id} overlap`,
+         );
+      }
    }
 }
 
@@ -335,8 +343,8 @@ function opSplit(draft, op) {
    const at = readIndex(op.at, 1, count - 2);
    /** @type {number[]} The points the run keeps. */
    const keptPoints = run.points.slice(0, at * 2 + 2);
-   /** @type {number} The offset of the cut. */
-   const cut = polylineLength(keptPoints);
+   /** @type {number} The offset of the cut, rounded like every opening offset so both halves agree on it. */
+   const cut = round1(polylineLength(keptPoints));
    if (run.openings.some((opening) => opening.from < cut && opening.to > cut)) {
       fail('SPLIT_THROUGH_OPENING', 'the cut falls inside an opening; delete the opening or pick another point');
    }

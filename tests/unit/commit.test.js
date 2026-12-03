@@ -39,6 +39,7 @@ function makeWall(id, own, levels = ['L1']) {
 function makeTarget(scene) {
    return {
       scene,
+      level: { name: 'Ground' },
       levelId: 'L1',
       gridSize: 50,
       distance: 5,
@@ -77,7 +78,8 @@ function makeDraft(count) {
 
 /**
  * Build a recording core.
- * @param {{ failCreateAt?: number, failDelete?: boolean }} [fail] - What to refuse.
+ * @param {{ failCreateAt?: number, failDelete?: boolean, createMessage?: string, deleteMessage?: string,
+ * deleteCode?: string }} [fail] - What to refuse and with which text.
  * @returns {{ createDocuments: Function, deleteDocuments: Function, calls: object[] }} The core and its calls.
  */
 function makeCore(fail = {}) {
@@ -87,7 +89,7 @@ function makeCore(fail = {}) {
       calls,
       async createDocuments(input) {
          if (fail.failCreateAt !== undefined && calls.filter((c) => c.type === 'create').length === fail.failCreateAt) {
-            throw new Error('database refused');
+            throw new Error(fail.createMessage ?? 'database refused');
          }
          calls.push({
             type: 'create',
@@ -97,7 +99,9 @@ function makeCore(fail = {}) {
       },
       async deleteDocuments(input) {
          if (fail.failDelete) {
-            throw Object.assign(new Error('The GM denied the delete.'), { code: 'APPROVAL_DENIED' });
+            throw Object.assign(new Error(fail.deleteMessage ?? 'The GM denied the delete.'), {
+               code: fail.deleteCode ?? 'APPROVAL_DENIED',
+            });
          }
          calls.push({
             type: 'delete',
@@ -127,21 +131,22 @@ function commit(scene, draft, core, extra = {}) {
 }
 
 describe('levelWalls', () => {
-   it('splits flagged walls from hand-made ones on this level only', () => {
-      /** @type {object} A scene with an own wall, a hand wall, a no-level wall and another level's wall. */
+   it('splits flagged walls from hand-made ones set to this level alone', () => {
+      /** @type {object} A scene with own and hand walls, no-level and shared-level walls, and another level's wall. */
       const scene = makeScene([
          makeWall('a', true),
          makeWall('b', false),
          makeWall('c', false, []),
          makeWall('d', true, ['L2']),
+         makeWall('e', false, [
+            'L1',
+            'L2',
+         ]),
       ]);
       /** @type {{ own: object[], other: object[] }} The walls split by their flag. */
       const split = levelWalls(scene, 'L1');
       expect(split.own.map((w) => w.id)).toEqual(['a']);
-      expect(split.other.map((w) => w.id)).toEqual([
-         'b',
-         'c',
-      ]);
+      expect(split.other.map((w) => w.id)).toEqual(['b']);
    });
 });
 
@@ -187,7 +192,7 @@ describe('commitDraft', () => {
       /** @type {object} The delete call. */
       const del = core.calls.find((c) => c.type === 'delete');
       expect(del.input.uuids).toEqual(['Scene.S1.Wall.a']);
-      expect(del.input.reason).toBe('Replace 1 walls Wiretap Markup made earlier on Test Scene.');
+      expect(del.input.reason).toBe('Replace 1 walls Wiretap Markup made earlier on Test Scene, level Ground.');
       expect(result).toMatchObject({
          created: 1,
          deleted: 1,
@@ -260,7 +265,7 @@ describe('commitDraft', () => {
          created: 1,
          deleted: 0,
          keptModule: 2,
-         deleteError: 'The GM denied the delete.',
+         deleteError: 'APPROVAL_DENIED: The GM denied the delete.',
       });
       expect(result.note).toMatch(/^The scene keeps the old and the new walls/);
    });
@@ -293,6 +298,66 @@ describe('commitDraft', () => {
          /^COMMIT_FAILED: 500 of 1200 walls created, then: database refused/,
       );
       expect(core.calls.some((c) => c.type === 'delete')).toBe(false);
+   });
+
+   it('walls with no level or several levels are neither asked about nor deleted', async () => {
+      /** @type {object[]} Twenty-one walls with no level, one shared with another level, and one hand-made wall. */
+      const walls = [
+         ...Array.from({ length: 21 }, (_, i) => makeWall(`n${i}`, false, [])),
+         makeWall('shared', false, [
+            'L1',
+            'L2',
+         ]),
+         makeWall('mine', false),
+      ];
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result the commit returned. */
+      const result = await commit(makeScene(walls), makeDraft(1), core, { removeOtherWalls: true });
+      expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual(['Scene.S1.Wall.mine']);
+      expect(core.calls.find((c) => c.type === 'delete').input.reason).toBe(
+         'Replace 0 walls Wiretap Markup made earlier and remove 1 other walls on Test Scene, level Ground.',
+      );
+      expect(result).toMatchObject({
+         deleted: 1,
+         keptOther: 0,
+      });
+   });
+
+   it('a refused delete reaches the agent with its code and a bounded text', async () => {
+      /** @type {object} The result of a commit whose delete failed with a long text of multi-byte characters. */
+      const result = await commit(
+         makeScene([makeWall('a', true)]),
+         makeDraft(1),
+         makeCore({
+            failDelete: true,
+            deleteCode: 'GATE_DENIED',
+            deleteMessage: '界'.repeat(200),
+         }),
+      );
+      expect(result.deleteError.startsWith('GATE_DENIED: 界')).toBe(true);
+      /** @type {string} The message after the code. */
+      const text = result.deleteError.slice('GATE_DENIED: '.length);
+      expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(160);
+   });
+
+   it('a create failure text is cut by UTF-8 bytes so Wiretap keeps all of it', async () => {
+      /** @type {Error | undefined} The refusal of a commit whose create failed with multi-byte text. */
+      let refusal;
+      try {
+         await commit(
+            makeScene([]),
+            makeDraft(1200),
+            makeCore({
+               failCreateAt: 1,
+               createMessage: '界'.repeat(200),
+            }),
+         );
+      } catch (error) {
+         refusal = error;
+      }
+      expect(refusal.message).toMatch(/^COMMIT_FAILED: 500 of 1200 walls created, then: 界/);
+      expect(new TextEncoder().encode(refusal.message).length).toBeLessThanOrEqual(256);
    });
 
    it('an unknown opening blocks the commit before anything is written', async () => {

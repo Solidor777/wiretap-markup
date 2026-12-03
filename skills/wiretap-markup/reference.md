@@ -9,7 +9,7 @@ the message starts `ops[<index>]`. Opening offsets are distances along the run f
 |---|---|---|
 | `add` | `points` (4 or more numbers), `kind` (`wall`, `fence`, `curtain`; default `wall`) | New run `r<n>`; returns its id in `created` |
 | `delete` | `id` (run or opening) | Removes the run with its openings, or the opening |
-| `move` | `id`, `at` (0 to count-1), `points` (2 numbers) | Replaces point `at`; openings re-project, refused when one moves more than half a space (`OPENING_DISPLACED`) |
+| `move` | `id`, `at` (0 to count-1), `points` (2 numbers) | Replaces point `at`; openings re-project, refused when one moves more than half a space (`OPENING_DISPLACED`) or two then overlap (`OPENING_OVERLAP`) |
 | `insert` | `id`, `at` (0 to count), `points` (2 numbers) | Inserts a point before index `at`; openings re-project as for `move` |
 | `split` | `id`, `at` (1 to count-2) | Cuts the run at an inner point into two runs sharing it; the new run's id is in `created`; refused through an opening |
 | `join` | `id`, `with` | Joins the run `with` onto `id` at their nearest ends, reversing one when needed; refused for different kinds |
@@ -18,6 +18,10 @@ the message starts `ops[<index>]`. Opening offsets are distances along the run f
 
 Opening kinds by run kind: `wall`: unknown, door, secret, window, gap. `fence`: unknown, door, gap. `curtain`: unknown,
 gap. `style`: `clear` or `closeup`. `spaces`: 0.25 to 20. `inside`: [x, y].
+
+Refusal codes: `OP_INVALID` (an `op` name not in the table), `POINTS_INVALID` (`points` is not the right count of finite
+numbers, or an opening is under 1 px), `POINT_OUTSIDE`, `ID_UNKNOWN`, `INDEX_INVALID`, `KIND_INVALID`, `KIND_MISMATCH`,
+`FIELD_INVALID`, `OPENING_OFF_RUN`, `OPENING_OVERLAP`, `OPENING_DISPLACED`, `SPLIT_THROUGH_OPENING`.
 
 The result is `{ applied, created, runs, openings }`.
 
@@ -65,5 +69,8 @@ window with no `style`.
 
 Arguments: `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters, shown to the user with the delete approval).
 Result: `{ created, deleted, keptModule, keptOther, progress }`, plus `deleteError` and `note` when the delete was
-refused or failed (the scene then holds the old and the new walls). Refusal codes: `DRAFT_EMPTY`,
+refused or failed (the scene then holds the old and the new walls); `deleteError` starts with Wiretap's code, such as
+`APPROVAL_DENIED` (the user said no) or `GATE_DENIED` (Always deny is set), and is cut to 160 bytes. The commit counts
+and removes only hand-made walls set to this level alone; walls with no level or with several levels apply to other
+levels too and stay. Refusal codes: `DRAFT_EMPTY`,
 `OPENING_UNCLASSIFIED`, `WINDOW_STYLE_NEEDED`, `OTHER_WALLS_ASK`, `COMMIT_FAILED`.
