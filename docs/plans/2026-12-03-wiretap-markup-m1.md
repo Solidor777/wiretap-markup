@@ -1002,7 +1002,7 @@ the drawn canvas); hand-made walls are created in the test scene with `scene.cre
 go with it; permissions are set with `setSetting(page, 'wiretap', 'mapDeletes', ...)` and restored by the world
 state record.
 
-- [ ] **Step 1: Write the e2e spec**
+- [x] **Step 1: Write the e2e spec**
 
 ```js
 test('commit writes flagged wall, door and close-up window walls', async ({ page }) => {
@@ -1021,10 +1021,10 @@ test('removeOtherWalls deletes the hand-made walls of the level', ...);
 test('an unclassified opening blocks the commit and writes nothing', ...);             // OPENING_UNCLASSIFIED, 0 walls
 ```
 
-- [ ] **Step 2: Verify.** Check the shared resources are free, then run `npx playwright test tests/e2e/commit.spec.js`.
+- [x] **Step 2: Verify.** Check the shared resources are free, then run `npx playwright test tests/e2e/commit.spec.js`.
   Expected: 7 passed, no prefixed scene left, world state record `pending: false`. A failure that shows a product bug
   goes back as a fix in `src/` with a unit test that reproduces it, reported in the task report.
-- [ ] **Step 3: Commit** `test: e2e of map_commit wall rules and permissions`.
+- [x] **Step 3: Commit** `test: e2e of map_commit wall rules and permissions`.
 
 ### Task 8: Detector, part 1: ink mask and morphology
 

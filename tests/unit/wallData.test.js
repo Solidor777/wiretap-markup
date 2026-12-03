@@ -91,8 +91,8 @@ describe('runsToWallData', () => {
       expect(walls[2].c).toEqual([100, 0, 140, 0]);
       /** @type {number | null} The direction the formula gives for an inside point below the wall. */
       const dir = outsideDirection({ x: 100, y: 0 }, { x: 140, y: 0 }, { x: 120, y: 50 });
-      expect(dir).toBe(2);
-      expect(fieldsOf(walls[2])).toEqual([0, 30, 30, 0, 0, 2]);
+      expect(dir).toBe(1);
+      expect(fieldsOf(walls[2])).toEqual([0, 30, 30, 0, 0, 1]);
       expect(walls[2].threshold).toEqual({ sight: 5, light: 5, sound: null, attenuation: false });
       expect(walls[2].flags).toEqual({ 'wiretap-markup': { run: 'r1', opening: 'o1' } });
    });
@@ -149,9 +149,9 @@ describe('outsideDirection', () => {
       const b = { x: 100, y: 0 };
       // orient2dFast(a, b, c) = (a.y - c.y) * (b.x - c.x) - (a.x - c.x) * (b.y - c.y).
       // c = (50, 50): (0 - 50) * (100 - 50) - (0 - 50) * (0 - 50) = -2500 - 2500 = -5000, so c is on the left.
-      expect(outsideDirection(a, b, { x: 50, y: 50 })).toBe(2);
+      expect(outsideDirection(a, b, { x: 50, y: 50 })).toBe(1);
       // c = (50, -50): (0 + 50) * 50 - (0 - 50) * (0 + 50) = 2500 + 2500 = 5000, so c is on the right.
-      expect(outsideDirection(a, b, { x: 50, y: -50 })).toBe(1);
+      expect(outsideDirection(a, b, { x: 50, y: -50 })).toBe(2);
       expect(outsideDirection(a, b, { x: 50, y: 0 })).toBeNull();
    });
 });

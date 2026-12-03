@@ -1,0 +1,439 @@
+import { test, expect } from '@playwright/test';
+import { login } from './fixtures.js';
+import { callTool, connectMcp } from './mcp.js';
+import { startWiretapSidecar, stopWiretapSidecar } from './sidecar.js';
+import { E2E_SCENE_PREFIX, createTestScene, deleteRecordedScenes, viewScene } from './scenes.js';
+import { enableModules, recordWorldState, restoreWorldState, setSetting, useAgentEndpoint } from './worldState.js';
+
+/** @type {number} The longest wait inside an already-loaded page or on the loopback sidecar, in milliseconds. */
+const POLL_MS = 1000;
+
+/** @type {string} The flag scope of this module, the marker of its walls. */
+const FLAG = 'wiretap-markup';
+
+/** @type {string} The selector of Wiretap's approval window root element. */
+const APPROVAL_WINDOW = '.wiretap-write-approval';
+
+/** @type {string} The selector of the approval window's "Approve this request" button, the first of three. */
+const APPROVE_THIS_REQUEST = APPROVAL_WINDOW + ' .wiretap-approval__buttons button:nth-child(1)';
+
+/** @type {number} How many hand-made walls a commit leaves unasked about; one more needs the user's word. */
+const OTHER_WALLS_ASK_LIMIT = 20;
+
+/** @type {import('node:child_process').ChildProcess | undefined} Wiretap's e2e sidecar of this spec file. */
+let sidecar;
+test.beforeAll(async () => {
+   sidecar = await startWiretapSidecar();
+});
+test.afterAll(async () => {
+   await stopWiretapSidecar(sidecar);
+});
+
+/** @type {import('@modelcontextprotocol/sdk/client/index.js').Client | undefined} The running test's MCP client. */
+let client;
+
+/** @type {string | null} The scene the GM page viewed before the running test; null when none. */
+let viewedBefore = null;
+
+/**
+ * @typedef {object} WallRow
+ * @property {string} id - The wall id.
+ * @property {number[]} c - The wall's two end points.
+ * @property {number} move - The movement restriction.
+ * @property {number} sight - The sight restriction.
+ * @property {number} door - The door type.
+ * @property {number} dir - The edge direction.
+ * @property {number | null} sightRange - The sight proximity threshold; null when the wall has none.
+ * @property {{ run: string, opening?: string } | undefined} flag - This module's flag, when the wall carries it.
+ */
+
+/**
+ * @typedef {object} TestScene
+ * @property {string} id - The scene id.
+ * @property {number} sceneX - The canvas x of the scene rectangle.
+ * @property {number} sceneY - The canvas y of the scene rectangle.
+ */
+
+/**
+ * Create a prefixed scene and view it, because Foundry deletes placeables only on a drawn canvas.
+ * @param {import('@playwright/test').Page} page - The logged-in GM page.
+ * @param {string} label - The scene name suffix.
+ * @returns {Promise<TestScene>} The created scene, drawn on the canvas.
+ */
+async function viewedScene(page, label) {
+   /** @type {Awaited<ReturnType<typeof createTestScene>>} The new scene. */
+   const scene = await createTestScene(page, { name: E2E_SCENE_PREFIX + label });
+   await viewScene(page, scene.id);
+   return scene;
+}
+
+/**
+ * Add one run along the top of the scene and return its id, with optional openings.
+ * @param {TestScene} scene - The test scene.
+ * @param {object[]} [openings] - The opening ops after the run, each without an id.
+ * @returns {Promise<void>} Resolves once the draft holds the run and its openings.
+ */
+async function draftRun(scene, openings = []) {
+   /** @type {Awaited<ReturnType<typeof callTool>>} The edit result. */
+   const edit = await callTool(client, 'wiretap-markup__map_edit', {
+      scene: scene.id,
+      ops: [
+         {
+            op: 'add',
+            points: [
+               scene.sceneX + 100,
+               scene.sceneY + 100,
+               scene.sceneX + 900,
+               scene.sceneY + 100,
+            ],
+         },
+         ...openings.map((opening) => ({
+            op: 'opening',
+            id: 'r1',
+            ...opening,
+         })),
+      ],
+   });
+   expect(edit.isError, edit.text).toBe(false);
+}
+
+/**
+ * Create hand-made walls (no flag) in the scene.
+ * @param {import('@playwright/test').Page} page - The logged-in GM page.
+ * @param {string} sceneId - The id of the scene that receives the walls.
+ * @param {number} count - How many walls to create.
+ * @returns {Promise<void>} Resolves once the walls exist.
+ */
+async function createHandMadeWalls(page, sceneId, count) {
+   await page.evaluate(
+      async ({ id, total }) => {
+         /** @type {object[]} The wall data, one short wall per row. */
+         const data = Array.from({ length: total }, (unused, row) => ({
+            c: [
+               300,
+               300 + row * 10,
+               400,
+               300 + row * 10,
+            ],
+         }));
+         await game.scenes.get(id).createEmbeddedDocuments('Wall', data);
+      },
+      {
+         id: sceneId,
+         total: count,
+      },
+   );
+}
+
+/**
+ * Read the walls of a scene.
+ * @param {import('@playwright/test').Page} page - The logged-in GM page.
+ * @param {string} sceneId - The id of the scene whose walls are read.
+ * @returns {Promise<WallRow[]>} Every wall with the fields the tests compare.
+ */
+async function readWalls(page, sceneId) {
+   return page.evaluate(
+      ({ id, scope }) =>
+         game.scenes.get(id).walls.map((wall) => ({
+            id: wall.id,
+            c: [...wall.c],
+            move: wall.move,
+            sight: wall.sight,
+            door: wall.door,
+            dir: wall.dir,
+            sightRange: wall.threshold?.sight ?? null,
+            flag: wall.flags?.[scope],
+         })),
+      {
+         id: sceneId,
+         scope: FLAG,
+      },
+   );
+}
+
+/**
+ * Set a Wiretap write permission on the page.
+ * @param {import('@playwright/test').Page} page - The logged-in GM page.
+ * @param {'allow' | 'ask' | 'deny'} value - The Maps-deletes value.
+ * @returns {Promise<void>} Resolves once the setting reads the value.
+ */
+async function setMapDeletes(page, value) {
+   await setSetting(page, 'wiretap', 'mapDeletes', value);
+}
+
+test.describe('wiretap-markup map_commit', () => {
+   test.beforeEach(async ({ page }) => {
+      await login(page);
+      // A run that died mid-test left its prior values recorded; put them back first.
+      await restoreWorldState(page);
+      await recordWorldState(page);
+      expect(
+         await page.evaluate(() => game.modules.get('wiretap-markup') !== undefined),
+         "Foundry started before wiretap-markup's module.json existed; restart Foundry once",
+      ).toBe(true);
+      await enableModules(page);
+      await setSetting(page, 'wiretap', 'allowedPluginModules', 'wiretap-markup');
+      await useAgentEndpoint(page);
+      await setMapDeletes(page, 'allow');
+      viewedBefore = await page.evaluate(() => game.scenes.viewed?.id ?? null);
+      client = await connectMcp();
+      await expect
+         .poll(async () => (await client.listTools()).tools.map((tool) => tool.name), { timeout: POLL_MS })
+         .toContain('wiretap-markup__map_commit');
+   });
+
+   test.afterEach(async ({ page }) => {
+      try {
+         await client?.close();
+         client = undefined;
+         // The render loop may have been stopped by a test; the canvas then returns to the scene viewed before.
+         await page.evaluate(
+            (before) => {
+               canvas.app?.ticker.start();
+               return before === null ? game.scenes.viewed?.unview() : game.scenes.get(before)?.view();
+            },
+            viewedBefore,
+         );
+         await deleteRecordedScenes(page);
+      } finally {
+         await restoreWorldState(page);
+      }
+   });
+
+   test('commit writes flagged wall, door and close-up window walls', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Commit');
+      await draftRun(scene, [
+         {
+            points: [
+               scene.sceneX + 300,
+               scene.sceneY + 100,
+               scene.sceneX + 340,
+               scene.sceneY + 100,
+            ],
+            kind: 'door',
+         },
+         {
+            points: [
+               scene.sceneX + 500,
+               scene.sceneY + 100,
+               scene.sceneX + 540,
+               scene.sceneY + 100,
+            ],
+            kind: 'window',
+            style: 'closeup',
+            inside: [
+               scene.sceneX + 520,
+               scene.sceneY + 150,
+            ],
+         },
+      ]);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The commit result. */
+      const commit = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(commit.isError, commit.text).toBe(false);
+      /** @type {Awaited<ReturnType<typeof readWalls>>} The walls the commit wrote. */
+      const walls = await readWalls(page, scene.id);
+      expect(commit.json.created).toBe(walls.length);
+      expect(commit.json.deleted).toBe(0);
+      expect(walls.every((wall) => wall.flag?.run === 'r1')).toBe(true);
+
+      /** @type {typeof walls} The door walls. */
+      const doors = walls.filter((wall) => wall.door === 1);
+      expect(doors).toHaveLength(1);
+      expect(doors[0].flag.opening).toBe('o1');
+
+      /** @type {number[]} The window span as wall coordinates. */
+      const span = [
+         scene.sceneX + 500,
+         scene.sceneY + 100,
+         scene.sceneX + 540,
+         scene.sceneY + 100,
+      ];
+      /** @type {typeof walls} The two walls that share the window span. */
+      const windowWalls = walls.filter((wall) => wall.c.every((value, index) => value === span[index]));
+      expect(windowWalls).toHaveLength(2);
+      /** @type {typeof walls[number]} The wall that blocks movement and lets sight through. */
+      const mover = windowWalls.find((wall) => wall.move === 20);
+      /** @type {typeof walls[number]} The one-sided close-up wall. */
+      const closeup = windowWalls.find((wall) => wall.sight === 30);
+      expect(mover).toMatchObject({ move: 20, sight: 0 });
+      expect(closeup).toMatchObject({ move: 0, sight: 30, sightRange: 5 });
+      expect(mover.flag.opening).toBe('o2');
+      expect(closeup.flag.opening).toBe('o2');
+      // Foundry's own sight test decides the direction: a ray from outside the window to inside it is blocked, and
+      // the same ray from inside to outside is not. useThreshold is off so the proximity range does not apply.
+      /** @type {{ inward: boolean, outward: boolean }} Whether sight collides in each direction. */
+      const sight = await page.evaluate(
+         ({ x, y }) => {
+            /** @type {object} The sight polygon backend. */
+            const backend = CONFIG.Canvas.polygonBackends.sight;
+            /** @type {object} The test options. */
+            const options = {
+               type: 'sight',
+               mode: 'any',
+               useThreshold: false,
+            };
+            /** @type {{ x: number, y: number }} A point outside the window, across the wall from the inside point. */
+            const outsidePoint = { x, y: y - 50 };
+            /** @type {{ x: number, y: number }} A point inside the window. */
+            const insidePoint = { x, y: y + 50 };
+            return {
+               inward: backend.testCollision(outsidePoint, insidePoint, options),
+               outward: backend.testCollision(insidePoint, outsidePoint, options),
+            };
+         },
+         {
+            x: scene.sceneX + 520,
+            y: scene.sceneY + 100,
+         },
+      );
+      expect(sight).toMatchObject({ inward: true, outward: false });
+   });
+
+   test('a second commit replaces only its own walls and keeps a hand-made wall', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Replace');
+      await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
+      const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(first.isError, first.text).toBe(false);
+      await createHandMadeWalls(page, scene.id, 1);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The second commit. */
+      const second = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(second.isError, second.text).toBe(false);
+      expect(second.json.deleted).toBe(first.json.created);
+      expect(second.json).toMatchObject({
+         created: first.json.created,
+         keptModule: 0,
+         keptOther: 1,
+      });
+      /** @type {Awaited<ReturnType<typeof readWalls>>} The walls now on the scene. */
+      const walls = await readWalls(page, scene.id);
+      expect(walls.filter((wall) => wall.flag?.run === 'r1')).toHaveLength(second.json.created);
+      expect(walls.filter((wall) => wall.flag === undefined)).toHaveLength(1);
+   });
+
+   test('under Ask the approval window opens and approving deletes the old walls', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Ask');
+      await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
+      const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(first.isError, first.text).toBe(false);
+      /** @type {string[]} The ids of the walls the first commit wrote. */
+      const firstIds = (await readWalls(page, scene.id)).map((wall) => wall.id);
+      await setMapDeletes(page, 'ask');
+      // A drawn canvas renders often enough to hold the page's main thread for over 1,000 ms per click; the window
+      // and the deletes do not use the render loop, so it is paused and the afterEach restarts it.
+      await page.evaluate(() => canvas.app.ticker.stop());
+      /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The second commit, waiting on the GM. */
+      const pending = callTool(client, 'wiretap-markup__map_commit', {
+         scene: scene.id,
+         reason: 'E2E replace of earlier markup walls',
+      });
+      await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
+      /** @type {string} The window's visible text. */
+      const windowText = await page.locator(APPROVAL_WINDOW).innerText({ timeout: POLL_MS });
+      expect(windowText).toContain('Maps');
+      expect(windowText).toContain('E2E replace of earlier markup walls');
+      await page.locator(APPROVE_THIS_REQUEST).click({ timeout: POLL_MS });
+      /** @type {Awaited<ReturnType<typeof callTool>>} The second commit's result. */
+      const second = await pending;
+      expect(second.isError, second.text).toBe(false);
+      expect(second.json.deleted).toBe(first.json.created);
+      expect(second.json.deleteError).toBeUndefined();
+      /** @type {string[]} The ids of the walls now on the scene. */
+      const nowIds = (await readWalls(page, scene.id)).map((wall) => wall.id);
+      expect(nowIds).toHaveLength(second.json.created);
+      expect(nowIds.filter((id) => firstIds.includes(id))).toEqual([]);
+   });
+
+   test('under Always deny the commit keeps both sets and names the problem', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Deny');
+      await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
+      const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(first.isError, first.text).toBe(false);
+      await setMapDeletes(page, 'deny');
+      /** @type {Awaited<ReturnType<typeof callTool>>} The second commit, whose delete is refused. */
+      const second = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(second.isError, second.text).toBe(false);
+      expect(second.json).toMatchObject({
+         created: first.json.created,
+         deleted: 0,
+         keptModule: first.json.created,
+      });
+      expect(second.json.deleteError).toContain('mapDeletes');
+      expect(second.json.note).toContain('map_commit');
+      expect(await readWalls(page, scene.id)).toHaveLength(first.json.created + second.json.created);
+   });
+
+   test('more than 20 hand-made walls needs userAsked, which keeps them', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Many');
+      await createHandMadeWalls(page, scene.id, OTHER_WALLS_ASK_LIMIT + 1);
+      await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The commit without the user's word. */
+      const refused = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain('OTHER_WALLS_ASK');
+      expect(await readWalls(page, scene.id)).toHaveLength(OTHER_WALLS_ASK_LIMIT + 1);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The commit after the user agreed. */
+      const asked = await callTool(client, 'wiretap-markup__map_commit', {
+         scene: scene.id,
+         userAsked: true,
+      });
+      expect(asked.isError, asked.text).toBe(false);
+      expect(asked.json).toMatchObject({
+         deleted: 0,
+         keptOther: OTHER_WALLS_ASK_LIMIT + 1,
+      });
+      /** @type {Awaited<ReturnType<typeof readWalls>>} The walls now on the scene. */
+      const walls = await readWalls(page, scene.id);
+      expect(walls.filter((wall) => wall.flag === undefined)).toHaveLength(OTHER_WALLS_ASK_LIMIT + 1);
+      expect(walls).toHaveLength(OTHER_WALLS_ASK_LIMIT + 1 + asked.json.created);
+   });
+
+   test('removeOtherWalls deletes the hand-made walls of the level', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Remove');
+      await createHandMadeWalls(page, scene.id, 3);
+      await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The commit that removes the hand-made walls. */
+      const commit = await callTool(client, 'wiretap-markup__map_commit', {
+         scene: scene.id,
+         removeOtherWalls: true,
+      });
+      expect(commit.isError, commit.text).toBe(false);
+      expect(commit.json).toMatchObject({
+         deleted: 3,
+         keptOther: 0,
+         keptModule: 0,
+      });
+      /** @type {Awaited<ReturnType<typeof readWalls>>} The walls now on the scene. */
+      const walls = await readWalls(page, scene.id);
+      expect(walls).toHaveLength(commit.json.created);
+      expect(walls.every((wall) => wall.flag?.run === 'r1')).toBe(true);
+   });
+
+   test('an unclassified opening blocks the commit and writes nothing', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Unclassified');
+      await draftRun(scene, [
+         {
+            points: [
+               scene.sceneX + 300,
+               scene.sceneY + 100,
+               scene.sceneX + 340,
+               scene.sceneY + 100,
+            ],
+         },
+      ]);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The refused commit. */
+      const commit = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(commit.isError).toBe(true);
+      expect(commit.text).toContain('OPENING_UNCLASSIFIED');
+      expect(await readWalls(page, scene.id)).toHaveLength(0);
+   });
+});
