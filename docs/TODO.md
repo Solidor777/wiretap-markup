@@ -4,8 +4,6 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 
 ## Pending the owner
 
-- By-eye comparison of the draft against tracing without it (plan Tasks 14 and 15). Not run: it needs new tooling, paid
-  agent sessions and copies of the owner's maps in Foundry's data folder.
 - Remove `map_draft` if the owner judges, after the comparison, that it does not earn its keep. The other tools stand on
   their own.
 

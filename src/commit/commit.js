@@ -8,7 +8,8 @@ import { wallsOnLevel } from '~/view/walls.js';
  * @property {number} created - The walls created.
  * @property {number} deleted - The walls deleted.
  * @property {number} keptModule - This module's earlier walls that remain.
- * @property {number} keptOther - Hand-made walls that remain.
+ * @property {number} keptOther - Hand-made walls set to this level alone that remain; walls on every level are not
+ * counted.
  * @property {string[]} progress - One line per finished chunk.
  * @property {string} [deleteError] - The code and the bounded message of the refused or failed delete.
  * @property {string} [note] - What the agent does next after a failed delete.
