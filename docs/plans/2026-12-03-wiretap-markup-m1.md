@@ -359,7 +359,7 @@ opening of the run is re-projected from its old end positions and the op is `OPE
 than `gridSize / 2` away; ids come from `nextRun` / `nextOpening` and are never reused in a draft; `created` lists new
 ids in op order.
 
-- [ ] **Step 1: Write the failing tests** (bounds `{ width: 1000, height: 800, gridSize: 50 }` unless named):
+- [x] **Step 1: Write the failing tests** (bounds `{ width: 1000, height: 800, gridSize: 50 }` unless named):
 
 ```js
 test('projectOnPolyline gives the arc-length offset on an L-shaped polyline', () => {
@@ -395,11 +395,11 @@ test('ids are never reused after a delete', ...);
 test('drafts of two scene and level keys stay apart', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/geometry.test.js tests/unit/model.test.js tests/unit/store.test.js`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/geometry.test.js tests/unit/model.test.js tests/unit/store.test.js`.
   Expected: FAIL (modules not found).
-- [ ] **Step 3:** Implement the three files with the signatures above.
-- [ ] **Step 4:** Run the same command, then `npm test` and `npm run eslint`. Expected: all pass, exit 0.
-- [ ] **Step 5: Commit** `feat: draft model with wall runs, openings and small edits`.
+- [x] **Step 3:** Implement the three files with the signatures above.
+- [x] **Step 4:** Run the same command, then `npm test` and `npm run eslint`. Expected: all pass, exit 0.
+- [x] **Step 5: Commit** `feat: draft model with wall runs, openings and small edits`.
 
 ### Task 3: Scene target, tool registration and map_edit
 
