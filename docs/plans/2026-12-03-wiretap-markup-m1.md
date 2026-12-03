@@ -1074,7 +1074,7 @@ export function clearBorder(mask, width, height, margin: number): Uint8Array;
   module that adapt FAW code (none when nothing was adapted; later detector tasks append). An adapted file's header
   comment names the FAW file and says the notice is in `NOTICE.md`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 test('luminance weights the channels by BT.601 and reads transparency as floor', () => {
@@ -1097,10 +1097,10 @@ test('removeSmallComponents keeps a component at minArea and drops a smaller one
 test('clearBorder unsets the margin only', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/ink.test.js tests/unit/morphology.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the files above and write `NOTICE.md`.
-- [ ] **Step 4:** Run `npm test` and `npm run eslint`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: detector ink mask and morphology`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/ink.test.js tests/unit/morphology.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement the files above and write `NOTICE.md`.
+- [x] **Step 4:** Run `npm test` and `npm run eslint`. Expected: all pass.
+- [x] **Step 5: Commit** `feat: detector ink mask and morphology`.
 
 ### Task 9: Detector, part 2: thinning and tracing
 
