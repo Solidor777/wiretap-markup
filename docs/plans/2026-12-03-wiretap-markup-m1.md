@@ -769,7 +769,7 @@ mixed-mode rule).
   `removeOtherWalls: { type: 'boolean' }`, `reason: { type: 'string', minLength: 1, maxLength: 500 }`,
   `additionalProperties: false`. The handler reads the draft under `target.key` and `readWindowStyle()`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // wallData.test.js: options { levelId: 'L1', gridSize: 50, distance: 5, windowStyle: 'clear' }
@@ -803,10 +803,10 @@ test('a create failure names how far it got', ...);                          // 
 test('an unknown opening blocks the commit before anything is written', ...); // no core call
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/wallData.test.js tests/unit/commit.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the files above; append `mapCommitTool` to `MARKUP_TOOLS`.
-- [ ] **Step 4:** Run `npm test`, `npm run eslint`, `npm run build`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: map_commit writes the draft as flagged walls`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/wallData.test.js tests/unit/commit.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement the files above; append `mapCommitTool` to `MARKUP_TOOLS`.
+- [x] **Step 4:** Run `npm test`, `npm run eslint`, `npm run build`. Expected: all pass.
+- [x] **Step 5: Commit** `feat: map_commit writes the draft as flagged walls`.
 
 ### Task 6: e2e harness and the tool e2e
 

@@ -1,0 +1,254 @@
+import { describe, it, expect } from 'vitest';
+import { COMMIT_CHUNK, commitDraft, levelWalls } from '~/commit/commit.js';
+import { mapCommitHandler } from '~/tools/mapCommit.js';
+
+/**
+ * Build a fake scene.
+ * @param {object[]} walls - The wall documents the scene holds.
+ * @returns {object} A scene with a uuid, a name and the walls.
+ */
+function makeScene(walls) {
+   return { uuid: 'Scene.S1', name: 'Test Scene', walls };
+}
+
+/**
+ * Build a fake wall document.
+ * @param {string} id - The wall id, also the end of its uuid.
+ * @param {boolean} own - Whether this module made it.
+ * @param {string[]} [levels] - The levels the wall holds.
+ * @returns {object} A wall with a uuid, levels and flags.
+ */
+function makeWall(id, own, levels = ['L1']) {
+   return {
+      id,
+      uuid: `Scene.S1.Wall.${id}`,
+      levels: new Set(levels),
+      flags: own ? { 'wiretap-markup': { run: 'r0' } } : {},
+   };
+}
+
+/**
+ * Build a target over a scene.
+ * @param {object} scene - The fake scene to resolve to.
+ * @returns {object} A target for level L1 with 50 px spaces of 5 units.
+ */
+function makeTarget(scene) {
+   return { scene, levelId: 'L1', gridSize: 50, distance: 5, key: 'S1.L1' };
+}
+
+/**
+ * Build a draft of the given number of one-segment wall runs.
+ * @param {number} count - The run count.
+ * @returns {object} A draft whose runs are one-segment walls.
+ */
+function makeDraft(count) {
+   /** @type {object[]} The wall runs of the draft. */
+   const runs = [];
+   for (let i = 0; i < count; i++) {
+      runs.push({ id: `r${i + 1}`, kind: 'wall', points: [0, i, 100, i], openings: [] });
+   }
+   return { runs, nextRun: count + 1, nextOpening: 1, source: 'trace' };
+}
+
+/**
+ * Build a recording core.
+ * @param {{ failCreateAt?: number, failDelete?: boolean }} [fail] - What to refuse.
+ * @returns {{ createDocuments: Function, deleteDocuments: Function, calls: object[] }} The core and its calls.
+ */
+function makeCore(fail = {}) {
+   /** @type {object[]} The core calls recorded in order. */
+   const calls = [];
+   return {
+      calls,
+      async createDocuments(input) {
+         if (fail.failCreateAt !== undefined && calls.filter((c) => c.type === 'create').length === fail.failCreateAt) {
+            throw new Error('database refused');
+         }
+         calls.push({ type: 'create', input });
+         return input.data.map((_, i) => ({ uuid: `new${i}` }));
+      },
+      async deleteDocuments(input) {
+         if (fail.failDelete) {
+            throw Object.assign(new Error('The GM denied the delete.'), { code: 'APPROVAL_DENIED' });
+         }
+         calls.push({ type: 'delete', input });
+         return [];
+      },
+   };
+}
+
+/**
+ * Commit with the common arguments.
+ * @param {object} scene - The fake scene to commit to.
+ * @param {object} draft - The draft to commit.
+ * @param {object} core - The recording fake core.
+ * @param {object} [extra] - More commit options.
+ * @returns {Promise<object>} The commit result.
+ */
+function commit(scene, draft, core, extra = {}) {
+   return commitDraft({ target: makeTarget(scene), draft, core, windowStyle: 'clear', ...extra });
+}
+
+describe('levelWalls', () => {
+   it('splits flagged walls from hand-made ones on this level only', () => {
+      /** @type {object} A scene with an own wall, a hand wall, a no-level wall and another level's wall. */
+      const scene = makeScene([
+         makeWall('a', true),
+         makeWall('b', false),
+         makeWall('c', false, []),
+         makeWall('d', true, ['L2']),
+      ]);
+      /** @type {{ own: object[], other: object[] }} The walls split by their flag. */
+      const split = levelWalls(scene, 'L1');
+      expect(split.own.map((w) => w.id)).toEqual(['a']);
+      expect(split.other.map((w) => w.id)).toEqual(['b', 'c']);
+   });
+});
+
+describe('commitDraft', () => {
+   it('creates in chunks of 500 and reports each chunk', async () => {
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result the commit returned. */
+      const result = await commit(makeScene([]), makeDraft(1200), core);
+      expect(core.calls.map((c) => c.input.data.length)).toEqual([COMMIT_CHUNK, COMMIT_CHUNK, 200]);
+      expect(core.calls[0].input).toMatchObject({ documentName: 'Wall', parentUuid: 'Scene.S1' });
+      expect(result.progress).toEqual(['create 500/1200', 'create 1000/1200', 'create 1200/1200']);
+      expect(result).toMatchObject({ created: 1200, deleted: 0, keptModule: 0, keptOther: 0 });
+   });
+
+   it('deletes only the walls this module made on this level', async () => {
+      /** @type {object} A scene with own, hand-made and other-level walls. */
+      const scene = makeScene([makeWall('a', true), makeWall('b', false), makeWall('c', true, ['L2'])]);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result the commit returned. */
+      const result = await commit(scene, makeDraft(1), core);
+      /** @type {object} The delete call. */
+      const del = core.calls.find((c) => c.type === 'delete');
+      expect(del.input.uuids).toEqual(['Scene.S1.Wall.a']);
+      expect(del.input.reason).toBe('Replace 1 walls Wiretap Markup made earlier on Test Scene.');
+      expect(result).toMatchObject({ created: 1, deleted: 1, keptModule: 0, keptOther: 1 });
+      expect(result.progress).toEqual(['create 1/1', 'delete 1/1']);
+   });
+
+   it('uses the reason argument, cut to 500 characters', async () => {
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await commit(makeScene([makeWall('a', true)]), makeDraft(1), core, { reason: 'x'.repeat(600) });
+      expect(core.calls.find((c) => c.type === 'delete').input.reason).toHaveLength(500);
+   });
+
+   it('more than 20 other walls refuses without userAsked and proceeds with it', async () => {
+      /** @type {object[]} Twenty-one hand-made walls. */
+      const walls = Array.from({ length: 21 }, (_, i) => makeWall(`h${i}`, false));
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await expect(commit(makeScene(walls), makeDraft(1), core)).rejects.toThrow(/^OTHER_WALLS_ASK/);
+      expect(core.calls).toEqual([]);
+      /** @type {object} The result the commit returned. */
+      const result = await commit(makeScene(walls), makeDraft(1), core, { userAsked: true });
+      expect(result).toMatchObject({ created: 1, keptOther: 21 });
+   });
+
+   it('removeOtherWalls deletes the other walls of the level too', async () => {
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result the commit returned. */
+      const result = await commit(
+         makeScene([makeWall('a', true), makeWall('b', false)]),
+         makeDraft(1),
+         core,
+         { removeOtherWalls: true },
+      );
+      expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual([
+         'Scene.S1.Wall.a',
+         'Scene.S1.Wall.b',
+      ]);
+      expect(result).toMatchObject({ deleted: 2, keptModule: 0, keptOther: 0 });
+   });
+
+   it('a denied delete keeps both sets and says so', async () => {
+      /** @type {object} The result the commit returned. */
+      const result = await commit(
+         makeScene([makeWall('a', true), makeWall('b', true)]),
+         makeDraft(1),
+         makeCore({ failDelete: true }),
+      );
+      expect(result).toMatchObject({
+         created: 1,
+         deleted: 0,
+         keptModule: 2,
+         deleteError: 'The GM denied the delete.',
+      });
+      expect(result.note).toMatch(/^The scene keeps the old and the new walls/);
+   });
+
+   it('a second commit after a denied delete removes both earlier sets and keeps its own', async () => {
+      /** @type {object} The scene after a first commit whose delete was denied: old and new own walls. */
+      const scene = makeScene([makeWall('old', true), makeWall('first', true)]);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result the commit returned. */
+      const result = await commit(scene, makeDraft(1), core);
+      expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual([
+         'Scene.S1.Wall.old',
+         'Scene.S1.Wall.first',
+      ]);
+      expect(result).toMatchObject({ created: 1, deleted: 2, keptModule: 0 });
+   });
+
+   it('a create failure names how far it got', async () => {
+      /** @type {object} The core, refusing the second chunk. */
+      const core = makeCore({ failCreateAt: 1 });
+      await expect(commit(makeScene([makeWall('a', true)]), makeDraft(1200), core)).rejects.toThrow(
+         /^COMMIT_FAILED: 500 of 1200 walls created, then: database refused/,
+      );
+      expect(core.calls.some((c) => c.type === 'delete')).toBe(false);
+   });
+
+   it('an unknown opening blocks the commit before anything is written', async () => {
+      /** @type {object} A draft with an unknown opening. */
+      const draft = makeDraft(1);
+      draft.runs[0].openings.push({ id: 'o1', from: 10, to: 20, kind: 'unknown' });
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await expect(commit(makeScene([]), draft, core)).rejects.toThrow(/^OPENING_UNCLASSIFIED: .*o1/);
+      expect(core.calls).toEqual([]);
+   });
+
+   it('an unstyled window under mixed blocks the commit', async () => {
+      /** @type {object} A draft with an unstyled window. */
+      const draft = makeDraft(1);
+      draft.runs[0].openings.push({ id: 'o1', from: 10, to: 20, kind: 'window' });
+      await expect(commit(makeScene([]), draft, makeCore(), { windowStyle: 'mixed' })).rejects.toThrow(
+         /^WINDOW_STYLE_NEEDED: .*o1/,
+      );
+   });
+
+   it('no draft or no runs is DRAFT_EMPTY', async () => {
+      await expect(commit(makeScene([]), undefined, makeCore())).rejects.toThrow(/^DRAFT_EMPTY/);
+      await expect(commit(makeScene([]), makeDraft(0), makeCore())).rejects.toThrow(/^DRAFT_EMPTY/);
+   });
+});
+
+describe('map_commit', () => {
+   it('reads the draft under the target key and the window style setting', async () => {
+      /** @type {object[]} The commit inputs seen. */
+      const seen = [];
+      /** @type {object} The target the resolver returns. */
+      const target = makeTarget(makeScene([]));
+      /** @type {object} The recording fake core. */
+      const core = {};
+      await mapCommitHandler({ userAsked: true }, { core }, {
+         resolve: () => target,
+         store: { get: (key) => ({ key }) },
+         readWindowStyle: () => 'closeup',
+         commit: async (input) => {
+           seen.push(input);
+           return {};
+         },
+      });
+      expect(seen[0]).toMatchObject({ target, draft: { key: 'S1.L1' }, core, windowStyle: 'closeup', userAsked: true });
+   });
+});
