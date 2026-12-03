@@ -1213,7 +1213,7 @@ between stages):
 `stats.inkShare` is the share of ink pixels after stage 4 (two decimals); `stats.segments` the count after stage 8.
 Runs are straight (two points); the agent joins them into bent runs when it wants.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 test('mergeCollinear bridges a small gap, records a door-sized gap and separates a wide one', () => {
@@ -1241,12 +1241,12 @@ test('the furniture square gives no run', ...);                              // 
 test('detectRuns stops when the signal is aborted', ...);                    // AbortController aborted first: throws
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/runs.test.js tests/unit/detect.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the files above. If the roomsMap test cannot pass with the pipeline table's values, stop
+- [x] **Step 2:** Run `npx vitest run tests/unit/runs.test.js tests/unit/detect.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement the files above. If the roomsMap test cannot pass with the pipeline table's values, stop
   and report which stage loses which wall, with the stage outputs; do not tune the values to the test without saying so
   (the values come from the evidence and decide behaviour on real maps).
-- [ ] **Step 4:** Run `npm test` and `npm run eslint`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: detector wall runs, openings and confidence`.
+- [x] **Step 4:** Run `npm test` and `npm run eslint`. Expected: all pass.
+- [x] **Step 5: Commit** `feat: detector wall runs, openings and confidence`.
 
 ### Task 11: map_draft
 
