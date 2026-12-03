@@ -80,11 +80,12 @@ one scene point [x, y] on the inside of the window.
 ## Existing walls
 
 - `map_commit` replaces only the walls this module made before and keeps hand-made walls.
-- Remove hand-made walls (`removeOtherWalls: true`) only when the user tells you to. Walls with no level or with several
-  levels (even every level) are never deleted.
+- Remove hand-made walls (`removeOtherWalls: true`) only when the user tells you to. Walls that apply to every level (no
+  level set, or every level of the scene set) and walls set to several levels are never deleted. On a scene with one
+  level, a wall set to that level applies to every level.
 - With more than 20 hand-made walls on the level, ask the user before committing, then pass `userAsked: true`. Walls
   that apply to every level (no level set, or every level of the scene set) count toward the 20; walls set to only
-  some of the levels do not.
+  some of the levels do not. A scene with one level has no other levels, so its walls set to that level count.
 - Replacing walls is a delete under Wiretap's Map deletes permission: pass a `reason` the user will read. Under Always
   deny the commit creates the new walls and keeps the old ones: tell the user to change the setting, and do not commit
   again until they have.
