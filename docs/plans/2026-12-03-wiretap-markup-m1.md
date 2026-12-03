@@ -637,7 +637,7 @@ export async function mapViewHandler(args, ctx, deps = { resolve: resolveTarget,
   'image/png' }])` where `scale` is scene px per image px rounded to 3 decimals (`1 / planScale`) and `shown` the
   number of runs or walls drawn.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // target used: rect { x: 250, y: 200, width: 1000, height: 800 }, canvasSize { width: 1500, height: 1200 }, gridSize 50
@@ -668,12 +668,12 @@ test('map_view returns the result fields and one PNG image through ctx.shape.ima
 test('map_view refuses a level with no background before loading anything', ...);       // NO_BACKGROUND
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/plan.test.js tests/unit/walls.test.js tests/unit/encode.test.js
+- [x] **Step 2:** Run `npx vitest run tests/unit/plan.test.js tests/unit/walls.test.js tests/unit/encode.test.js
   tests/unit/mapView.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the files above; append `mapViewTool` to `MARKUP_TOOLS` (order: `map_view`, `map_edit`).
-- [ ] **Step 4:** Run `npm test`, `npm run eslint`, `npm run build`. Expected: all pass. (Drawing is checked by the
+- [x] **Step 3:** Implement the files above; append `mapViewTool` to `MARKUP_TOOLS` (order: `map_view`, `map_edit`).
+- [x] **Step 4:** Run `npm test`, `npm run eslint`, `npm run build`. Expected: all pass. (Drawing is checked by the
   e2e in Task 6: happy-dom has no 2D canvas, so no unit test draws.)
-- [ ] **Step 5: Commit** `feat: map_view with lattice and overlays`.
+- [x] **Step 5: Commit** `feat: map_view with lattice and overlays`.
 
 ### Task 5: map_commit
 
