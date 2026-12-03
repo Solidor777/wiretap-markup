@@ -126,7 +126,7 @@ describe('map_view', () => {
    });
 
    it('is registered first in the tools list with a read-only DOM definition', () => {
-      expect(MARKUP_TOOLS.map((tool) => tool.definition.name)).toEqual(['map_view', 'map_edit']);
+      expect(MARKUP_TOOLS.map((tool) => tool.definition.name)).toEqual(['map_view', 'map_edit', 'map_commit']);
       expect(mapViewTool.definition).toMatchObject({
          name: 'map_view',
          requires: 'dom',
