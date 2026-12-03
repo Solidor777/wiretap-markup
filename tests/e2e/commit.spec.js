@@ -468,15 +468,23 @@ test.describe('wiretap-markup map_commit', () => {
       expect(walls.every((wall) => wall.flag?.run === 'r1')).toBe(true);
    });
 
-   test('walls with no level are neither counted for the ask nor deleted by removeOtherWalls', async ({ page }) => {
+   test('walls with no level count for the ask and are not deleted by removeOtherWalls', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
       const scene = await viewedScene(page, 'NoLevel');
       await createHandMadeWalls(page, scene.id, OTHER_WALLS_ASK_LIMIT + 1, []);
       await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The commit that is refused until the user is asked. */
+      const refused = await callTool(client, 'wiretap-markup__map_commit', {
+         scene: scene.id,
+         removeOtherWalls: true,
+      });
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain('OTHER_WALLS_ASK');
       /** @type {Awaited<ReturnType<typeof callTool>>} The commit that asks to remove the other walls. */
       const commit = await callTool(client, 'wiretap-markup__map_commit', {
          scene: scene.id,
          removeOtherWalls: true,
+         userAsked: true,
       });
       expect(commit.isError, commit.text).toBe(false);
       expect(commit.json).toMatchObject({
