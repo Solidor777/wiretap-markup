@@ -513,7 +513,7 @@ export async function mapEditHandler(args, ctx, deps = { resolve: resolveTarget,
   with `{ width: canvasSize.width, height: canvasSize.height, gridSize }`, store under `target.key`, return
   `{ applied: ops.length, created, runs: draft.runs.length, openings: countOpenings(draft) }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // target.test.js: a fake env { game: { scenes: { get, viewed } } } with a scene whose dimensions are
@@ -540,11 +540,11 @@ test('map_edit with no draft starts a trace draft and returns the counts', async
 test('map_edit keeps a separate draft per scene and level key', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/target.test.js tests/unit/register.test.js tests/unit/mapEdit.test.js`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/target.test.js tests/unit/register.test.js tests/unit/mapEdit.test.js`.
   Expected: FAIL.
-- [ ] **Step 3:** Implement the files above.
-- [ ] **Step 4:** Run `npm test`, `npm run eslint`, `npm run build`, `npm run check:release`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: register map_edit through the Wiretap hook`.
+- [x] **Step 3:** Implement the files above.
+- [x] **Step 4:** Run `npm test`, `npm run eslint`, `npm run build`, `npm run check:release`. Expected: all pass.
+- [x] **Step 5: Commit** `feat: register map_edit through the Wiretap hook`.
 
 ### Task 4: map_view
 
