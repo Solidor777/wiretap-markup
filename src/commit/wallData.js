@@ -17,9 +17,9 @@ const NORMAL = 20;
 const PROXIMITY = 30;
 /** @type {number} Foundry's unrestricted value. */
 const NONE = 0;
-/** @type {number} Foundry's edge direction that collides for rays striking the left side. */
+/** @type {number} Foundry's wall direction LEFT: the edge is ignored by viewers on its left side. */
 const DIR_LEFT = 1;
-/** @type {number} Foundry's edge direction that collides for rays striking the right side. */
+/** @type {number} Foundry's wall direction RIGHT: the edge is ignored by viewers on its right side. */
 const DIR_RIGHT = 2;
 
 /** @type {Readonly<Record<string, Restrictions>>} The restrictions of each run kind. */
@@ -30,10 +30,10 @@ const RUN_RESTRICTIONS = Object.freeze({
 });
 
 /**
- * Tell which side of a window the outside is on, so a one-sided wall can block looking in.
+ * Pick the `dir` value of a one-sided close-up wall so it blocks sight from outside and passes it from inside.
  * Foundry's `orient2dFast(a, b, c)` is `(a.y - c.y) * (b.x - c.x) - (a.x - c.x) * (b.y - c.y)`; the edge's
- * `orientPoint` reads a negative value as the point being on the edge's left. A one-sided edge collides for rays
- * that strike the side named by `dir`, so the wall must name the side the inside point is not on.
+ * `orientPoint` reads a negative value as the point being on the edge's left. The sight sweep ignores a one-sided
+ * edge for a viewer on the side that equals `dir`, so the wall names the side the inside point is on.
  * @param {{ x: number, y: number }} a - The start of the window wall.
  * @param {{ x: number, y: number }} b - The end of the window wall.
  * @param {{ x: number, y: number }} inside - A scene point on the inside of the window.
@@ -45,7 +45,7 @@ export function outsideDirection(a, b, inside) {
    if (orientation === 0) {
       return null;
    }
-   return orientation < 0 ? DIR_RIGHT : DIR_LEFT;
+   return orientation < 0 ? DIR_LEFT : DIR_RIGHT;
 }
 
 /**
