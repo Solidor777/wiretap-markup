@@ -50,7 +50,9 @@ const ANGLE_TOL_DEG = 3;
  */
 export function detectRuns(image, spacePx, signal) {
    /** @type {number} The image width in pixels. */
-   const { width, height } = image;
+   const width = image.width;
+   /** @type {number} The image height in pixels. */
+   const height = image.height;
    /** @type {Record<string, (spacePx: number) => number>} The parameter table. */
    const p = DETECT_PARAMS;
    signal?.throwIfAborted();

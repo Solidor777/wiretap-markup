@@ -557,7 +557,7 @@ function opSet(draft, op, bounds) {
    if (!found) {
       fail('ID_UNKNOWN', `no run or opening ${String(op.id)}`);
    }
-   /** @type {Opening} The opening being added. */
+   /** @type {Opening} The existing opening that the op changes. */
    const opening = found.opening;
    if (op.kind === undefined && op.style === undefined && op.spaces === undefined && op.inside === undefined) {
       fail('FIELD_INVALID', 'set needs kind, style, spaces or inside');

@@ -3,8 +3,8 @@
 ## M1: map markup add-on
 
 Status: the tools, the detector and the guide skill are built and tested. Every bug in the bug list is fixed and listed
-in `CLOSED_BUGS.md`. The by-eye comparison of the draft against tracing without it (the measuring step the owner
-asked for) is pending the owner's go-ahead.
+in `CLOSED_BUGS.md`. The comparison of the draft against tracing without it has run; the owner judges the views by
+eye (see "The comparison").
 
 ### What shipped
 
@@ -27,7 +27,7 @@ asked for) is pending the owner's go-ahead.
 
 ### Tests (fresh run)
 
-- Unit: `npm test`, 35 test files, 249 tests, all pass.
+- Unit: `npm test`, 36 test files, 256 tests, all pass.
 - e2e: `npx playwright test`, 14 tests, all pass.
 - `npm run eslint`: 0 errors, 0 warnings.
 - Wiretap's own `npm test`: 176 test files, 3649 passed and 3 skipped.
@@ -35,7 +35,24 @@ asked for) is pending the owner's go-ahead.
 
 ### The comparison
 
-Not run. It waits for the owner's go-ahead (see `TODO.md`). Its results will be added here.
+24 Opus sessions: 12 maps and variants, each run once without the draft ("trace") and once with it ("draft"). All 24
+finished; none timed out or failed. No trace run called `map_draft`; every draft run did. The owner judges the views by
+eye. The output is outside both repositories: `C:/Users/emper/.claude/work/map-markup/comparison/report.html` and
+`summary.md`. The owner decides whether to keep `map_draft`.
+
+Totals as reported by Claude Code:
+
+| | trace | draft |
+|---|---|---|
+| Runs | 12 | 12 |
+| Input tokens | 468 | 434 |
+| Cache creation tokens | 693,529 | 695,705 |
+| Cache read tokens | 13,028,097 | 12,151,415 |
+| Output tokens | 160,211 | 171,067 |
+| Turns | 286 | 298 |
+| Cost | $11.3599 | $11.4190 |
+| Tool calls | 274 | 286 |
+| Time | 2629.6 s | 2802.4 s |
 
 ### Known problems
 

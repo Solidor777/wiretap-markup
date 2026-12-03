@@ -4,7 +4,8 @@
   select `userId` (14.364: `userid`), so `login` in `tests/e2e/fixtures.js` timed out waiting for
   `select[name="userid"]`. Fixed: `login` waits for `select[name="userId"]`; it is the only copy of the selector in
   `tests/` and `scripts/`. The world `test-titan` also needed `compatibility.verified` 14.370 to auto-launch (world
-  data outside this repository, done by the owner).
+  data outside this repository: the coder agent set `compatibility.verified` to 14.370 in the shared test world's
+  `world.json`).
 - [e2e commit.spec, hand-made walls on a one-level scene] Three `map_commit` e2e tests created a wall set to the
   scene's only level and expected it to count as "this level alone"; `levelWalls` counts such a wall as an every-level
   wall, so they got `keptOther` 0 and `deleted` 0. Not caused by 14.370. Fixed: `createTestScene` takes
