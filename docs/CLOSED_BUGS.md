@@ -64,3 +64,22 @@
   Fixed: the plan table has a row for an unknown op name and `POINTS_INVALID` on the rows that read points; the skill
   reference lists every op refusal code; the codebase skill's table names `POINTS_INVALID` and `OPENING_OVERLAP` for
   `move` and `insert`.
+- [Detector, closeMask ate edge ink] The erosion half of the closing counted pixels outside the image as unset, so ink
+  at an image edge lost its last pixels. Fixed: `erode` takes `outsideSet`, and `closeMask` erodes with it true.
+  Guard: `morphology.test.js` "closeMask keeps ink that reaches the image edges" and "closeMask still fills a gap
+  that touches the image edge".
+- [Detector, pruneSpurs depended on scan order] Branches were removed during the scan, so once one of two short arms on
+  a junction went, the other became part of a line and stayed; the first one scanned lost. Fixed: each pass measures
+  every branch on the mask as the pass started, and a junction keeps its two longest arms (long arms count as the
+  longest); equal lengths at the cut all stay, because one of two mirror arms cannot be chosen symmetrically. Guard:
+  `thin.test.js` "pruneSpurs keeps the longer of two short arms on one junction, whichever way the image is flipped"
+  and "keeps both arms when two short arms on one junction are equally long".
+- [map_check, run closing on its own middle reported loose] `findEnds` met an end only by another run or by its own
+  other end. Fixed: an end is also met by its own run beyond two weld distances from that end, which covers the
+  closed outline too. Guard: `checks.test.js` "a run that closes on its own middle is not loose at the closing end".
+- [map_check, narrow door never opened a room] A door or window under about two cells wide left no unblocked cell
+  between the two wall pieces, so the sealed pass kept the room shut and reported it sealed. Fixed: the cell at the
+  middle of a left-open opening is not blocked by its own run (another run that blocks it still does). The leak half
+  of the entry did not reproduce: a narrow door reports a leak at every width and offset tried (0.5 to 30 px). Guard:
+  `checks.test.js` "a door narrower than two raster cells still opens a room in the sealed pass" and "... reports a
+  leak when the room is open elsewhere".

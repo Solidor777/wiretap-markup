@@ -93,6 +93,36 @@ describe('morphology', () => {
       expect(opened[10 * 20 + 10]).toBe(1);
    });
 
+   test('closeMask keeps ink that reaches the image edges', () => {
+      /** @type {Uint8Array} A 3 px thick bar that runs from the left edge to the right edge. */
+      const bar = maskOf(20, 20, [[
+         0,
+         8,
+         20,
+         3,
+      ]]);
+      expect([...closeMask(bar, 20, 20, 2)]).toEqual([...bar]);
+   });
+
+   test('closeMask still fills a gap that touches the image edge', () => {
+      /** @type {Uint8Array} Two bars at the left edge with a 2 px gap between them. */
+      const bars = maskOf(20, 20, [
+         [
+            0,
+            4,
+            10,
+            3,
+         ],
+         [
+            0,
+            9,
+            10,
+            3,
+         ],
+      ]);
+      expect(closeMask(bars, 20, 20, 2)[7 * 20]).toBe(1);
+   });
+
    test('removeSmallComponents keeps a component at minArea and drops a smaller one', () => {
       /** @type {Uint8Array} A 4 px component, a 3 px one and a diagonal pair that joins as one. */
       const mask = maskOf(20, 10, [

@@ -284,6 +284,55 @@ describe('runChecks', () => {
       expect(report.more).toBe(true);
    });
 
+   it('a run that closes on its own middle is not loose at the closing end', () => {
+      /** @type {import('~/check/checks.js').CheckReport} The report for a run that ends on its first stretch. */
+      const report = runChecks(draftOf([wall('r1', [
+         200,
+         200,
+         400,
+         200,
+         400,
+         400,
+         300,
+         400,
+         300,
+         200,
+      ])]), target);
+      expect(report.issues.filter((issue) => issue[0] === 'loose')).toEqual([[
+         'loose',
+         'r1',
+         200,
+         200,
+      ]]);
+   });
+
+   it('a door narrower than two raster cells still opens a room in the sealed pass', () => {
+      /** @type {import('~/draft/model.js').Draft} A closed room whose door is 10 px wide, under one 12 px cell. */
+      const draft = room();
+      draft.runs[0].openings.push({
+         id: 'o1',
+         from: 95,
+         to: 105,
+         kind: 'door',
+      });
+      expect(runChecks(draft, target).counts.sealed).toBe(0);
+   });
+
+   it('a door narrower than two raster cells reports a leak when the room is open elsewhere', () => {
+      /** @type {import('~/draft/model.js').Draft} A room with a 30 px corner gap and a 10 px door. */
+      const draft = room({ gap: 30 });
+      draft.runs[0].openings.push({
+         id: 'o1',
+         from: 95,
+         to: 105,
+         kind: 'door',
+      });
+      expect(runChecks(draft, target).issues).toContainEqual([
+         'leak',
+         'o1',
+      ]);
+   });
+
    it('does not call a run end loose when it sits at the scene edge', () => {
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
       const report = runChecks(draftOf([wall('r1', [
