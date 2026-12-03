@@ -249,7 +249,7 @@ release-check cases of `W/tests/unit/buildOutput.test.js`, `W/tests/unit/noPerma
 - Scans: `noPermanentDelete.test.js` scans `src/`, `scripts/` and `tests/` and allows no `trash` importer;
   `noWallClockBounds.test.js` scans `tests/`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 // tests/unit/settings.test.js
@@ -276,11 +276,11 @@ test('the build check names an esmodules file that does not exist', ...);
 test('the release check names dist/extra.js and passes with only index.js and index.js.map', ...);
 ```
 
-- [ ] **Step 2:** Run `npm install`, then `npx vitest run tests/unit/settings.test.js`. Expected: FAIL (module not found).
-- [ ] **Step 3:** Create the files above with the values given.
-- [ ] **Step 4: Verify.** Run `npm test` (all pass), `npm run build` (writes `dist/index.js` and `dist/index.js.map`),
+- [x] **Step 2:** Run `npm install`, then `npx vitest run tests/unit/settings.test.js`. Expected: FAIL (module not found).
+- [x] **Step 3:** Create the files above with the values given.
+- [x] **Step 4: Verify.** Run `npm test` (all pass), `npm run build` (writes `dist/index.js` and `dist/index.js.map`),
   `npm run check:release` (prints the `Wiretap Markup release check |` line, exit 0), `npm run eslint` (exit 0).
-- [ ] **Step 5: Commit** `chore: scaffold wiretap-markup with the window style setting`.
+- [x] **Step 5: Commit** `chore: scaffold wiretap-markup with the window style setting`.
 
 ### Task 2: Draft model and edits
 
