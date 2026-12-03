@@ -52,6 +52,7 @@ let viewedBefore = null;
  * @property {string} id - The scene id.
  * @property {number} sceneX - The canvas x of the scene rectangle.
  * @property {number} sceneY - The canvas y of the scene rectangle.
+ * @property {string} levelId - The id of the scene's level, the one a commit writes to.
  */
 
 /**
@@ -102,13 +103,15 @@ async function draftRun(scene, openings = []) {
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @param {string} sceneId - The id of the scene that receives the walls.
  * @param {number} count - How many walls to create.
+ * @param {string[]} levels - The level ids every wall is set to; empty for walls with no level.
  * @returns {Promise<void>} Resolves once the walls exist.
  */
-async function createHandMadeWalls(page, sceneId, count) {
+async function createHandMadeWalls(page, sceneId, count, levels) {
    await page.evaluate(
-      async ({ id, total }) => {
+      async ({ id, total, levelIds }) => {
          /** @type {object[]} The wall data, one short wall per row. */
          const data = Array.from({ length: total }, (unused, row) => ({
+            levels: levelIds,
             c: [
                300,
                300 + row * 10,
@@ -121,6 +124,7 @@ async function createHandMadeWalls(page, sceneId, count) {
       {
          id: sceneId,
          total: count,
+         levelIds: levels,
       },
    );
 }
@@ -313,7 +317,7 @@ test.describe('wiretap-markup map_commit', () => {
       /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
       const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
       expect(first.isError, first.text).toBe(false);
-      await createHandMadeWalls(page, scene.id, 1);
+      await createHandMadeWalls(page, scene.id, 1, [scene.levelId]);
       /** @type {Awaited<ReturnType<typeof callTool>>} The second commit. */
       const second = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
       expect(second.isError, second.text).toBe(false);
@@ -388,7 +392,7 @@ test.describe('wiretap-markup map_commit', () => {
    test('more than 20 hand-made walls needs userAsked, which keeps them', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
       const scene = await viewedScene(page, 'Many');
-      await createHandMadeWalls(page, scene.id, OTHER_WALLS_ASK_LIMIT + 1);
+      await createHandMadeWalls(page, scene.id, OTHER_WALLS_ASK_LIMIT + 1, [scene.levelId]);
       await draftRun(scene);
       /** @type {Awaited<ReturnType<typeof callTool>>} The commit without the user's word. */
       const refused = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
@@ -414,7 +418,7 @@ test.describe('wiretap-markup map_commit', () => {
    test('removeOtherWalls deletes the hand-made walls of the level', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
       const scene = await viewedScene(page, 'Remove');
-      await createHandMadeWalls(page, scene.id, 3);
+      await createHandMadeWalls(page, scene.id, 3, [scene.levelId]);
       await draftRun(scene);
       /** @type {Awaited<ReturnType<typeof callTool>>} The commit that removes the hand-made walls. */
       const commit = await callTool(client, 'wiretap-markup__map_commit', {
@@ -431,6 +435,28 @@ test.describe('wiretap-markup map_commit', () => {
       const walls = await readWalls(page, scene.id);
       expect(walls).toHaveLength(commit.json.created);
       expect(walls.every((wall) => wall.flag?.run === 'r1')).toBe(true);
+   });
+
+   test('walls with no level are neither counted for the ask nor deleted by removeOtherWalls', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'NoLevel');
+      await createHandMadeWalls(page, scene.id, OTHER_WALLS_ASK_LIMIT + 1, []);
+      await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The commit that asks to remove the other walls. */
+      const commit = await callTool(client, 'wiretap-markup__map_commit', {
+         scene: scene.id,
+         removeOtherWalls: true,
+      });
+      expect(commit.isError, commit.text).toBe(false);
+      expect(commit.json).toMatchObject({
+         deleted: 0,
+         keptOther: 0,
+         keptModule: 0,
+      });
+      /** @type {Awaited<ReturnType<typeof readWalls>>} The walls now on the scene. */
+      const walls = await readWalls(page, scene.id);
+      expect(walls.filter((wall) => wall.flag === undefined)).toHaveLength(OTHER_WALLS_ASK_LIMIT + 1);
+      expect(walls).toHaveLength(OTHER_WALLS_ASK_LIMIT + 1 + commit.json.created);
    });
 
    test('an unclassified opening blocks the commit and writes nothing', async ({ page }) => {

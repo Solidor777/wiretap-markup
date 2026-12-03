@@ -10,7 +10,7 @@ import { wallsOnLevel } from '~/view/walls.js';
  * @property {number} keptModule - This module's earlier walls that remain.
  * @property {number} keptOther - Hand-made walls that remain.
  * @property {string[]} progress - One line per finished chunk.
- * @property {string} [deleteError] - The message of the refused or failed delete.
+ * @property {string} [deleteError] - The code and the bounded message of the refused or failed delete.
  * @property {string} [note] - What the agent does next after a failed delete.
  */
 
@@ -20,8 +20,10 @@ export const COMMIT_CHUNK = 500;
 export const OTHER_WALLS_ASK_LIMIT = 20;
 /** @type {number} The most ids a refusal names. */
 const IDS_NAMED_MAX = 10;
-/** @type {number} The most characters of a failure message the refusal repeats. */
+/** @type {number} The most UTF-8 bytes of a failure message the result repeats; Wiretap cuts an error text at 256. */
 const FAILURE_TEXT_MAX = 160;
+/** @type {TextEncoder} Counts the UTF-8 bytes of a character. */
+const ENCODER = new TextEncoder();
 /** @type {number} The most characters of a delete reason. */
 const REASON_MAX = 500;
 /** @type {string} What the agent does after a delete was refused. */
@@ -29,7 +31,29 @@ const DELETE_NOTE = 'The scene keeps the old and the new walls until the old one
    + 'Call map_commit again once the user allows it.';
 
 /**
- * Split the walls of a level into those this module made and the rest.
+ * Cut a text to a UTF-8 byte limit without splitting a character.
+ * @param {string} text - The text to cut.
+ * @param {number} maxBytes - The most UTF-8 bytes the result holds.
+ * @returns {string} The longest prefix of whole characters within the limit.
+ */
+function cutUtf8(text, maxBytes) {
+   /** @type {number} The bytes kept so far. */
+   let bytes = 0;
+   /** @type {string} The characters kept so far. */
+   let kept = '';
+   for (const character of text) {
+      bytes += ENCODER.encode(character).length;
+      if (bytes > maxBytes) {
+         break;
+      }
+      kept += character;
+   }
+   return kept;
+}
+
+/**
+ * Split the walls of a level into those this module made and the hand-made walls set to this level alone. A hand-made
+ * wall with no level or with several levels also applies to other levels, so it is not this level's to count or delete.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
  * @returns {{ own: object[], other: object[] }} The walls carrying this module's flag, and the others.
@@ -42,7 +66,7 @@ export function levelWalls(scene, levelId) {
    for (const wall of wallsOnLevel(scene, levelId)) {
       if (wall.flags?.[FLAG_SCOPE]) {
          own.push(wall);
-      } else {
+      } else if (wall.levels.size === 1) {
          other.push(wall);
       }
    }
@@ -117,7 +141,7 @@ async function createWalls(scene, data, core, progress) {
       } catch (error) {
          throw new MarkupError(
             'COMMIT_FAILED',
-            `${done} of ${data.length} walls created, then: ${String(error?.message).slice(0, FAILURE_TEXT_MAX)}`,
+            `${done} of ${data.length} walls created, then: ${cutUtf8(String(error?.message), FAILURE_TEXT_MAX)}`,
          );
       }
       done += chunk.length;
@@ -174,8 +198,9 @@ export async function commitDraft({
       reason ??
       (removeOtherWalls
          ? `Replace ${own.length} walls Wiretap Markup made earlier and remove ${other.length} other walls `
-            + `on ${target.scene.name}.`
-         : `Replace ${own.length} walls Wiretap Markup made earlier on ${target.scene.name}.`)
+            + `on ${target.scene.name}, level ${target.level.name}.`
+         : `Replace ${own.length} walls Wiretap Markup made earlier on ${target.scene.name}, `
+            + `level ${target.level.name}.`)
    ).slice(0, REASON_MAX);
    /** @type {number} The walls deleted so far. */
    let deleted = 0;
@@ -197,7 +222,7 @@ export async function commitDraft({
          progress.push(`delete ${deleted}/${doomed.length}`);
       }
    } catch (error) {
-      result.deleteError = String(error?.message);
+      result.deleteError = (error?.code ? `${error.code}: ` : '') + cutUtf8(String(error?.message), FAILURE_TEXT_MAX);
       result.note = DELETE_NOTE;
    }
    result.deleted = deleted;

@@ -980,3 +980,135 @@ describe('move, insert and delete', () => {
       expect(draft.runs[0].id).toBe('r2');
    });
 });
+
+describe('split rounding', () => {
+   it('cuts at the rounded cut offset so an opening that starts there moves whole', () => {
+      /** @type {object} A bend whose first leg is 14.142 px long and a door that starts at 14.1 px. */
+      const start = run([
+         {
+            op: 'add',
+            points: [
+               0,
+               0,
+               10,
+               10,
+               20,
+               10,
+            ],
+         },
+         {
+            op: 'opening',
+            id: 'r1',
+            points: [
+               10,
+               10,
+               20,
+               10,
+            ],
+            kind: 'door',
+         },
+      ]).draft;
+      expect(start.runs[0].openings[0]).toMatchObject({
+         from: 14.1,
+         to: 24.1,
+      });
+      const { draft } = run([{
+         op: 'split',
+         id: 'r1',
+         at: 1,
+      }], start);
+      expect(draft.runs[0].openings).toEqual([]);
+      expect(draft.runs[1].openings).toEqual([{
+         id: 'o1',
+         from: 0,
+         to: 10,
+         kind: 'door',
+      }]);
+   });
+});
+
+describe('re-projected openings', () => {
+   /** @type {{ width: number, height: number, gridSize: number }} Bounds whose half space lets the folds through. */
+   const wide = {
+      width: 1000,
+      height: 800,
+      gridSize: 100,
+   };
+
+   it('a move or insert that makes two openings overlap is refused', () => {
+      /** @type {object} A straight run with two doors that nearly touch. */
+      const start = applyEdits(
+         createDraft(),
+         [
+            {
+               op: 'add',
+               points: [
+                  0,
+                  0,
+                  60,
+                  0,
+                  120,
+                  0,
+                  180,
+                  0,
+               ],
+            },
+            {
+               op: 'opening',
+               id: 'r1',
+               points: [
+                  24,
+                  0,
+                  43,
+                  0,
+               ],
+               kind: 'door',
+            },
+            {
+               op: 'opening',
+               id: 'r1',
+               points: [
+                  51,
+                  0,
+                  74,
+                  0,
+               ],
+               kind: 'door',
+            },
+         ],
+         wide,
+      ).draft;
+      /** @type {object[]} An insert that bends the run, then a move that folds it back over the doors. */
+      const ops = [
+         {
+            op: 'insert',
+            id: 'r1',
+            at: 1,
+            points: [
+               56,
+               40,
+            ],
+         },
+         {
+            op: 'move',
+            id: 'r1',
+            at: 2,
+            points: [
+               180,
+               20,
+            ],
+         },
+      ];
+      expect(() => applyEdits(start, ops, wide)).toThrow(/^OPENING_OVERLAP: ops\[1\] /);
+      expect(start.runs[0].openings.map((o) => [o.from, o.to])).toEqual([
+         [
+            24,
+            43,
+         ],
+         [
+            51,
+            74,
+         ],
+      ]);
+   });
+});
