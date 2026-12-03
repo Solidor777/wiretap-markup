@@ -1389,7 +1389,7 @@ export const mapCheckTool: MarkupTool;
   4000 }`, `description: 'Check the draft for likely mistakes by id: unknown openings, loose ends, unhosted doors, sealed
   rooms, leaks. Sets window inside sides.'`, properties `scene`, `level`, `additionalProperties: false`.
 
-- [ ] **Step 1: Write the failing tests** (target rect `{ x: 0, y: 0, width: 1000, height: 1000 }`, gridSize 50):
+- [x] **Step 1: Write the failing tests** (target rect `{ x: 0, y: 0, width: 1000, height: 1000 }`, gridSize 50):
 
 ```js
 test('blockSegment blocks a diagonal so a 4-connected fill cannot cross it', ...);
@@ -1406,15 +1406,15 @@ test('a window on the room wall gets the inside point in the room', ...);     //
 test('rows stop at 40 and more is true', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/raster.test.js tests/unit/checks.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the files above; append `mapCheckTool` to `MARKUP_TOOLS` (order: `map_view`, `map_draft`,
+- [x] **Step 2:** Run `npx vitest run tests/unit/raster.test.js tests/unit/checks.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement the files above; append `mapCheckTool` to `MARKUP_TOOLS` (order: `map_view`, `map_draft`,
   `map_edit`, `map_check`, `map_commit`).
-- [ ] **Step 4: Add the e2e test** to `tests/e2e/tools.spec.js`: on a drafted synthetic scene, `map_check` returns a
+- [x] **Step 4: Add the e2e test** to `tests/e2e/tools.spec.js`: on a drafted synthetic scene, `map_check` returns a
   row `["unknown", <the draft's opening id>]` and `windowStyle: 'mixed'` (the setting is recorded and set to
   `mixed` first); after `map_edit` sets that opening to `door`, the `unknown` count is 0.
-- [ ] **Step 5: Verify.** Run `npm test`, `npm run eslint`; with the shared resources free, `npx playwright test` (all
+- [x] **Step 5: Verify.** Run `npm test`, `npm run eslint`; with the shared resources free, `npx playwright test` (all
   specs pass); then `npm run build` and `npm run check:release`.
-- [ ] **Step 6: Commit** `feat: map_check finds likely markup mistakes`.
+- [x] **Step 6: Commit** `feat: map_check finds likely markup mistakes`.
 
 ### Task 13: The guide skill
 
