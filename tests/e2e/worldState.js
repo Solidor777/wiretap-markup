@@ -68,7 +68,8 @@ function readRecord() {
 
 /**
  * Record the current module configuration entries and stored setting values of the world, so they can be restored
- * after a test, even after a crash. Overwrites the record.
+ * after a test, even after a crash. Overwrites a restored record; a record of another world that is still pending
+ * holds values only that world's restore can put back, so it is left as it is and the call throws.
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @returns {Promise<void>} Resolves once the record is written.
  */
@@ -99,6 +100,14 @@ export async function recordWorldState(page) {
          settingIds: SETTING_IDS,
       },
    );
+   /** @type {WorldStateRecord | undefined} The record already on disk. */
+   const existing = readRecord();
+   if (existing?.pending && existing.world !== found.world) {
+      throw new Error(
+         'The world state record of world "' + existing.world + '" is still pending; restore that world before ' +
+            'running against "' + found.world + '".',
+      );
+   }
    writeRecord({
       pending: true,
       ...found,

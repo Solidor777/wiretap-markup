@@ -17,6 +17,9 @@ const APPROVAL_WINDOW = '.wiretap-write-approval';
 /** @type {string} The selector of the approval window's "Approve this request" button, the first of three. */
 const APPROVE_THIS_REQUEST = APPROVAL_WINDOW + ' .wiretap-approval__buttons button:nth-child(1)';
 
+/** @type {string} The selector of the approval window's "Deny" button, the third of three. */
+const DENY = APPROVAL_WINDOW + ' .wiretap-approval__buttons button:nth-child(3)';
+
 /** @type {number} How many hand-made walls a commit leaves unasked about; one more needs the user's word. */
 const OTHER_WALLS_ASK_LIMIT = 20;
 
@@ -69,7 +72,7 @@ async function viewedScene(page, label) {
 }
 
 /**
- * Add one run along the top of the scene and return its id, with optional openings.
+ * Add one run along the top of the scene (the first run of the draft, id `r1`), with optional openings.
  * @param {TestScene} scene - The test scene.
  * @param {object[]} [openings] - The opening ops after the run, each without an id.
  * @returns {Promise<void>} Resolves once the draft holds the run and its openings.
@@ -187,20 +190,27 @@ test.describe('wiretap-markup map_commit', () => {
    });
 
    test.afterEach(async ({ page }) => {
+      // Each step runs even when an earlier one throws, so the shared world never keeps prefixed scenes.
       try {
          await client?.close();
-         client = undefined;
-         // The render loop may have been stopped by a test; the canvas then returns to the scene viewed before.
-         await page.evaluate(
-            (before) => {
-               canvas.app?.ticker.start();
-               return before === null ? game.scenes.viewed?.unview() : game.scenes.get(before)?.view();
-            },
-            viewedBefore,
-         );
-         await deleteRecordedScenes(page);
       } finally {
-         await restoreWorldState(page);
+         client = undefined;
+         try {
+            // The render loop may have been stopped by a test; the canvas then returns to the scene viewed before.
+            await page.evaluate(
+               (before) => {
+                  canvas.app?.ticker.start();
+                  return before === null ? game.scenes.viewed?.unview() : game.scenes.get(before)?.view();
+               },
+               viewedBefore,
+            );
+         } finally {
+            try {
+               await deleteRecordedScenes(page);
+            } finally {
+               await restoreWorldState(page);
+            }
+         }
       }
    });
 
@@ -351,14 +361,35 @@ test.describe('wiretap-markup map_commit', () => {
          scene: scene.id,
          reason: 'E2E replace of earlier markup walls',
       });
-      await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
-      /** @type {string} The window's visible text. */
-      const windowText = await page.locator(APPROVAL_WINDOW).innerText({ timeout: POLL_MS });
-      expect(windowText).toContain('Maps');
-      expect(windowText).toContain('E2E replace of earlier markup walls');
-      await page.locator(APPROVE_THIS_REQUEST).click({ timeout: POLL_MS });
+      // A failed assertion below must not leave the call unanswered, so a rejection is observed here and the window
+      // is denied in the finally block.
+      pending.catch(() => undefined);
       /** @type {Awaited<ReturnType<typeof callTool>>} The second commit's result. */
-      const second = await pending;
+      let second;
+      /** @type {boolean} True once the approve click starts, so the finally block never denies an approved window. */
+      let approved = false;
+      try {
+         await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
+         /** @type {string} The window's visible text. */
+         const windowText = await page.locator(APPROVAL_WINDOW).innerText({ timeout: POLL_MS });
+         expect(windowText).toContain('Maps');
+         expect(windowText).toContain('E2E replace of earlier markup walls');
+         approved = true;
+         await page.locator(APPROVE_THIS_REQUEST).click({ timeout: POLL_MS });
+         second = await pending;
+      } finally {
+         if (!approved) {
+            // The test's own error is the reported failure, so a failing clean-up here is not allowed to replace it.
+            try {
+               if ((await page.locator(APPROVAL_WINDOW).count()) > 0) {
+                  await page.locator(DENY).click({ timeout: POLL_MS });
+               }
+               await pending.catch(() => undefined);
+            } catch {
+               // The window is already gone or the page is closed; there is nothing left to answer.
+            }
+         }
+      }
       expect(second.isError, second.text).toBe(false);
       expect(second.json.deleted).toBe(first.json.created);
       expect(second.json.deleteError).toBeUndefined();
