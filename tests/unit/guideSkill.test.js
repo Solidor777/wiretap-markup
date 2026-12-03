@@ -102,3 +102,9 @@ describe('the guide skill', () => {
       expect(REFERENCE).toContain("flags['wiretap-markup']");
    });
 });
+
+describe('the guide skill, drafted walls', () => {
+   it('says a drafted wall needs an insert before a split', () => {
+      expect(SKILL).toMatch(/two points, so `insert` an inner point before you `split`/);
+   });
+});

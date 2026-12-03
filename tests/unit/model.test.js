@@ -1112,3 +1112,18 @@ describe('re-projected openings', () => {
       ]);
    });
 });
+
+describe('unknown op fields', () => {
+   it('refuses a field the op does not know, naming it', () => {
+      expect(refusal([{
+         op: 'add',
+         points: [
+            10,
+            10,
+            300,
+            10,
+         ],
+         kinds: 'fence',
+      }])).toBe('FIELD_INVALID: ops[0] unknown field kinds');
+   });
+});

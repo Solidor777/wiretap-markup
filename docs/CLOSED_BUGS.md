@@ -1,5 +1,31 @@
 # Closed bugs
 
+- [map_draft, cancel or timeout still saved a draft] Detection is synchronous, so the timer that aborts a cancelled or
+  timed-out call could not fire until detection ended, and the handler then saved the draft. Fixed: after detection the
+  handler yields one macrotask and calls `ctx.signal.throwIfAborted()` before it saves. Guard: `mapDraft.test.js` "does
+  not save a draft when the call is aborted while detection runs".
+- [map_edit, misspelled fields ignored] The item schema allows any property, so `kinds: 'fence'` was ignored and a wall
+  of the default kind was added. Fixed: `applyEdits` refuses a field outside the op field list with `FIELD_INVALID:
+  ops[<index>] unknown field <name>`, and nothing is applied. Guard: `model.test.js` "refuses a field the op does not
+  know, naming it".
+- [Guide skill, split needs an inner point] The skill did not say a drafted wall (two points) needs an `insert` before a
+  `split`. Fixed: `SKILL.md` and `reference.md` say so. Guard: `guideSkill.test.js` "says a drafted wall needs an
+  insert before a split".
+- [map_draft, cross-origin background] `getImageData` threw a `SecurityError` that reached the agent as `OP_FAILED`.
+  Fixed: `rethrowUnreadable` in `src/scene/background.js` turns it into `BACKGROUND_UNREADABLE` with a message that
+  names the other origin (an existing code). Guard: `mapDraft.test.js` "refuses a background whose pixels cannot be read
+  with BACKGROUND_UNREADABLE".
+- [map_view, tainted canvas] `toDataURL` on a tainted canvas surfaced as `OP_FAILED`. Fixed: `mapViewHandler` passes
+  the error through `rethrowUnreadable`, giving `BACKGROUND_UNREADABLE`. Guard: `mapView.test.js` "refuses a tainted
+  canvas with BACKGROUND_UNREADABLE".
+- [map_view, region rounding to width 0] A region such as width 0.4 passed the check before rounding and rounded to
+  width 0. Fixed: `viewRegion` rounds first and refuses a rounded width or height of 0 with `REGION_INVALID`. Guard:
+  `plan.test.js` "refuses a region that rounds to no width or no height".
+- [map_draft, opening offsets scaled by x only] `toSceneRuns` scaled every opening offset by the x factor, which is only
+  right when the working image keeps the scene's aspect; on a scene that does not, openings of vertical or sloped runs
+  landed off their walls. This hurt an agent or GM on a scene whose working image does not keep the scene's aspect.
+  Fixed: `toSceneOffset` converts each offset segment by segment from the working-pixel run to the scene-pixel run.
+  Guard: `mapDraft.test.js` "scales a vertical run's opening by y and a horizontal run's by x".
 - [map_edit listed definition over Wiretap's 800-byte guideline] Wiretap logged `script registry warning for
   "wiretap-markup__map_edit": listed definition is 1187 bytes, over the 800-byte guideline` at registration, so the
   first test of `tests/e2e/tools.spec.js` failed. Fixed: the `map_edit` description is shorter and the `ops` item schema

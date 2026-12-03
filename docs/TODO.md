@@ -25,7 +25,6 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 
 - `map_view` and the draw step: no test for `drawView` arguments or the `visibleWalls` numbering; the wall filter for
   `shown` is duplicated.
-- Opening offsets scale by x only, which assumes the working image keeps the scene's aspect.
 - An unreadable background image gives `BACKGROUND_UNREADABLE` for any decode failure; there is no code for a missing
   file versus a corrupt one.
 - `spacePx` in the draft handler has no unit test.

@@ -1,5 +1,5 @@
 import { draftStore } from '~/draft/store.js';
-import { loadImage } from '~/scene/background.js';
+import { loadImage, rethrowUnreadable } from '~/scene/background.js';
 import { requireBackground, resolveTarget } from '~/scene/target.js';
 import { LEVEL_ARG, SCENE_ARG } from '~/tools/args.js';
 import { encodeWithin } from '~/view/encode.js';
@@ -98,14 +98,19 @@ export async function mapViewHandler(
    /** @type {HTMLImageElement} The background image. */
    const image = await deps.loadImage(ctx.dom.document, src);
    /** @type {{ data: string, factor: number }} The encoded view and its shrink factor. */
-   const encoded = await deps.encodeWithin((factor) => deps.drawView(
-      ctx.dom.document,
-      image,
-      target,
-      region,
-      planView(region, factor),
-      overlayKind === 'draft' ? { runs } : { walls },
-   ));
+   let encoded;
+   try {
+      encoded = await deps.encodeWithin((factor) => deps.drawView(
+         ctx.dom.document,
+         image,
+         target,
+         region,
+         planView(region, factor),
+         overlayKind === 'draft' ? { runs } : { walls },
+      ));
+   } catch (error) {
+      rethrowUnreadable(error);
+   }
    /** @type {number} The scene px per image px of the returned image. */
    const scale = Math.round(SCALE_PRECISION / planView(region, encoded.factor).scale) / SCALE_PRECISION;
    return ctx.shape.images(
