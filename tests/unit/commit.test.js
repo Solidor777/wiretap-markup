@@ -5,17 +5,18 @@ import { mapCommitHandler } from '~/tools/mapCommit.js';
 /**
  * Build a fake scene.
  * @param {object[]} walls - The wall documents the scene holds.
- * @returns {object} A scene with a uuid, a name and the walls.
+ * @param {string[]} [levelIds] - The ids of the scene's levels.
+ * @returns {object} A scene with a uuid, a name, its levels and the walls.
  */
-function makeScene(walls) {
+function makeScene(walls, levelIds = [
+   'L1',
+   'L2',
+   'L3',
+]) {
    return {
       uuid: 'Scene.S1',
       name: 'Test Scene',
-      levels: [
-         { id: 'L1' },
-         { id: 'L2' },
-         { id: 'L3' },
-      ],
+      levels: levelIds.map((id) => ({ id })),
       walls,
    };
 }
@@ -154,7 +155,32 @@ describe('levelWalls', () => {
       expect(split.other.map((w) => w.id)).toEqual(['b']);
       expect(split.everyLevel.map((w) => w.id)).toEqual(['c']);
       expect(split.other.map((w) => w.id)).not.toContain('e');
-      expect(levelWalls(scene, 'L1').everyLevel.map((w) => w.id)).toEqual(['c']);
+   });
+
+   it('puts a wall listing every level of the scene among the every-level walls', () => {
+      /** @type {object} A three-level scene with one wall listing all levels and one listing two. */
+      const scene = makeScene([
+         makeWall('all', false, [
+            'L3',
+            'L1',
+            'L2',
+         ]),
+         makeWall('two', false, [
+            'L1',
+            'L2',
+         ]),
+      ]);
+      /** @type {{ own: object[], other: object[], everyLevel: object[] }} The walls split by kind. */
+      const split = levelWalls(scene, 'L1');
+      expect(split.everyLevel.map((w) => w.id)).toEqual(['all']);
+      expect(split.other).toEqual([]);
+   });
+
+   it('treats a wall set to the only level of a one-level scene as an every-level wall', () => {
+      /** @type {{ own: object[], other: object[], everyLevel: object[] }} The walls split by kind. */
+      const split = levelWalls(makeScene([makeWall('a', false)], ['L1']), 'L1');
+      expect(split.everyLevel.map((w) => w.id)).toEqual(['a']);
+      expect(split.other).toEqual([]);
    });
 });
 
@@ -339,6 +365,48 @@ describe('commitDraft', () => {
       /** @type {object} The recording fake core. */
       const core = makeCore();
       await commit(makeScene(walls), makeDraft(1), core, {
+         removeOtherWalls: true,
+         userAsked: true,
+      });
+      expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual(['Scene.S1.Wall.mine']);
+   });
+
+   it('on a one-level scene a wall set to that level counts toward the ask and is never deleted', async () => {
+      /** @type {object[]} Twenty-one walls set to the only level and one this module made. */
+      const walls = [
+         ...Array.from({ length: 21 }, (_, i) => makeWall(`a${i}`, false)),
+         makeWall('mine', true),
+      ];
+      /** @type {object} A one-level scene. */
+      const scene = makeScene(walls, ['L1']);
+      await expect(commit(scene, makeDraft(1), makeCore())).rejects.toThrow(/^OTHER_WALLS_ASK: The level has 21 /);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await commit(scene, makeDraft(1), core, {
+         removeOtherWalls: true,
+         userAsked: true,
+      });
+      expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual(['Scene.S1.Wall.mine']);
+   });
+
+   it('on a two-level scene a wall listing both levels counts toward the ask and is never deleted', async () => {
+      /** @type {object[]} Twenty-one walls listing both levels and one hand-made wall for this level alone. */
+      const walls = [
+         ...Array.from({ length: 21 }, (_, i) => makeWall(`a${i}`, false, [
+            'L1',
+            'L2',
+         ])),
+         makeWall('mine', false),
+      ];
+      /** @type {object} A two-level scene. */
+      const scene = makeScene(walls, [
+         'L1',
+         'L2',
+      ]);
+      await expect(commit(scene, makeDraft(1), makeCore())).rejects.toThrow(/^OTHER_WALLS_ASK: The level has 22 /);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await commit(scene, makeDraft(1), core, {
          removeOtherWalls: true,
          userAsked: true,
       });

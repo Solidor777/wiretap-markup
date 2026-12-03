@@ -55,7 +55,8 @@ function cutUtf8(text, maxBytes) {
  * Split the walls of a level into those this module made, the hand-made walls set to this level alone and the hand-made
  * walls that apply to every level (no level, or every level of the scene listed). Those count toward the ask but are
  * never deleted; a hand-made wall listing only some of the levels also applies to other levels, so it is neither
- * counted nor deleted.
+ * counted nor deleted. A wall set to one level is "this level alone" only when the scene has more than one level; on
+ * a one-level scene it lists every level. A scene has at least one level.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
  * @returns {{ own: object[], other: object[], everyLevel: object[] }} The walls carrying this module's flag, the
@@ -73,10 +74,10 @@ export function levelWalls(scene, levelId) {
    for (const wall of wallsOnLevel(scene, levelId)) {
       if (wall.flags?.[FLAG_SCOPE]) {
          own.push(wall);
-      } else if (wall.levels.size === 1) {
-         other.push(wall);
       } else if (wall.levels.size === 0 || sceneLevelIds.every((id) => wall.levels.has(id))) {
          everyLevel.push(wall);
+      } else if (wall.levels.size === 1) {
+         other.push(wall);
       }
    }
    return {
