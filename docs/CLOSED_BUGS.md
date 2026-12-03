@@ -60,10 +60,11 @@
   all of it".
 - [map_commit, walls with no level or several levels] `levelWalls` counted every hand-made wall that applies to the
   level, including walls with no level and walls shared with other levels, so the ask threshold counted walls that are
-  not this level's and `removeOtherWalls` deleted them. The default reason also named only the scene. Fixed: only
-  hand-made walls set to this level alone count and are deleted; the default reason names the scene and the level.
-  Guard: `commit.test.js` "splits flagged walls from hand-made ones set to this level alone" and "walls with no level or
-  several levels are neither asked about nor deleted".
+  not this level's and `removeOtherWalls` deleted them. The default reason also named only the scene. Fixed: walls
+  set to this level alone, walls with no level and walls listing every level of the scene count toward the ask; walls
+  with no level or several levels are never deleted; the default reason names the scene and the level. Guard:
+  `commit.test.js` "splits flagged walls from hand-made ones set to this level alone", "walls with no level count
+  toward the ask and several levels do not" and "walls with no level or several levels are never deleted".
 - [Draft model, split rounding] `split` compared openings with the unrounded cut length but reduced the moved openings'
   offsets by it before rounding, so an opening that started at the rounded cut was refused as "through" the cut and the
   halves could disagree by 0.1 px. Fixed: the cut is rounded to 0.1 px once and used for both halves. Guard:
