@@ -65,13 +65,11 @@ A close-up wall carries a threshold for sight and light of `spaces` times the sc
 own `spaces`, else 1 for a window no wider than a space and 2 for a wider one). The one-sided wall's direction is chosen
 so sight passes from the inside point's side and is blocked looking in beyond the threshold. A window with no `style`
 follows the Default window style (`closeup` setting: close-up; otherwise clear); under `mixed` the commit refuses a
-window
-with no `style`.
+window with no `style`.
 
 ## map_commit
 
 Arguments: `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters, shown to the user with the delete approval).
 Result: `{ created, deleted, keptModule, keptOther, progress }`, plus `deleteError` and `note` when the delete was
-refused or
-failed (the scene then holds the old and the new walls). Refusal codes: `DRAFT_EMPTY`, `OPENING_UNCLASSIFIED`,
-`WINDOW_STYLE_NEEDED`, `OTHER_WALLS_ASK`, `COMMIT_FAILED`.
+refused or failed (the scene then holds the old and the new walls). Refusal codes: `DRAFT_EMPTY`,
+`OPENING_UNCLASSIFIED`, `WINDOW_STYLE_NEEDED`, `OTHER_WALLS_ASK`, `COMMIT_FAILED`.

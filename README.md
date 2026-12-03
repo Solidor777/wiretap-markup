@@ -12,8 +12,7 @@ Every tool runs in the GM's browser through Wiretap's plugin API. Nothing runs o
 - The Wiretap module, enabled in the world.
 - A GM user signed in to the world: the tools run in the GM's browser and are not offered without one.
 - `wiretap-markup` listed in Wiretap's **Risk gate: plugin modules** setting (id `allowedPluginModules`). Until it is
-  listed,
-  Wiretap hides this module's tools and its guide skill from agents.
+  listed, Wiretap hides this module's tools and its guide skill from agents.
 
 ## Install
 
@@ -73,8 +72,10 @@ What you tell the agent always wins over the setting.
 
 The module writes only through Wiretap's tools, so Wiretap's permission settings apply:
 
-- Creating walls falls under **Map changes**; replacing or deleting walls falls under **Map deletes**. Both are Ask by
-  default. `map_commit` passes a `reason` that the approval window shows.
+- Creating walls never asks: Wiretap's write permissions never ask for a create (other gates such as
+  `allowUserWrites`, `allowFileUpload` and `allowMacroExecution` can still refuse), and **Map changes** covers
+  updates and replaces only, so neither setting stops `map_commit` from creating walls. Deleting the old walls
+  falls under **Map deletes** (Ask by default). `map_commit` passes a `reason` that the approval window shows.
 - Every wall the module writes carries `flags['wiretap-markup'] = { run: <run id> }`, plus `opening: <opening id>` on
   door and window walls. A later commit replaces only walls with that flag and keeps hand-made walls, unless the user
   asked to remove them.
@@ -86,8 +87,7 @@ The module writes only through Wiretap's tools, so Wiretap's permission settings
 
 - Built for gridless maps. Square and hex grids are not supported yet.
 - One level per call. The level's background must use the default placement: no offset, scale or rotation, and fit set
-  to
-  fill. Tiles and foreground images are not read.
+  to fill. Tiles and foreground images are not read.
 - The draft lives in the GM's browser until the page is reloaded. Commit it to keep it.
 - The draft is best on plain, high-contrast maps. Dark, busy or textured maps give a weak draft, and tracing by hand
   can cost less than fixing it.

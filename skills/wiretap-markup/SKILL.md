@@ -81,6 +81,6 @@ one scene point [x, y] on the inside of the window.
 - `map_commit` replaces only the walls this module made before and keeps hand-made walls.
 - Remove hand-made walls (`removeOtherWalls: true`) only when the user tells you to.
 - With more than 20 hand-made walls on the level, ask the user before committing, then pass `userAsked: true`.
-- Replacing walls is a delete under Wiretap's Maps deletes permission: pass a `reason` the user will read. Under Always
+- Replacing walls is a delete under Wiretap's Map deletes permission: pass a `reason` the user will read. Under Always
   deny the commit creates the new walls and keeps the old ones: tell the user to change the setting, and do not commit
   again until they have.

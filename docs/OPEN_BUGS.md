@@ -10,7 +10,9 @@ Each entry says what is wrong and who it hurts. None is fixed yet.
 - `COMMIT_FAILED` cuts the failure text by characters, not UTF-8 bytes. Wiretap cuts a handler error to 256 bytes, so a
   message with multi-byte characters can lose its tail. Hurts: an agent reading a failure reason.
 - Walls with no level, or with several levels, count as hand-made walls of the chosen level. The "other walls" ask
-  threshold then counts walls that are not on that level. Hurts: the GM, who is asked about walls that are not there.
+  threshold then counts walls that are not on that level, and with `removeOtherWalls` `src/commit/commit.js` also
+  deletes the walls with no level set, which apply to every level of the scene; the default reason text names only the
+  scene, not the level. Hurts: the GM, who is asked about walls that are not there, and loses walls of other levels.
 - Splitting a run: the rounding of the cut point and the cut offset can differ, so the two halves can disagree by a
   rounding step about where the cut is. Hurts: an agent that lines up an opening with the cut.
 - Re-projecting openings after `move` or `insert` does not check that two openings still do not overlap. Hurts: an
@@ -20,6 +22,17 @@ Each entry says what is wrong and who it hurts. None is fixed yet.
 
 ## map_view and map_draft
 
+- Cancelling or timing out `map_draft` does not stop detection. Detection is synchronous, so the abort checks between
+  stages only see an abort during the image load, and the handler still saves the new draft after the agent was told
+  the call failed. Hurts: an agent that retries and finds a draft it did not expect.
+- Misspelled `map_edit` fields are ignored without an error, because the item schema allows any property: `{ op: 'add',
+  points: [...], kinds: 'fence' }` adds a wall of the default kind. Hurts: an agent that mistypes a field and gets a
+  wrong draft with no error.
+- The guide skill does not say a drafted wall needs an `insert` before a `split`: every drafted wall has two points,
+  `split` needs an inner point, and the agent gets `INDEX_INVALID: at must be an integer from 1 to 0`. Hurts: an agent
+  that follows the guide to split a drafted wall.
+- A background served from another origin makes `getImageData` in `map_draft` throw a security error, which reaches
+  the agent as `OP_FAILED` with no `MarkupError` code. Hurts: an agent that cannot tell why the draft failed.
 - A region that rounds to width 0 is not refused. Hurts: an agent that asks for a very thin region.
 - `toDataURL` on a tainted canvas surfaces as `OP_FAILED` instead of a `MarkupError` code. Hurts: an agent that cannot
   tell why the view failed.
