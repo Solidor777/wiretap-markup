@@ -148,8 +148,9 @@ Inputs the spec implies that are most likely to bite a person; each line names t
 ## Dispatcher rulings (2026-12-03, under the owner's delegated authority)
 
 - The design points the plan settles (one-way close-up windows when the inside side is known, what blocks a commit,
-  Always deny retries, refusing moved or scaled backgrounds, `removeOtherWalls`, `timeoutMs` on `map_draft`, window
-  walls passing sound, `w1` overlay labels, the sealed-room and leak definitions, the task order) are accepted.
+  Always deny retries, refusing moved or scaled backgrounds, `removeOtherWalls`, the `timeoutMs` argument of
+  `map_draft`, window walls passing sound, `w1` overlay labels, the sealed-room and leak definitions, the task order)
+  are accepted.
 - Task 1 also adds `.claude/settings.json` enabling the `wiretap@personal-skills` plugin for this workspace (as
   Wiretap's does) and a short `.claude/CLAUDE.md` pointing to Wiretap's project rules, which this add-on follows.
 - Task 16 also adds the `wiretap-markup` skill row to the skills table in Wiretap's `.claude/CLAUDE.md` (growth rule).
@@ -739,10 +740,10 @@ equal is dropped):
 `d = windowSpaces(opening, gridSize) * distance`. A window's style is `opening.style`, else the setting when it is
 `clear` or `closeup`; with the setting `mixed` an unstyled window is a blocker. `outsideDirection` computes Foundry's
 `orient2dFast(a, b, inside) = (a.y - inside.y) * (b.x - inside.x) - (a.x - inside.x) * (b.y - inside.y)` (check it
-against the Foundry source): negative means the inside is on the LEFT side (`orientPoint`), so the wall must collide
-only for rays from the RIGHT side, the outside: return 2; positive returns 1; zero (inside point on the line) returns
-`null` and the window is written as the two-way single wall. A one-sided Foundry edge collides only for rays that
-strike the side named by `dir`, so wall B limits sight looking in and leaves sight looking out clear (the owner's
+against the Foundry source): negative means the inside is on the LEFT side (`orientPoint`). Foundry's sight sweep
+ignores a one-sided edge for a viewer on the side equal to `dir`, so `dir` names the side of the inside point: negative
+returns 1 (LEFT), positive returns 2 (RIGHT); zero (inside point on the line) returns `null` and the window is written
+as the two-way single wall. Wall B therefore blocks sight looking in and leaves sight looking out clear (the owner's
 mixed-mode rule).
 
 **Commit order** (`commitDraft`):
@@ -1010,8 +1011,10 @@ test('commit writes flagged wall, door and close-up window walls', async ({ page
    // set style closeup, inside [sx+520, sy+150]; map_commit with mapDeletes 'allow'.
    // Expect: result.created === walls on the scene with flags['wiretap-markup'];
    //   one wall with door 1 and flags opening; two walls with c [sx+500, sy+100, sx+540, sy+100]:
-   //   { move: 20, sight: 0 } and { move: 0, sight: 30, threshold.sight: 5 } whose dir equals
-   //   canvas.walls.get(id).edge.orientPoint({ x: sx + 520, y: sy + 50 }) (the outside point).
+   //   { move: 20, sight: 0 } and { move: 0, sight: 30, threshold.sight: 5 } whose dir is the side of the inside
+   //   point; Foundry's sight test (CONFIG.Canvas.polygonBackends.sight.testCollision, useThreshold off) collides for
+   //   a ray from { x: sx + 520, y: sy + 50 } (outside) to { x: sx + 520, y: sy + 150 } (inside) and not for the
+   //   reverse.
 });
 test('a second commit replaces only its own walls and keeps a hand-made wall', ...);   // deleted === first created
 test('under Ask the approval window opens and approving deletes the old walls', ...);  // click "Approve this request"
@@ -1269,7 +1272,7 @@ export const DRAFT_WORK_MAX_SIDE = 2048;
 export function workSize(naturalWidth: number, naturalHeight: number): { width: number, height: number }; // never enlarged
 export function toSceneRuns(runs: DetectedRun[], frame: { rect: { x, y, width, height }, workWidth: number,
    workHeight: number }): Draft; // source 'draft', ids r1.. and o1.., openings kind 'unknown', points rounded
-export function summarize(draft: Draft, gridSize: number): { runs: number, openings: number, high: number,
+export function summarize(draft: Draft): { runs: number, openings: number, high: number,
    low: number, sure: number }; // sure = share of total run length in 'high' runs, 2 decimals
 export const mapDraftTool: MarkupTool;
 export async function mapDraftHandler(args, ctx, deps = { resolve: resolveTarget, store: draftStore, loadImage });

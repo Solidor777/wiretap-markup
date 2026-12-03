@@ -69,8 +69,8 @@ export function workSize(naturalWidth, naturalHeight) {
  * @param {import('~/detect/runs.js').DetectedRun[]} runs - The detector's runs in working pixels.
  * @param {{ rect: { x: number, y: number, width: number, height: number }, workWidth: number,
  * workHeight: number }} frame - The scene rectangle and the working image size.
- * @returns {import('~/draft/model.js').Draft} A draft whose source is `draft`. Run ids count from r1 and opening ids from o1;
- * openings have the kind `unknown` and points are integers.
+ * @returns {import('~/draft/model.js').Draft} A draft whose source is `draft`. Run ids count from r1 and opening ids
+ * from o1; openings have the kind `unknown` and points are integers.
  */
 export function toSceneRuns(runs, frame) {
    /** @type {number} Scene px per working px along x; opening offsets use it too, since the aspect is kept. */

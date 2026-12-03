@@ -52,12 +52,14 @@ function setNeighbours(skeleton, width, height, index) {
 
 /**
  * Trace a skeleton into polylines. The skeleton first loses its simple points (see `dropSimplePixels`), so a corner or
- * a stair step cannot read as a junction. Each skeleton pixel between nodes is visited once. A line runs from a node to the
- * next node; a closed loop with no node is traced from its first pixel in scan order and ends on that pixel's point.
+ * a stair step cannot read as a junction. Each skeleton pixel between nodes is visited once. A line runs from a node to
+ * the next node; a closed loop with no node is traced from its first pixel in scan order and ends on that pixel's
+ * point.
  * @param {Uint8Array} rawSkeleton - The skeleton mask from `thin`.
  * @param {number} width - The width in pixels.
  * @param {number} height - The height in pixels.
- * @returns {number[][]} Flat polylines [x0, y0, x1, y1, ...] in pixel-centre coordinates (pixel (x, y) is at (x + 0.5, y + 0.5)).
+ * @returns {number[][]} Flat polylines [x0, y0, x1, y1, ...] in pixel-centre coordinates (pixel (x, y) is at
+ * (x + 0.5, y + 0.5)).
  */
 export function traceSkeleton(rawSkeleton, width, height) {
    /** @type {Uint8Array} The minimal 8-connected skeleton. */

@@ -1,10 +1,10 @@
 ---
 name: wiretap-markup
-description: Use when the user wants walls, doors or windows marked up on a Foundry VTT scene map through Wiretap: the order of work, what counts as a wall, door or window, the window and existing-wall rules.
+description: Use when the user wants walls, doors or windows marked up on a Foundry VTT scene map through Wiretap.
 ---
 # Marking up a map
 
-Tools (all take optional `scene`, default the viewed scene, and `level`, default the scene's first level; one
+Tools (all take optional `scene`, default the viewed scene, and `level`, default the scene's initial level; one
 level per call):
 
 - `mcp__wiretap__wiretap-markup__map_view`: one PNG of the map with a lattice. `area`: `whole`, `nw`, `ne`, `sw`, `se`,
@@ -38,7 +38,8 @@ is the scene's grid size in pixels. Maps are treated as gridless.
    misses doors.
 4. Fix with small `map_edit` calls. Never resend the whole answer. A weak draft (low `sure`, many low runs) can
    cost more to fix than tracing: delete its runs and trace.
-5. `map_check` until it is clean (no unknown, loose, unhosted, sealed or leak rows).
+5. `map_check`, and run it again after fixes, until each remaining row is a deliberate choice (for example a loose
+   end that is an open end on purpose).
 6. Back up the scene with Wiretap's `backup_documents` (the scene's uuid; walls are part of the scene).
 7. `map_commit`.
 
