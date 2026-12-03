@@ -73,8 +73,8 @@ The module writes only through Wiretap's tools, so Wiretap's permission settings
   door and window walls. A later commit replaces only walls with that flag and keeps hand-made walls, unless the user
   asked to remove them.
 - With more than 20 hand-made walls on the level, the commit refuses until the user has been asked. Walls set to that
-  one level and walls with no level (they apply to every level) count; walls with several levels do not. Walls with no
-  level or with several levels are never deleted by `removeOtherWalls`.
+  one level and walls that apply to every level (no level set, or every level of the scene set) count; walls set to
+  only some of the levels do not. Walls set to several levels or to none are never deleted by `removeOtherWalls`.
 - Under **Always deny** for Map deletes the commit creates the new walls and keeps the old ones; change the setting and
   commit again.
 
