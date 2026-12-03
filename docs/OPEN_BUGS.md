@@ -8,20 +8,7 @@ None.
 
 ## map_view and map_draft
 
-- Cancelling or timing out `map_draft` does not stop detection. Detection is synchronous, so the abort checks between
-  stages only see an abort during the image load, and the handler still saves the new draft after the agent was told
-  the call failed. Hurts: an agent that retries and finds a draft it did not expect.
-- Misspelled `map_edit` fields are ignored without an error, because the item schema allows any property: `{ op: 'add',
-  points: [...], kinds: 'fence' }` adds a wall of the default kind. Hurts: an agent that mistypes a field and gets a
-  wrong draft with no error.
-- The guide skill does not say a drafted wall needs an `insert` before a `split`: every drafted wall has two points,
-  `split` needs an inner point, and the agent gets `INDEX_INVALID: at must be an integer from 1 to 0`. Hurts: an agent
-  that follows the guide to split a drafted wall.
-- A background served from another origin makes `getImageData` in `map_draft` throw a security error, which reaches
-  the agent as `OP_FAILED` with no `MarkupError` code. Hurts: an agent that cannot tell why the draft failed.
-- A region that rounds to width 0 is not refused. Hurts: an agent that asks for a very thin region.
-- `toDataURL` on a tainted canvas surfaces as `OP_FAILED` instead of a `MarkupError` code. Hurts: an agent that cannot
-  tell why the view failed.
+None.
 
 ## Detector
 

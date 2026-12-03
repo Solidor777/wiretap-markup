@@ -18,3 +18,20 @@ export async function loadImage(document, src) {
    }
    return image;
 }
+
+/**
+ * Turn the security error a browser raises when it reads the pixels of an image served from another origin into a
+ * refusal; any other error is rethrown as it is.
+ * @param {unknown} error - The error caught while reading pixels or encoding a canvas.
+ * @returns {never} Never returns.
+ * @throws {MarkupError} BACKGROUND_UNREADABLE for a `SecurityError`; the given error otherwise.
+ */
+export function rethrowUnreadable(error) {
+   if (error?.name === 'SecurityError') {
+      throw new MarkupError(
+         'BACKGROUND_UNREADABLE',
+         'The background image comes from another origin, so its pixels cannot be read.',
+      );
+   }
+   throw error;
+}

@@ -210,3 +210,19 @@ describe('map_view', () => {
       expect(mapViewTool.handler).toBe(mapViewHandler);
    });
 });
+
+describe('map_view unreadable pixels', () => {
+   it('refuses a tainted canvas with BACKGROUND_UNREADABLE', async () => {
+      /** @type {{ deps: object }} The fake deps. */
+      const { deps } = makeDeps();
+      deps.drawView = () => ({
+         toDataURL: () => {
+            throw Object.assign(new Error('The canvas has been tainted'), { name: 'SecurityError' });
+         },
+      });
+      deps.encodeWithin = async (render) => {
+         render(1).toDataURL('image/png');
+      };
+      await expect(mapViewHandler({}, ctx, deps)).rejects.toThrow(/^BACKGROUND_UNREADABLE: .*origin/);
+   });
+});

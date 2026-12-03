@@ -49,15 +49,17 @@ export function viewRegion(target, args) {
       const right = Math.min(target.canvasSize.width, args.region[0] + args.region[2]);
       /** @type {number} The clipped bottom edge. */
       const bottom = Math.min(target.canvasSize.height, args.region[1] + args.region[3]);
-      if (right <= left || bottom <= top) {
-         throw new MarkupError('REGION_INVALID', 'The region has no area inside the canvas.');
-      }
-      return {
+      /** @type {Region} The region in whole scene px. */
+      const rounded = {
          x: Math.round(left),
          y: Math.round(top),
          width: Math.round(right) - Math.round(left),
          height: Math.round(bottom) - Math.round(top),
       };
+      if (rounded.width <= 0 || rounded.height <= 0) {
+         throw new MarkupError('REGION_INVALID', 'The region has no area inside the canvas.');
+      }
+      return rounded;
    }
    /** @type {{ x: number, y: number, width: number, height: number }} The scene rectangle. */
    const rect = target.rect;

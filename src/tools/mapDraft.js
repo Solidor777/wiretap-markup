@@ -2,7 +2,7 @@ import { createDraft } from '~/draft/model.js';
 import { polylineLength } from '~/draft/geometry.js';
 import { draftStore } from '~/draft/store.js';
 import { detectRuns } from '~/detect/detect.js';
-import { loadImage } from '~/scene/background.js';
+import { loadImage, rethrowUnreadable } from '~/scene/background.js';
 import { requireBackground, resolveTarget } from '~/scene/target.js';
 import { LEVEL_ARG, SCENE_ARG } from '~/tools/args.js';
 
@@ -65,6 +65,33 @@ export function workSize(naturalWidth, naturalHeight) {
 }
 
 /**
+ * Convert an arc-length offset along a run from working pixels to scene pixels. Each segment scales by its own
+ * length ratio, so the result is right when the working image and the scene rectangle differ in aspect.
+ * @param {number[]} workPoints - The run's flat points in working pixels.
+ * @param {number[]} scenePoints - The same points in scene pixels.
+ * @param {number} offset - The offset along the working-pixel polyline.
+ * @returns {number} The offset along the scene-pixel polyline; the run's length when the offset passes its end.
+ */
+function toSceneOffset(workPoints, scenePoints, offset) {
+   /** @type {number} The working-pixel offset still to walk. */
+   let remaining = offset;
+   /** @type {number} The scene-pixel length walked so far. */
+   let walked = 0;
+   for (let i = 2; i < workPoints.length; i += 2) {
+      /** @type {number} The segment length in working pixels. */
+      const work = Math.hypot(workPoints[i] - workPoints[i - 2], workPoints[i + 1] - workPoints[i - 1]);
+      /** @type {number} The segment length in scene pixels. */
+      const scene = Math.hypot(scenePoints[i] - scenePoints[i - 2], scenePoints[i + 1] - scenePoints[i - 1]);
+      if (remaining <= work) {
+         return walked + (work > 0 ? (remaining / work) * scene : 0);
+      }
+      remaining -= work;
+      walked += scene;
+   }
+   return walked;
+}
+
+/**
  * Map detected runs from working-image pixels onto the scene rectangle (padding offset included).
  * @param {import('~/detect/runs.js').DetectedRun[]} runs - The detector's runs in working pixels.
  * @param {{ rect: { x: number, y: number, width: number, height: number }, workWidth: number,
@@ -73,7 +100,7 @@ export function workSize(naturalWidth, naturalHeight) {
  * from o1; openings have the kind `unknown` and points are integers.
  */
 export function toSceneRuns(runs, frame) {
-   /** @type {number} Scene px per working px along x; opening offsets use it too, since the aspect is kept. */
+   /** @type {number} Scene px per working px along x. */
    const scaleX = frame.rect.width / frame.workWidth;
    /** @type {number} Scene px per working px along y. */
    const scaleY = frame.rect.height / frame.workHeight;
@@ -95,8 +122,8 @@ export function toSceneRuns(runs, frame) {
          draft.nextOpening += 1;
          return {
             id,
-            from: Math.round(opening.from * scaleX * OFFSET_PRECISION) / OFFSET_PRECISION,
-            to: Math.round(opening.to * scaleX * OFFSET_PRECISION) / OFFSET_PRECISION,
+            from: Math.round(toSceneOffset(run.points, points, opening.from) * OFFSET_PRECISION) / OFFSET_PRECISION,
+            to: Math.round(toSceneOffset(run.points, points, opening.to) * OFFSET_PRECISION) / OFFSET_PRECISION,
             kind: 'unknown',
          };
       });
@@ -179,11 +206,20 @@ export async function mapDraftHandler(
    const context = canvas.getContext('2d', { willReadFrequently: true });
    context.drawImage(image, 0, 0, work.width, work.height);
    /** @type {ImageData} The working pixels. */
-   const pixels = context.getImageData(0, 0, work.width, work.height);
+   let pixels;
+   try {
+      pixels = context.getImageData(0, 0, work.width, work.height);
+   } catch (error) {
+      rethrowUnreadable(error);
+   }
    /** @type {number} One grid space in working pixels. */
    const spacePx = (target.gridSize * work.width) / target.rect.width;
    /** @type {{ runs: import('~/detect/runs.js').DetectedRun[] }} The detector's output. */
    const detected = detectRuns(pixels, spacePx, ctx.signal);
+   // Detection is synchronous, so the timer that aborts a timed-out call cannot fire until it ends; one macrotask
+   // yield lets it run, and the abort is checked before the draft is saved.
+   await new Promise((resolve) => setTimeout(resolve, 0));
+   ctx.signal?.throwIfAborted();
    /** @type {import('~/draft/model.js').Draft} The new working draft. */
    const draft = toSceneRuns(detected.runs, {
       rect: target.rect,

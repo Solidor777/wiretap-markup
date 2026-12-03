@@ -48,6 +48,19 @@ export const OPENING_KINDS_BY_RUN = {
    ],
 };
 
+/** @type {string[]} The fields an edit op may carry; any other field is refused. */
+const OP_FIELDS = [
+   'op',
+   'id',
+   'with',
+   'at',
+   'points',
+   'kind',
+   'style',
+   'spaces',
+   'inside',
+];
+
 /** @type {string[]} The window styles. */
 const WINDOW_STYLES = [
    'clear',
@@ -624,6 +637,11 @@ export function applyEdits(draft, ops, bounds) {
    const created = [];
    ops.forEach((op, index) => {
       try {
+         for (const field of Object.keys(op)) {
+            if (!OP_FIELDS.includes(field)) {
+               fail('FIELD_INVALID', `unknown field ${field}`);
+            }
+         }
          switch (op.op) {
             case 'add':
                created.push(...opAdd(next, op, bounds));

@@ -11,7 +11,7 @@ the message starts `ops[<index>]`. Opening offsets are distances along the run f
 | `delete` | `id` (run or opening) | Removes the run with its openings, or the opening |
 | `move` | `id`, `at` (0 to count-1), `points` (2 numbers) | Replaces point `at`; openings re-project, refused when one moves more than half a space (`OPENING_DISPLACED`) or two then overlap (`OPENING_OVERLAP`) |
 | `insert` | `id`, `at` (0 to count), `points` (2 numbers) | Inserts a point before index `at`; openings re-project as for `move` |
-| `split` | `id`, `at` (1 to count-2) | Cuts the run at an inner point into two runs sharing it; the new run's id is in `created`; refused through an opening |
+| `split` | `id`, `at` (1 to count-2) | Cuts the run at an inner point into two runs sharing it; the new run's id is in `created`; refused through an opening; a run of two points has no inner point, so `insert` one first |
 | `join` | `id`, `with` | Joins the run `with` onto `id` at their nearest ends, reversing one when needed; refused for different kinds |
 | `set` | `id`, `kind`; windows also `style`, `spaces`, `inside` | On a run: changes its kind (refused when an opening kind does not fit). On an opening: changes its kind; a kind other than `window` clears `style`, `spaces`, `inside` |
 | `opening` | `id` (run), `points` (4 numbers: both ends, within half a space of the run), `kind` (default `unknown`); windows also `style`, `spaces`, `inside` | New opening `o<n>` of at least 1 px that overlaps no other opening; returns its id in `created` |
@@ -21,7 +21,8 @@ gap. `style`: `clear` or `closeup`. `spaces`: 0.25 to 20. `inside`: [x, y].
 
 Refusal codes: `OP_INVALID` (an `op` name not in the table), `POINTS_INVALID` (`points` is not the right count of finite
 numbers, or an opening is under 1 px), `POINT_OUTSIDE`, `ID_UNKNOWN`, `INDEX_INVALID`, `KIND_INVALID`, `KIND_MISMATCH`,
-`FIELD_INVALID`, `OPENING_OFF_RUN`, `OPENING_OVERLAP`, `OPENING_DISPLACED`, `SPLIT_THROUGH_OPENING`.
+`FIELD_INVALID` (also a field an op does not know, such as `kinds`), `OPENING_OFF_RUN`, `OPENING_OVERLAP`,
+`OPENING_DISPLACED`, `SPLIT_THROUGH_OPENING`.
 
 The result is `{ applied, created, runs, openings }`.
 

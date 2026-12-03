@@ -55,7 +55,8 @@ The draft lives in the GM's browser until a page reload; commit to keep it. Edit
 - `delete`: `id` of a run or an opening.
 - `move`: `id` of a run, `at` (index of the point, from 0), `points` [x, y]. Openings follow the run.
 - `insert`: `id`, `at` (index the new point takes), `points` [x, y].
-- `split`: `id`, `at` (index of an inner point both halves share). Refused through an opening.
+- `split`: `id`, `at` (index of an inner point both halves share). Refused through an opening. A drafted wall has
+  two points, so `insert` an inner point before you `split` it.
 - `join`: `id` (run kept), `with` (run absorbed); same kind; the nearest ends meet.
 - `set`: `id` of a run with `kind`; or `id` of an opening with `kind` and, for a `window`, `style`, `spaces`, `inside`.
 - `opening`: `id` of the run, `points` [x1, y1, x2, y2] (the two ends of the opening, on the run), `kind` (default

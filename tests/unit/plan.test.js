@@ -147,3 +147,20 @@ describe('lattice', () => {
       ]);
    });
 });
+
+describe('viewRegion rounding', () => {
+   it('refuses a region that rounds to no width or no height', () => {
+      expect(() => viewRegion(target, { region: [
+         300.6,
+         300,
+         0.4,
+         100,
+      ] })).toThrow(/^REGION_INVALID/);
+      expect(() => viewRegion(target, { region: [
+         300,
+         300.6,
+         100,
+         0.4,
+      ] })).toThrow(/^REGION_INVALID/);
+   });
+});
