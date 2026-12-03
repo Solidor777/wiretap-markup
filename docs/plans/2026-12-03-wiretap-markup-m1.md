@@ -1133,7 +1133,7 @@ left); `traceSkeleton` walks 8-connected skeleton pixels from each end and junct
 each pixel visited once, closed loops traced from any pixel, and returns flat polylines in pixel-centre coordinates;
 `simplifyPolyline` is Douglas and Peucker 1973 (Ramer 1972) with distance to the segment.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 test('thin turns a 5 px bar into a one pixel line on its middle rows', () => {
@@ -1154,10 +1154,10 @@ test('simplifyPolyline reduces a straight run of 100 points to its two ends and 
 });
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/thin.test.js tests/unit/trace.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the files above.
-- [ ] **Step 4:** Run `npm test` and `npm run eslint`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat: detector thinning and tracing`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/thin.test.js tests/unit/trace.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement the files above.
+- [x] **Step 4:** Run `npm test` and `npm run eslint`. Expected: all pass.
+- [x] **Step 5: Commit** `feat: detector thinning and tracing`.
 
 ### Task 10: Detector, part 3: wall runs, openings and confidence
 
