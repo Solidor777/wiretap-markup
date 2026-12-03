@@ -1,0 +1,11 @@
+.vite-cache/
+dist/
+node_modules/
+test-results/
+playwright-report/
+test/state/
+test/tmp/
+debug/
+graphify-out/
+.idea
+.DS_Store
