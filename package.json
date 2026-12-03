@@ -23,6 +23,7 @@
       "test:watch": "vitest",
       "test:e2e": "playwright test",
       "test:e2e:headed": "playwright test --headed",
+      "foundry:start": "node scripts/e2e-foundry-server.mjs --standalone",
       "eslint": "eslint .",
       "eslint-fix": "eslint . --fix"
    }

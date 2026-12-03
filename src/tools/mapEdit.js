@@ -14,11 +14,9 @@ export const mapEditTool = {
    definition: {
       name: 'map_edit',
       version: '1.0.0',
-      description: 'Edit the map markup draft by id: add, delete, move, insert, split, join, set kind, add an opening. '
-         + 'Ops apply in order, all or none.',
+      description: 'Edit the markup draft by run id. Ops apply in order, all or none.',
       requires: 'api',
       mutates: false,
-      strictNested: true,
       inputSchema: {
          type: 'object',
          properties: {
@@ -31,24 +29,25 @@ export const mapEditTool = {
                items: {
                   type: 'object',
                   properties: {
-                     op: {
-                        type: 'string',
-                        enum: ['add', 'delete', 'move', 'insert', 'split', 'join', 'set', 'opening'],
+                     op: { type: 'string' },
+                     id: { type: 'string' },
+                     with: { type: 'string' },
+                     at: { type: 'number' },
+                     points: {
+                        type: 'array',
+                        maxItems: 400,
+                        items: { type: 'number' },
                      },
-                     id: { type: 'string', minLength: 1, maxLength: 12 },
-                     with: { type: 'string', minLength: 1, maxLength: 12 },
-                     at: { type: 'integer', minimum: 0, maximum: 10000 },
-                     points: { type: 'array', minItems: 2, maxItems: 400, items: { type: 'number' } },
-                     kind: {
-                        type: 'string',
-                        enum: ['wall', 'fence', 'curtain', 'door', 'secret', 'window', 'gap'],
+                     kind: { type: 'string' },
+                     style: { type: 'string' },
+                     spaces: { type: 'number' },
+                     inside: {
+                        type: 'array',
+                        maxItems: 2,
+                        items: { type: 'number' },
                      },
-                     style: { type: 'string', enum: ['clear', 'closeup'] },
-                     spaces: { type: 'number', minimum: 0.25, maximum: 20 },
-                     inside: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } },
                   },
                   required: ['op'],
-                  additionalProperties: false,
                },
             },
          },

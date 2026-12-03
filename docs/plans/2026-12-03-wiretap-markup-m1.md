@@ -924,7 +924,7 @@ lines; also the detector's unit-test map in Task 10):
 - `png.js`: PNG signature, IHDR (8-bit, colour type 6), one IDAT of the zlib-deflated scanlines with filter byte 0,
   IEND, each chunk with its CRC-32 (algorithm per the PNG specification, ISO/IEC 15948, Annex D; cite it).
 
-- [ ] **Step 1: Write the failing unit tests**
+- [x] **Step 1: Write the failing unit tests**
 
 ```js
 test('encodePng writes a PNG whose IHDR holds the size', () => {
@@ -942,9 +942,9 @@ test('roomsMap draws ink on each wall centre line and leaves the door gap as flo
 test('addNoise is deterministic for a seed', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/png.test.js tests/unit/syntheticImage.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the helpers and harness files above.
-- [ ] **Step 4: Write the e2e spec** `tests/e2e/tools.spec.js`:
+- [x] **Step 2:** Run `npx vitest run tests/unit/png.test.js tests/unit/syntheticImage.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement the helpers and harness files above.
+- [x] **Step 4: Write the e2e spec** `tests/e2e/tools.spec.js`:
 
 ```js
 test('registers the markup tools through the hook with no registry warning', async ({ page }) => {
@@ -976,11 +976,11 @@ test('map_view refuses a scene level with no background', async ({ page }) => {
 });
 ```
 
-- [ ] **Step 5: Verify.** Check the shared resources are free (the command in the Global Constraints), then run
+- [x] **Step 5: Verify.** Check the shared resources are free (the command in the Global Constraints), then run
   `npx playwright test tests/e2e/tools.spec.js`. Expected: 3 passed; afterwards `test/state/world-state.json` has
   `pending: false` and no scene named with the prefix remains (the teardown sweep reports 0). Then `npm test` and
   `npm run eslint` pass, and `npm run build` followed by `npm run check:release` passes.
-- [ ] **Step 6: Commit** `test: e2e harness and tool e2e through Wiretap`.
+- [x] **Step 6: Commit** `test: e2e harness and tool e2e through Wiretap`.
 
 ### Task 7: Commit e2e
 
