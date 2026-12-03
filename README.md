@@ -28,13 +28,18 @@ Wiretap lists each tool as `wiretap-markup__<name>` (Claude Code shows `mcp__wir
 tool takes optional `scene` (a scene id; default the viewed scene) and `level` (a level id; default the scene's
 initial level). One level is worked per call, and the draft reads only that level's background image.
 
-| Tool | Arguments | Result |
-|---|---|---|
-| `map_view` | `area` (`whole`, `nw`, `ne`, `sw` or `se`) or `region` (`[x, y, width, height]` in scene pixels), not both; `overlay` (`draft` by default, `walls` or `none`) | One PNG of the map with a labelled lattice, and `{ scene, level, region, scale, step, overlay, shown }` |
-| `map_draft` | `timeoutMs` (1,000 to 60,000) | The working draft is replaced; `{ runs, openings, high, low, sure, work }`. Writes nothing to the scene |
-| `map_edit` | `ops`: 1 to 100 edit operations, applied in order, all or none (the guide skill lists them) | `{ applied, created, runs, openings }` |
-| `map_check` | `scene` and `level` (both optional) | `{ issues, counts, insideSet, more, windowStyle }`: likely mistakes by id. Sets the inside side of windows it can place |
-| `map_commit` | `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters) | `{ created, deleted, keptModule, keptOther, progress }`, plus `deleteError` (starting with Wiretap's code, such as `APPROVAL_DENIED` or `GATE_DENIED`) and `note` when the old walls could not be deleted |
+- `map_view`: arguments `area` (`whole`, `nw`, `ne`, `sw` or `se`) or `region` (`[x, y, width, height]` in scene
+  pixels), not both; `overlay` (`draft` by default, `walls` or `none`). Result: One PNG of the map with a labelled
+  lattice, and `{ scene, level, region, scale, step, overlay, shown }`.
+- `map_draft`: arguments `timeoutMs` (1,000 to 60,000). Result: The working draft is replaced; `{ runs, openings, high,
+  low, sure, work }`. Writes nothing to the scene.
+- `map_edit`: arguments `ops`: 1 to 100 edit operations, applied in order, all or none (the guide skill lists them).
+  Result: `{ applied, created, runs, openings }`.
+- `map_check`: arguments `scene` and `level` (both optional). Result: `{ issues, counts, insideSet, more, windowStyle
+  }`: likely mistakes by id. Sets the inside side of windows it can place.
+- `map_commit`: arguments `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters). Result: `{ created, deleted,
+  keptModule, keptOther, progress }`, plus `deleteError` (starting with Wiretap's code, such as `APPROVAL_DENIED` or
+  `GATE_DENIED`) and `note` when the old walls could not be deleted.
 
 Every refusal is an error whose text starts with a code, such as `NO_BACKGROUND: The level has no background image.`.
 Positions are Foundry scene pixels: the canvas including its padding, the numbers wall documents store.

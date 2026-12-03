@@ -3,7 +3,7 @@
       "Settings": {
          "WindowStyle": {
             "Name": "Default window style",
-            "Hint": "How the agent marks windows when you have not told it: clear (sight and light pass), close-up (sight and light pass only near the window), or mixed (the agent decides per window).",
+            "Hint": "Used when you give none: clear (sight and light pass), close-up (pass only near it), or mixed.",
             "Clear": "Clear",
             "Closeup": "Close-up",
             "Mixed": "Mixed (the agent decides)"
