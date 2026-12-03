@@ -80,6 +80,6 @@ Result: `{ created, deleted, keptModule, keptOther, progress }`, plus `deleteErr
 refused or failed (the scene then holds the old and the new walls); `deleteError` starts with Wiretap's code, such as
 `APPROVAL_DENIED` (the user said no) or `GATE_DENIED` (Always deny is set), and is cut to 160 bytes. The commit removes
 only hand-made walls set to this level alone; walls with no level or with several levels apply to other levels too and
-stay. The ask counts the hand-made walls set to this level alone plus the walls with no level, not walls with several
-levels. Refusal codes: `DRAFT_EMPTY`,
+stay. The ask counts the hand-made walls set to this level alone plus the walls that apply to every level (no level
+set, or every level of the scene set), not walls set to only some of the levels. Refusal codes: `DRAFT_EMPTY`,
 `OPENING_UNCLASSIFIED`, `WINDOW_STYLE_NEEDED`, `OTHER_WALLS_ASK`, `COMMIT_FAILED`.

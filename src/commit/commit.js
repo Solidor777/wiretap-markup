@@ -53,26 +53,29 @@ function cutUtf8(text, maxBytes) {
 
 /**
  * Split the walls of a level into those this module made, the hand-made walls set to this level alone and the hand-made
- * walls with no level. A hand-made wall with no level applies to every level, so it counts toward the ask but is never
- * deleted; one with several levels also applies to other levels, so it is neither counted nor deleted.
+ * walls that apply to every level (no level, or every level of the scene listed). Those count toward the ask but are
+ * never deleted; a hand-made wall listing only some of the levels also applies to other levels, so it is neither
+ * counted nor deleted.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
  * @returns {{ own: object[], other: object[], everyLevel: object[] }} The walls carrying this module's flag, the
- * hand-made walls of this level alone, and the hand-made walls with no level.
+ * hand-made walls of this level alone, and the hand-made walls on every level.
  */
 export function levelWalls(scene, levelId) {
+   /** @type {string[]} The ids of every level of the scene. */
+   const sceneLevelIds = [...scene.levels].map((level) => level.id);
    /** @type {object[]} The walls of this module. */
    const own = [];
    /** @type {object[]} The hand-made walls. */
    const other = [];
-   /** @type {object[]} The hand-made walls with no level. */
+   /** @type {object[]} The hand-made walls that apply to every level. */
    const everyLevel = [];
    for (const wall of wallsOnLevel(scene, levelId)) {
       if (wall.flags?.[FLAG_SCOPE]) {
          own.push(wall);
       } else if (wall.levels.size === 1) {
          other.push(wall);
-      } else if (wall.levels.size === 0) {
+      } else if (wall.levels.size === 0 || sceneLevelIds.every((id) => wall.levels.has(id))) {
          everyLevel.push(wall);
       }
    }
@@ -186,8 +189,8 @@ export async function commitDraft({
    if (handMade > OTHER_WALLS_ASK_LIMIT && !userAsked) {
       throw new MarkupError(
          'OTHER_WALLS_ASK',
-         `The level has ${handMade} walls this module did not make, counting walls with no level `
-            + '(they apply to every level) but not walls shared by several levels; '
+         `The level has ${handMade} walls this module did not make, counting walls that apply to every level `
+            + '(no level set, or all levels of the scene set) but not walls shared by only some levels; '
             + 'ask the user, then call again with userAsked: true.',
       );
    }

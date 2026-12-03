@@ -11,6 +11,11 @@ function makeScene(walls) {
    return {
       uuid: 'Scene.S1',
       name: 'Test Scene',
+      levels: [
+         { id: 'L1' },
+         { id: 'L2' },
+         { id: 'L3' },
+      ],
       walls,
    };
 }
@@ -148,6 +153,8 @@ describe('levelWalls', () => {
       expect(split.own.map((w) => w.id)).toEqual(['a']);
       expect(split.other.map((w) => w.id)).toEqual(['b']);
       expect(split.everyLevel.map((w) => w.id)).toEqual(['c']);
+      expect(split.other.map((w) => w.id)).not.toContain('e');
+      expect(levelWalls(scene, 'L1').everyLevel.map((w) => w.id)).toEqual(['c']);
    });
 });
 
@@ -311,9 +318,31 @@ describe('commitDraft', () => {
       /** @type {object} The recording fake core. */
       const core = makeCore();
       await expect(commit(makeScene(walls), makeDraft(1), core)).rejects.toThrow(
-         /^OTHER_WALLS_ASK: The level has 21 walls this module did not make, counting walls with no level/,
+         /^OTHER_WALLS_ASK: The level has 21 walls this module did not make, counting walls that apply to every level/,
       );
       expect(core.calls).toEqual([]);
+   });
+
+   it('walls listing every level of the scene count toward the ask and are never deleted', async () => {
+      /** @type {object[]} Twenty-one walls listing all three levels and one hand-made wall. */
+      const walls = [
+         ...Array.from({ length: 21 }, (_, i) => makeWall(`a${i}`, false, [
+            'L1',
+            'L2',
+            'L3',
+         ])),
+         makeWall('mine', false),
+      ];
+      await expect(commit(makeScene(walls), makeDraft(1), makeCore())).rejects.toThrow(
+         /^OTHER_WALLS_ASK: The level has 22 /,
+      );
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await commit(makeScene(walls), makeDraft(1), core, {
+         removeOtherWalls: true,
+         userAsked: true,
+      });
+      expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual(['Scene.S1.Wall.mine']);
    });
 
    it('walls with no level or several levels are never deleted', async () => {
