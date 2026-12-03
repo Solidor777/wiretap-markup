@@ -2,8 +2,9 @@
 
 ## M1: map markup add-on
 
-Status: the tools, the detector and the guide skill are built and tested. The by-eye comparison of the draft against
-tracing without it (the measuring step the owner asked for) is pending the owner's go-ahead.
+Status: the tools, the detector and the guide skill are built and tested. Every bug in the bug list is fixed and listed
+in `CLOSED_BUGS.md`. The by-eye comparison of the draft against tracing without it (the measuring step the owner
+asked for) is pending the owner's go-ahead.
 
 ### What shipped
 
@@ -26,9 +27,11 @@ tracing without it (the measuring step the owner asked for) is pending the owner
 
 ### Tests (fresh run)
 
-- Unit: `npm test`, 33 test files, 226 tests, all pass.
-- e2e: `npx playwright test`, 13 tests in `commit.spec.js` and `tools.spec.js`, all pass.
-- `npm run eslint`: 0 errors, 37 warnings (`jsdoc/informative-docs`, logged in `TODO.md`).
+- Unit: `npm test`, 35 test files, 249 tests, all pass.
+- e2e: `npx playwright test`, 14 tests, all pass.
+- `npm run eslint`: 0 errors, 0 warnings.
+- Wiretap's own `npm test`: 176 test files, 3649 passed and 3 skipped.
+- Both release checks pass.
 
 ### The comparison
 
@@ -36,4 +39,4 @@ Not run. It waits for the owner's go-ahead (see `TODO.md`). Its results will be 
 
 ### Known problems
 
-Open bugs are in `OPEN_BUGS.md` (not yet fixed) and deferred work in `TODO.md`.
+None open in `OPEN_BUGS.md`. Deferred work is in `TODO.md`.
