@@ -1,0 +1,6 @@
+import { mapEditTool } from '~/tools/mapEdit.js';
+
+/** @typedef {{ definition: object, handler: (args: object, ctx: object) => Promise<unknown> }} MarkupTool */
+
+/** @type {MarkupTool[]} The tools this module registers, in registration order. */
+export const MARKUP_TOOLS = [mapEditTool];
