@@ -12,17 +12,11 @@ None.
 
 ## Detector
 
-- `closeMask` erodes ink at the image edges, so a wall drawn to the edge of the image loses its last pixels. Hurts: the
-  draft of any map with walls at the border.
-- `pruneSpurs`: with two short arms on one junction, which arm survives depends on scan order, so the draft of the same
-  image can change with an image flip. Hurts: draft stability.
+None.
 
 ## map_check
 
-- `findEnds` counts a run's own other end as meeting it (closed outlines only); a run that closes on its own middle is
-  still reported loose. Hurts: an agent that is told to fix a closed outline.
-- A door or window narrower than about two raster cells (a quarter space each) never opens a room in the sealed pass and
-  never reports a leak. Hurts: an agent that trusts a "sealed" result on a map with narrow doors.
+None.
 
 ## Tests and harness
 

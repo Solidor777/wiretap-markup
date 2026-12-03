@@ -1,8 +1,9 @@
 /**
- * Binary morphology on masks (Uint8Array of width * height entries, 1 = set). Pixels outside the image count as
- * unset. Square structuring element of side 2r + 1, applied separably: rows then columns (Serra 1982, "Image Analysis
- * and Mathematical Morphology"). The prefix-sum form of erode and dilate and the component removal adapt
- * scripts/detect-core.js of the FAW project (MIT); the notice is in NOTICE.md.
+ * Binary morphology on masks (Uint8Array of width * height entries, 1 = set). Dilation counts pixels outside the
+ * image as unset; erosion does too unless its caller asks otherwise. Square structuring element of side 2r + 1,
+ * applied separably: rows then columns (Serra 1982, "Image Analysis and Mathematical Morphology"). The prefix-sum
+ * form of erode and dilate and the component removal adapt scripts/detect-core.js of the FAW project (MIT); the
+ * notice is in NOTICE.md.
  */
 
 /** @type {number[][]} The eight neighbour offsets of a pixel, as [dx, dy]. */
@@ -97,28 +98,34 @@ export function dilate(mask, width, height, radius) {
 }
 
 /**
- * Shrink every set region by `radius` pixels in each direction. A pixel survives only when its whole window lies
- * inside the image and is set.
+ * Shrink every set region by `radius` pixels in each direction. A pixel survives only when its whole window is set.
+ * The part of the window outside the image counts as unset, or as set when `outsideSet` is true.
  * @param {Uint8Array} mask - The input mask.
  * @param {number} width - The width in pixels.
  * @param {number} height - The height in pixels.
  * @param {number} radius - The structuring element reach; 0 or less returns a copy.
+ * @param {boolean} [outsideSet] - Whether pixels outside the image count as set; false by default.
  * @returns {Uint8Array} The eroded mask.
  */
-export function erode(mask, width, height, radius) {
+export function erode(mask, width, height, radius, outsideSet = false) {
    if (radius <= 0) {
       return Uint8Array.from(mask);
    }
    return separable(mask, width, height, radius, (sums, first, last, length) => {
-      if (first < 0 || last >= length) {
+      if (!outsideSet && (first < 0 || last >= length)) {
          return 0;
       }
-      return sums[last + 1] - sums[first] === 2 * radius + 1 ? 1 : 0;
+      /** @type {number} The first window index inside the line. */
+      const from = Math.max(0, first);
+      /** @type {number} The last window index inside the line. */
+      const to = Math.min(length - 1, last);
+      return sums[to + 1] - sums[from] === to - from + 1 ? 1 : 0;
    });
 }
 
 /**
- * Close a mask (dilate, then erode): fills holes and gaps narrower than the element.
+ * Close a mask (dilate, then erode): fills holes and gaps narrower than the element. The erosion counts the pixels
+ * outside the image as set, so ink that reaches an image edge keeps its last pixels.
  * @param {Uint8Array} mask - The input mask.
  * @param {number} width - The width in pixels.
  * @param {number} height - The height in pixels.
@@ -126,7 +133,7 @@ export function erode(mask, width, height, radius) {
  * @returns {Uint8Array} The closed mask.
  */
 export function closeMask(mask, width, height, radius) {
-   return erode(dilate(mask, width, height, radius), width, height, radius);
+   return erode(dilate(mask, width, height, radius), width, height, radius, true);
 }
 
 /**

@@ -322,11 +322,12 @@ function setNeighbours(skeleton, width, height, index) {
 }
 
 /**
- * Remove the branches that end in a free end and join another line within `maxLength` pixels, repeating until none
- * is left. A branch is the run of pixels from a free end (one set neighbour) up to, not including, the first pixel
- * with three or more set neighbours. A line between two free ends is never a branch. Pixels removed earlier in a pass
- * count when later branches are measured, so a junction that loses a branch becomes an ordinary line pixel. Simple
- * points left at the cut are deleted afterwards.
+ * Remove the short branches that end in a free end and join another line, repeating until none is left. A branch is
+ * the run of pixels from a free end (one set neighbour) up to, not including, the first pixel with three or more set
+ * neighbours (its junction). A line between two free ends is never a branch. Each pass measures every branch on the
+ * mask as the pass started, so the result does not depend on scan order. A junction keeps its two longest arms,
+ * long arms counting as the longest: when it has fewer than two long arms, the longest short branches stay, and
+ * branches of equal length at the cut all stay. Simple points left at the cut are deleted afterwards.
  * @param {Uint8Array} skeleton - The skeleton mask from `thin`.
  * @param {number} width - The width in pixels.
  * @param {number} height - The height in pixels.
@@ -342,6 +343,8 @@ export function pruneSpurs(skeleton, width, height, maxLength) {
    let removed = true;
    while (removed) {
       removed = false;
+      /** @type {Map<number, { arms: number, branches: number[][] }>} The short branches of this pass by junction. */
+      const byJunction = new Map();
       for (let start = 0; start < out.length; start++) {
          if (!out[start] || setNeighbours(out, width, height, start).length !== 1) {
             continue;
@@ -354,11 +357,14 @@ export function pruneSpurs(skeleton, width, height, maxLength) {
          let current = start;
          /** @type {boolean} Whether the walk reached a junction pixel. */
          let junction = false;
+         /** @type {number} The set neighbours of the junction pixel. */
+         let arms = 0;
          while (branch.length <= maxLength) {
             /** @type {number[]} The set neighbours of the current pixel. */
             const around = setNeighbours(out, width, height, current);
             if (current !== start && around.length >= 3) {
                junction = true;
+               arms = around.length;
                break;
             }
             branch.push(current);
@@ -371,11 +377,30 @@ export function pruneSpurs(skeleton, width, height, maxLength) {
             current = onward[0];
          }
          if (junction && branch.length <= maxLength) {
-            for (const pixel of branch) {
-               out[pixel] = 0;
+            if (!byJunction.has(current)) {
+               byJunction.set(current, {
+                  arms,
+                  branches: [],
+               });
             }
-            removed = true;
-            removedAny = true;
+            byJunction.get(current).branches.push(branch);
+         }
+      }
+      for (const { arms, branches } of byJunction.values()) {
+         /** @type {number} How many short branches the junction keeps so that two arms remain. */
+         const keep = 2 - (arms - branches.length);
+         /** @type {number[]} The branch lengths, longest first. */
+         const lengths = branches.map((branch) => branch.length).sort((a, b) => b - a);
+         /** @type {number} Branches shorter than this are removed. */
+         const cutoff = keep > 0 ? lengths[keep - 1] : Infinity;
+         for (const branch of branches) {
+            if (branch.length < cutoff) {
+               for (const pixel of branch) {
+                  out[pixel] = 0;
+               }
+               removed = true;
+               removedAny = true;
+            }
          }
       }
    }

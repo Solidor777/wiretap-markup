@@ -64,8 +64,10 @@ function nearRectEdge(rect, x, y, distance) {
 }
 
 /**
- * Find the ends of the runs that nothing meets. An end is met by a point or segment of another run, by the other
- * end of its own run (a closed outline), or by the scene rectangle's edge, each within the weld distance.
+ * Find the ends of the runs that nothing meets. An end is met by a point or segment of another run, by its own run
+ * further along (a closed outline, or a run that closes on its own middle), or by the scene rectangle's edge, each
+ * within the weld distance. The stretch of the own run within two weld distances of the end does not count, so an end
+ * never meets its own neighbouring segment.
  * @param {import('~/draft/model.js').Draft} draft - The draft whose run ends are examined.
  * @param {import('~/scene/target.js').MapTarget} target - The resolved target.
  * @param {number} weld - The weld distance in scene px.
@@ -77,6 +79,8 @@ function findEnds(draft, target, weld) {
    for (const run of draft.runs) {
       /** @type {number} The index of the last coordinate pair. */
       const last = run.points.length - 2;
+      /** @type {number} The run's length. */
+      const length = polylineLength(run.points);
       for (const start of [
          true,
          false,
@@ -85,14 +89,15 @@ function findEnds(draft, target, weld) {
          const x = run.points[start ? 0 : last];
          /** @type {number} The end's y. */
          const y = run.points[start ? 1 : last + 1];
-         /** @type {number} The x of the run's other end. */
-         const otherX = run.points[start ? last : 0];
-         /** @type {number} The y of the run's other end. */
-         const otherY = run.points[start ? last + 1 : 1];
          /** @type {boolean} Whether anything meets this end. */
-         let met =
-            nearRectEdge(target.rect, x, y, weld) ||
-            (run.points.length > 4 && Math.hypot(x - otherX, y - otherY) <= weld);
+         let met = nearRectEdge(target.rect, x, y, weld);
+         if (!met && length > 2 * weld) {
+            /** @type {number[]} The own run without the stretch next to this end. */
+            const far = start
+               ? slicePolyline(run.points, 2 * weld, length)
+               : slicePolyline(run.points, 0, length - 2 * weld);
+            met = projectOnPolyline(far, x, y).distance <= weld;
+         }
          for (const other of draft.runs) {
             if (met) {
                break;
@@ -116,6 +121,8 @@ function findEnds(draft, target, weld) {
 /**
  * Rasterize the movement-blocking pieces of a draft. Wall and fence runs block; curtain runs never do. An opening
  * blocks only when its kind is in `blockingKinds`; every other opening, `unknown` and `gap` included, is left open.
+ * The cell at the middle of a left-open opening is never blocked by its own run, so an opening narrower than two
+ * cells still leaves a gap; a cell that another run blocks stays blocked.
  * @param {import('~/check/raster.js').Raster} raster - The raster that is changed.
  * @param {import('~/draft/model.js').Draft} draft - The draft whose runs and openings are drawn into the raster.
  * @param {string[]} blockingKinds - The opening kinds that block in this pass.
@@ -127,32 +134,42 @@ function blockDraft(raster, draft, blockingKinds) {
     * @param {number[]} points - The run's points.
     * @param {number} from - The start offset.
     * @param {number} to - The end offset.
+    * @param {Set<number>} keepOpen - The cells of the run's left-open openings.
     * @returns {void}
     */
-   const blockPiece = (points, from, to) => {
+   const blockPiece = (points, from, to, keepOpen) => {
       if (to <= from) {
          return;
       }
       /** @type {number[]} The stretch's points. */
       const piece = slicePolyline(points, from, to);
       for (let i = 2; i < piece.length; i += 2) {
-         blockSegment(raster, piece[i - 2], piece[i - 1], piece[i], piece[i + 1]);
+         blockSegment(raster, piece[i - 2], piece[i - 1], piece[i], piece[i + 1], keepOpen);
       }
    };
    for (const run of draft.runs) {
       if (run.kind === 'curtain') {
          continue;
       }
+      /** @type {Set<number>} The cells at the middle of the run's left-open openings. */
+      const keepOpen = new Set();
+      for (const opening of run.openings) {
+         if (!blockingKinds.includes(opening.kind)) {
+            /** @type {{ x: number, y: number }} The opening's middle point. */
+            const middle = pointAtOffset(run.points, (opening.from + opening.to) / 2);
+            keepOpen.add(cellAt(raster, middle.x, middle.y));
+         }
+      }
       /** @type {number} The offset where the unblocked-by-openings stretch starts. */
       let cursor = 0;
       for (const opening of run.openings) {
-         blockPiece(run.points, cursor, opening.from);
+         blockPiece(run.points, cursor, opening.from, keepOpen);
          if (blockingKinds.includes(opening.kind)) {
-            blockPiece(run.points, opening.from, opening.to);
+            blockPiece(run.points, opening.from, opening.to, keepOpen);
          }
          cursor = opening.to;
       }
-      blockPiece(run.points, cursor, polylineLength(run.points));
+      blockPiece(run.points, cursor, polylineLength(run.points), keepOpen);
    }
 }
 

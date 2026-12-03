@@ -174,6 +174,152 @@ describe('thin', () => {
       expect(setPixels(pruneSpurs(skeleton, 50, 20, 2), 50).some(([, y]) => y === 14)).toBe(true);
    });
 
+   test('pruneSpurs keeps the longer of two short arms on one junction, whichever way the image is flipped', () => {
+      /** @type {number} The mask width. */
+      const width = 50;
+      /** @type {number} The mask height. */
+      const height = 20;
+      /** @type {Uint8Array} A long line that forks into a 4 px and a 3 px diagonal arm at (30, 10). */
+      const skeleton = runsMask(width, height, [
+         [
+            5,
+            10,
+            30,
+            10,
+         ],
+         [
+            31,
+            9,
+            31,
+            9,
+         ],
+         [
+            32,
+            8,
+            32,
+            8,
+         ],
+         [
+            33,
+            7,
+            33,
+            7,
+         ],
+         [
+            34,
+            6,
+            34,
+            6,
+         ],
+         [
+            31,
+            11,
+            31,
+            11,
+         ],
+         [
+            32,
+            12,
+            32,
+            12,
+         ],
+         [
+            33,
+            13,
+            33,
+            13,
+         ],
+      ]);
+      /** @type {number[][]} The pixels left by pruning the original. */
+      const kept = setPixels(pruneSpurs(skeleton, width, height, 5), width);
+      expect(kept).toContainEqual([
+         34,
+         6,
+      ]);
+      expect(kept).not.toContainEqual([
+         33,
+         13,
+      ]);
+      /** @type {Uint8Array} The skeleton mirrored top to bottom. */
+      const flipped = new Uint8Array(skeleton.length);
+      for (let y = 0; y < height; y++) {
+         for (let x = 0; x < width; x++) {
+            flipped[(height - 1 - y) * width + x] = skeleton[y * width + x];
+         }
+      }
+      /** @type {number[][]} The pixels left by pruning the mirror, mirrored back. */
+      const keptFlipped = setPixels(pruneSpurs(flipped, width, height, 5), width).map(([x, y]) => [
+         x,
+         height - 1 - y,
+      ]);
+      /**
+       * Order pixels by row, then column.
+       * @param {number[]} a - The first pixel as [x, y].
+       * @param {number[]} b - The second pixel as [x, y].
+       * @returns {number} The sort order.
+       */
+      const byPixel = (a, b) => a[1] - b[1] || a[0] - b[0];
+      expect(keptFlipped.sort(byPixel)).toEqual(kept.sort(byPixel));
+   });
+
+   test('pruneSpurs keeps both arms when two short arms on one junction are equally long', () => {
+      /** @type {Uint8Array} A long line that forks into two 3 px diagonal arms at (30, 10). */
+      const skeleton = runsMask(50, 20, [
+         [
+            5,
+            10,
+            30,
+            10,
+         ],
+         [
+            31,
+            9,
+            31,
+            9,
+         ],
+         [
+            32,
+            8,
+            32,
+            8,
+         ],
+         [
+            33,
+            7,
+            33,
+            7,
+         ],
+         [
+            31,
+            11,
+            31,
+            11,
+         ],
+         [
+            32,
+            12,
+            32,
+            12,
+         ],
+         [
+            33,
+            13,
+            33,
+            13,
+         ],
+      ]);
+      /** @type {number[][]} The pixels left by pruning. */
+      const kept = setPixels(pruneSpurs(skeleton, 50, 20, 5), 50);
+      expect(kept).toContainEqual([
+         33,
+         7,
+      ]);
+      expect(kept).toContainEqual([
+         33,
+         13,
+      ]);
+   });
+
    test('pruneSpurs keeps a free-standing line shorter than the limit', () => {
       /** @type {Uint8Array} A short line. */
       const skeleton = runsMask(20, 5, [[
