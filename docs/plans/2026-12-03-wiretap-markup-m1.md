@@ -687,7 +687,7 @@ by the Default window style setting. This task delivers the run-to-wall mapping 
 lines 238-242 (`orientPoint`) and `foundry.utils.orient2dFast` in `FV/common/utils/` (find it with a search), and in
 `W/src/bridge/scripts/writes.js` the doc blocks of `createDocuments` (line 652 on) and `deleteDocuments` (line 1444
 on): `ctx.core.createDocuments({ documentName, parentUuid, data })` returns one row `{ uuid, name, type }` per
-document; `ctx.core.deleteDocuments({ uuids, reason })` asks the GM under Wiretap's Maps-deletes permission (Ask by
+document; `ctx.core.deleteDocuments({ uuids, reason })` asks the GM under Wiretap's Map deletes permission (Ask by
 default, once per call however many deletes) and throws an error with a `code` (`APPROVAL_DENIED`, `GATE_DENIED` under
 Always deny, ...) when refused.
 
@@ -985,7 +985,7 @@ test('map_view refuses a scene level with no background', async ({ page }) => {
 
 ### Task 7: Commit e2e
 
-The user asked that commit replace only this module's walls by default, go through Wiretap's Maps-deletes permission
+The user asked that commit replace only this module's walls by default, go through Wiretap's Map deletes permission
 (Ask by default; Always deny stops and says so), ask before committing over many hand-made walls, and write close-up
 windows as the owner described. This task proves those rules on the live world.
 
@@ -1464,7 +1464,7 @@ frontmatter; body at most 120 lines), in the module's own words:
    `inside` point or let `map_check` find it.
 6. Existing walls: commit replaces only walls this module made before and keeps hand-made ones; remove hand-made walls
    (`removeOtherWalls: true`) only on the user's instruction; with more than 20 hand-made walls on the level, ask the
-   user before committing and pass `userAsked: true`. Replacing walls is a delete under Wiretap's Maps deletes
+   user before committing and pass `userAsked: true`. Replacing walls is a delete under Wiretap's Map deletes
    permission: give a `reason`; under Always deny the commit keeps both sets: ask the user to change the setting and do
    not commit again until they have.
 7. One level per call; the draft lives in the GM's browser until a reload; commit to keep it.
@@ -1623,14 +1623,14 @@ own files are unchanged by this plan, so Wiretap's `docs/PLAN.md` is not edited.
 
 **Content:**
 - `README.md`: what the module does; requirements (Foundry v14, Wiretap, a GM, `wiretap-markup` listed in Wiretap's
-  Allowed plugin modules setting); install (manifest URL from `module.json`, or the folder in `Data/modules`) and enable;
-  the five tools with their arguments and results in one table; the guide skill (`wiretap-markup__markup`, through
-  `read_skill` or the terminal's skill folder); the Default window style setting; permissions (writes go through
-  Wiretap's Maps changes and Maps deletes settings, Ask by default; walls carry `flags['wiretap-markup']`); limits
-  (built for gridless maps; one level per call; the level background must use the default placement; the draft lives in
-  the GM's browser until a reload; the draft is best on plain high-contrast maps); development (`npm test`,
-  `npm run build`, `npm run check:release`, `npm run test:e2e` with Wiretap checked out at `../wiretap` or
-  `WIRETAP_ROOT`, one e2e run at a time); licence and `NOTICE.md`.
+  Allowed plugin modules setting); install (manifest URL from `module.json`, or the folder in `Data/modules`) and
+  enable; the five tools with their arguments and results in one table; the guide skill (`wiretap-markup__markup`,
+  through `read_skill` or the terminal's skill folder); the Default window style setting; permissions (creating walls
+  never asks; deleting the old walls goes through Wiretap's Map deletes setting, Ask by default; walls carry
+  `flags['wiretap-markup']`); limits (built for gridless maps; one level per call; the level background must use the
+  default placement; the draft lives in the GM's browser until a reload; the draft is best on plain high-contrast maps);
+  development (`npm test`, `npm run build`, `npm run check:release`, `npm run test:e2e` with Wiretap checked out at
+  `../wiretap` or `WIRETAP_ROOT`, one e2e run at a time); licence and `NOTICE.md`.
 - `docs/PROGRESS.md`: the M1 entry: what shipped, the test counts (unit and e2e, from a fresh run), and the comparison
   totals per condition from `CMP/summary.md` with a pointer to `CMP/report.html` outside the repository (no map names
   beyond the six layout names, no images).
@@ -1644,12 +1644,12 @@ own files are unchanged by this plan, so Wiretap's `docs/PLAN.md` is not edited.
   and order; the check rules; the e2e harness (Wiretap sidecar, world state record, scene prefix, synthetic map); the
   rules carried from Wiretap. Measure the file after writing: under 20,000 characters.
 
-- [ ] **Step 1:** Run `npm test` and, with the shared resources free, `npx playwright test`; note the counts.
-- [ ] **Step 2:** Write the files above.
-- [ ] **Step 3: Verify.** `(Get-Item <skill path>).Length` is below 20,000; every tool name, argument and code in the
+- [x] **Step 1:** Run `npm test` and, with the shared resources free, `npx playwright test`; note the counts.
+- [x] **Step 2:** Write the files above.
+- [x] **Step 3: Verify.** `(Get-Item <skill path>).Length` is below 20,000; every tool name, argument and code in the
   README and the skill matches `src/tools/*.js` (search each one); `npm run eslint` passes; `npm run build` then
   `npm run check:release` passes.
-- [ ] **Step 4: Commit** (repository files only; the plugin files are outside it) `docs: README, progress and TODO for
+- [x] **Step 4: Commit** (repository files only; the plugin files are outside it) `docs: README, progress and TODO for
   M1`.
 
 ---
@@ -1658,7 +1658,7 @@ own files are unchanged by this plan, so Wiretap's `docs/PLAN.md` is not edited.
 
 - Spec coverage: tools 1-5 (Tasks 4, 11, 3, 12, 5); wall runs stored as runs, expanded on commit (Tasks 2, 5); windows
   clear and close-up, the setting with default mixed, one-way pairs (Tasks 1, 5, 13); existing-wall rules, the
-  20-wall ask, Maps-deletes permission and Always deny (Tasks 5, 7, 13); commit order create-then-delete with progress
+  20-wall ask, Map deletes permission and Always deny (Tasks 5, 7, 13); commit order create-then-delete with progress
   (Task 5); the guide skill (Task 13); scene, level and coordinate rules (Task 3); run kinds wall, fence, curtain
   (Tasks 2, 4, 5); window inside side and distances (Tasks 2, 5, 12); measuring by eye on the six maps with two variants
   each and recorded context (Tasks 14, 15); toolchain copied from Wiretap (Tasks 1, 6); README, docs and skill

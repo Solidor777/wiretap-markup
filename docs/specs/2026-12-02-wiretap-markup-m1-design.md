@@ -111,7 +111,7 @@ window styles and the `map_check` row kinds.
 - The agent removes other walls only on the user's instruction.
 - If the scene already has many walls this module did not make, the agent **asks the user** before committing.
   Proposed threshold: more than 20 (my call).
-- Replacing its own walls is a deletion and goes through Wiretap's Maps-deletes permission (ask by default). Under
+- Replacing its own walls is a deletion and goes through Wiretap's Map deletes permission (ask by default). Under
   Always deny, the commit stops and tells the agent to ask the user to change the setting.
 - Backups: the skill tells the agent to back up the scene's walls with Wiretap's `backup_documents` before commit.
 
