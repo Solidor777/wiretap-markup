@@ -4,8 +4,8 @@
 > to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build `wiretap-markup`, a Foundry VTT v14 add-on module for Wiretap that gives an agent five tools
-(`map_view`, `map_draft`, `map_edit`, `map_check`, `map_commit`) and a guide skill to mark up a gridless scene's map with
-walls, doors and windows, then compare tracing with and without the code-made draft on the owner's six test maps.
+(`map_view`, `map_draft`, `map_edit`, `map_check`, `map_commit`) and a guide skill to mark up a gridless scene's map
+with walls, doors and windows, then compare tracing with and without the code-made draft on the owner's six test maps.
 
 **Architecture:** A plain browser ES module, built by Vite into `dist/index.js`, registers its tools and skill on
 Wiretap's `wiretap.registerTools` hook and imports nothing from Wiretap. Tool handlers run in the GM's browser: the
@@ -17,10 +17,12 @@ detector is pure functions over an RGBA pixel buffer, and `map_commit` expands r
 (headless e2e against Foundry v14 on :30000, Wiretap's e2e gate sidecar, the MCP SDK client), eslint 9 with
 eslint-plugin-jsdoc. No runtime dependency.
 
-**Spec:** `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap-markup/docs/specs/2026-12-02-wiretap-markup-m1-design.md`
+**Spec:**
+`C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap-markup/docs/specs/2026-12-02-wiretap-markup-m1-design.md`
 (its "Builder-check answers" section settles the open questions). Owner's words:
 `C:/Users/emper/.claude/work/map-markup/user-words.md` (section "Walkthrough, 2026-12-02"). Evidence:
-`C:/Users/emper/.claude/corpora/map-markup/design-evidence.md` and `C:/Users/emper/.claude/corpora/map-markup/foundry-v14-wall-facts.md`.
+`C:/Users/emper/.claude/corpora/map-markup/design-evidence.md` and
+`C:/Users/emper/.claude/corpora/map-markup/foundry-v14-wall-facts.md`.
 
 **Roots used below:**
 - `R` = `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap-markup` (this repository; branch `m1-map-markup`).
@@ -160,25 +162,30 @@ Inputs the spec implies that are most likely to bite a person; each line names t
 
 ## File Structure
 
-| File | Responsibility |
-|---|---|
-| `module.json`, `package.json`, `vite.config.mjs`, `vitest.config.mjs`, `eslint.config.js`, `jsconfig.json`, `.gitignore` | Manifest and toolchain, trimmed copies of Wiretap's |
-| `scripts/check-module-build.mjs`, `scripts/lib/moduleBuildCheck.mjs` | Build and release check |
-| `scripts/e2e-foundry-server.mjs`, `scripts/lib/superviseServer.mjs`, `playwright.config.mjs` | e2e Foundry launcher and config |
-| `lang/en.json` | Setting texts |
-| `src/index.js` | Entry: settings on `init`, registration on `wiretap.registerTools` |
-| `src/constants.js`, `src/errors.js`, `src/log.js`, `src/settings.js` | Ids, `MarkupError`, console sink, Default window style setting |
-| `src/draft/geometry.js`, `src/draft/model.js`, `src/draft/store.js` | Polyline math, the run/opening model and its edits, the in-memory draft store |
-| `src/scene/target.js`, `src/scene/background.js` | Scene and level resolution, background image loading |
-| `src/view/plan.js`, `src/view/walls.js`, `src/view/render.js`, `src/view/encode.js` | View geometry, wall-kind reading, canvas drawing, PNG fitting |
-| `src/commit/wallData.js`, `src/commit/commit.js` | Runs to Wall data, the commit order and wall rules |
-| `src/detect/ink.js`, `src/detect/morphology.js`, `src/detect/thin.js`, `src/detect/trace.js`, `src/detect/runs.js`, `src/detect/detect.js` | The draft detector, pure over pixel buffers |
-| `src/check/raster.js`, `src/check/checks.js` | Raster flood fill and the likely-mistake checks |
-| `src/tools/args.js`, `src/tools/map*.js`, `src/tools/index.js`, `src/tools/register.js` | Tool definitions, handlers, the tool list, registration |
-| `skills/wiretap-markup/SKILL.md`, `skills/wiretap-markup/reference.md` | The guide skill delivered through Wiretap |
-| `tests/unit/*`, `tests/helpers/*` | vitest unit tests, synthetic image and PNG helpers |
-| `tests/e2e/*` | Playwright harness and specs |
-| `NOTICE.md`, `README.md`, `docs/PROGRESS.md`, `docs/TODO.md` | Third-party notice, user docs, tracking |
+- `module.json`, `package.json`, `vite.config.mjs`, `vitest.config.mjs`, `eslint.config.js`, `jsconfig.json`,
+  `.gitignore`: Manifest and toolchain, trimmed copies of Wiretap's.
+- `scripts/check-module-build.mjs`, `scripts/lib/moduleBuildCheck.mjs`: Build and release check.
+- `scripts/e2e-foundry-server.mjs`, `scripts/lib/superviseServer.mjs`, `playwright.config.mjs`: e2e Foundry launcher and
+  config.
+- `lang/en.json`: Setting texts.
+- `src/index.js`: Entry: settings on `init`, registration on `wiretap.registerTools`.
+- `src/constants.js`, `src/errors.js`, `src/log.js`, `src/settings.js`: Ids, `MarkupError`, console sink, Default window
+  style setting.
+- `src/draft/geometry.js`, `src/draft/model.js`, `src/draft/store.js`: Polyline math, the run/opening model and its
+  edits, the in-memory draft store.
+- `src/scene/target.js`, `src/scene/background.js`: Scene and level resolution, background image loading.
+- `src/view/plan.js`, `src/view/walls.js`, `src/view/render.js`, `src/view/encode.js`: View geometry, wall-kind reading,
+  canvas drawing, PNG fitting.
+- `src/commit/wallData.js`, `src/commit/commit.js`: Runs to Wall data, the commit order and wall rules.
+- `src/detect/ink.js`, `src/detect/morphology.js`, `src/detect/thin.js`, `src/detect/trace.js`, `src/detect/runs.js`,
+  `src/detect/detect.js`: The draft detector, pure over pixel buffers.
+- `src/check/raster.js`, `src/check/checks.js`: Raster flood fill and the likely-mistake checks.
+- `src/tools/args.js`, `src/tools/map*.js`, `src/tools/index.js`, `src/tools/register.js`: Tool definitions, handlers,
+  the tool list, registration.
+- `skills/wiretap-markup/SKILL.md`, `skills/wiretap-markup/reference.md`: The guide skill delivered through Wiretap.
+- `tests/unit/*`, `tests/helpers/*`: vitest unit tests, synthetic image and PNG helpers.
+- `tests/e2e/*`: Playwright harness and specs.
+- `NOTICE.md`, `README.md`, `docs/PROGRESS.md`, `docs/TODO.md`: Third-party notice, user docs, tracking.
 
 ---
 
@@ -271,13 +278,16 @@ test('readWindowStyle returns a stored choice and mixed for anything else', () =
    expect([read('clear'), read('closeup'), read('mixed'), read('bogus'), read(undefined)])
       .toEqual(['clear', 'closeup', 'mixed', 'mixed', 'mixed']);
 });
-test('every language key the setting names exists in lang/en.json', () => { /* walk WIRETAP_MARKUP.Settings.WindowStyle */ });
+test('every language key the setting names exists in lang/en.json', () => {
+   /* walk WIRETAP_MARKUP.Settings.WindowStyle */
+});
 // tests/unit/moduleBuildCheck.test.js
 test('the build check names an esmodules file that does not exist', ...);
 test('the release check names dist/extra.js and passes with only index.js and index.js.map', ...);
 ```
 
-- [x] **Step 2:** Run `npm install`, then `npx vitest run tests/unit/settings.test.js`. Expected: FAIL (module not found).
+- [x] **Step 2:** Run `npm install`, then `npx vitest run tests/unit/settings.test.js`. Expected: FAIL (module not
+  found).
 - [x] **Step 3:** Create the files above with the values given.
 - [x] **Step 4: Verify.** Run `npm test` (all pass), `npm run build` (writes `dist/index.js` and `dist/index.js.map`),
   `npm run check:release` (prints the `Wiretap Markup release check |` line, exit 0), `npm run eslint` (exit 0).
@@ -298,7 +308,8 @@ dependency.
 - Produces:
   - `geometry.js` (a polyline is a flat number array `[x0, y0, x1, y1, ...]`):
     `polylineLength(points: number[]): number`;
-    `projectOnPolyline(points: number[], x: number, y: number): { offset: number, distance: number, x: number, y: number }`
+    `projectOnPolyline(points: number[], x: number, y: number):
+    { offset: number, distance: number, x: number, y: number }`
     (nearest point on the polyline, its arc-length offset from the first point, its distance from `(x, y)`);
     `pointAtOffset(points: number[], offset: number): { x: number, y: number }` (offset clamped to the length);
     `slicePolyline(points: number[], from: number, to: number): number[]` (the sub-polyline between two offsets).
@@ -329,7 +340,9 @@ dependency.
 /** @typedef {{ op: string, id?: string, with?: string, at?: number, points?: number[], kind?: string,
  *    style?: string, spaces?: number, inside?: number[] }} EditOp */
 /** @typedef {{ width: number, height: number, gridSize: number }} EditBounds - canvas size incl. padding, space px */
-export const OPENING_KINDS_BY_RUN; // { wall: ['unknown','door','secret','window','gap'], fence: ['unknown','door','gap'], curtain: ['unknown','gap'] }
+// { wall: ['unknown','door','secret','window','gap'], fence: ['unknown','door','gap'],
+//   curtain: ['unknown','gap'] }
+export const OPENING_KINDS_BY_RUN;
 export function createDraft(source = 'trace'): Draft; // { runs: [], nextRun: 1, nextOpening: 1, source }
 export function applyEdits(draft: Draft, ops: EditOp[], bounds: EditBounds): { draft: Draft, created: string[] };
 export function countOpenings(draft: Draft): number;
@@ -342,17 +355,24 @@ export function countOpenings(draft: Draft): number;
 **The operations** (applied in order on a `structuredClone`; the first failing op throws
 `MarkupError(code, `ops[${i}] <text>`)` and the caller's draft is unchanged):
 
-| op | Fields | Effect | Codes |
-|---|---|---|---|
-| `add` | `points` (even count, at least 4), `kind` (wall, fence, curtain; default wall) | New run `r<n>`, points rounded to integers | `POINTS_INVALID`, `POINT_OUTSIDE`, `KIND_INVALID` |
-| `delete` | `id` of a run or an opening | Removes the run with its openings, or the opening (the wall closes over it) | `ID_UNKNOWN` |
-| `move` | `id` (run), `at`, `points: [x, y]` | Moves point `at` | `ID_UNKNOWN`, `INDEX_INVALID`, `POINTS_INVALID`, `POINT_OUTSIDE`, `OPENING_DISPLACED`, `OPENING_OVERLAP` |
-| `insert` | `id` (run), `at` (0 to point count), `points: [x, y]` | Inserts the point so it becomes index `at` (count appends) | as `move` |
-| `split` | `id` (run), `at` (1 to count - 2) | Run keeps points 0..at; new run `r<n>` of the same kind gets at..end; openings past the cut move with offsets reduced | `INDEX_INVALID`, `SPLIT_THROUGH_OPENING` |
-| `join` | `id`, `with` (runs) | Joins the closest pair of ends into run `id`; `with` is removed; ends 1 px or more apart get a connecting segment; openings keep their scene positions | `ID_UNKNOWN`, `KIND_MISMATCH` |
-| `set` | `id` of a run with `kind`; or of an opening with any of `kind`, `style`, `spaces`, `inside` | Changes the fields; `style`, `spaces`, `inside` only on a window | `KIND_INVALID`, `FIELD_INVALID` |
-| `opening` | `id` (run), `points: [x0, y0, x1, y1]`, `kind` (default unknown) | Adds `o<n>` between the projections of the two points | `OPENING_OFF_RUN`, `OPENING_OVERLAP`, `POINTS_INVALID`, `POINT_OUTSIDE`, `KIND_INVALID` |
-| any other name | none | Refused | `OP_INVALID` |
+- `add`: fields `points` (even count, at least 4), `kind` (wall, fence, curtain; default wall). New run `r<n>`, points
+  rounded to integers. Codes: `POINTS_INVALID`, `POINT_OUTSIDE`, `KIND_INVALID`.
+- `delete`: fields `id` of a run or an opening. Removes the run with its openings, or the opening (the wall closes over
+  it). Codes: `ID_UNKNOWN`.
+- `move`: fields `id` (run), `at`, `points: [x, y]`. Moves point `at`. Codes: `ID_UNKNOWN`, `INDEX_INVALID`,
+  `POINTS_INVALID`, `POINT_OUTSIDE`, `OPENING_DISPLACED`, `OPENING_OVERLAP`.
+- `insert`: fields `id` (run), `at` (0 to point count), `points: [x, y]`. Inserts the point so it becomes index `at`
+  (count appends). Codes: as `move`.
+- `split`: fields `id` (run), `at` (1 to count - 2). Run keeps points 0..at; new run `r<n>` of the same kind gets
+  at..end; openings past the cut move with offsets reduced. Codes: `INDEX_INVALID`, `SPLIT_THROUGH_OPENING`.
+- `join`: fields `id`, `with` (runs). Joins the closest pair of ends into run `id`; `with` is removed; ends 1 px or more
+  apart get a connecting segment; openings keep their scene positions. Codes: `ID_UNKNOWN`, `KIND_MISMATCH`.
+- `set`: fields `id` of a run with `kind`; or of an opening with any of `kind`, `style`, `spaces`, `inside`. Changes the
+  fields; `style`, `spaces`, `inside` only on a window. Codes: `KIND_INVALID`, `FIELD_INVALID`.
+- `opening`: fields `id` (run), `points: [x0, y0, x1, y1]`, `kind` (default unknown). Adds `o<n>` between the
+  projections of the two points. Codes: `OPENING_OFF_RUN`, `OPENING_OVERLAP`, `POINTS_INVALID`, `POINT_OUTSIDE`,
+  `KIND_INVALID`.
+- any other name: fields none. Refused. Codes: `OP_INVALID`.
 
 Rules: a point outside `[0, width] x [0, height]` is `POINT_OUTSIDE`; an opening kind not in
 `OPENING_KINDS_BY_RUN[run.kind]` is `KIND_INVALID` (also when a run's new kind would disallow an existing opening);
@@ -528,7 +548,8 @@ test('resolveTarget defaults to the viewed scene and its initial level', () => {
 test('an unknown scene id and an unknown level id are refused', ...);   // /^SCENE_NOT_FOUND/, /^LEVEL_NOT_FOUND/
 test('no viewed scene and no scene argument is refused', ...);           // /^SCENE_NOT_FOUND/
 test('requireBackground refuses a missing background', ...);             // /^NO_BACKGROUND/
-test('requireBackground refuses each non-default placement field', ...); // one case per field: /^BACKGROUND_TRANSFORMED/
+// one case per field: /^BACKGROUND_TRANSFORMED/
+test('requireBackground refuses each non-default placement field', ...);
 // register.test.js
 test('registerMarkup registers every tool with the module id and its handler', ...);
 test('registerMarkup registers nothing on another api version and warns once', ...);
@@ -653,7 +674,8 @@ test('a region is clipped to the canvas and an empty one is refused', ...); // R
 test('area and region together are refused', ...);                           // ARGS_CONFLICT
 test('planView fits the longest side with margins into 1280 px and never enlarges', () => {
    expect(planView({ x: 0, y: 0, width: 4000, height: 2000 })).toMatchObject({ imageWidth: 1280, mapWidth: 1236 });
-   expect(planView({ x: 0, y: 0, width: 300, height: 200 })).toMatchObject({ scale: 1, imageWidth: 344, imageHeight: 220 });
+   expect(planView({ x: 0, y: 0, width: 300, height: 200 }))
+      .toMatchObject({ scale: 1, imageWidth: 344, imageHeight: 220 });
 });
 test('latticeStep picks the smallest listed step at least a twelfth of the longest side', () => {
    expect([latticeStep({ width: 1000, height: 800 }), latticeStep({ width: 3500, height: 3500 })]).toEqual([100, 500]);
@@ -705,7 +727,8 @@ Always deny, ...) when refused.
 ```js
 // src/commit/wallData.js
 export function outsideDirection(a: { x, y }, b: { x, y }, inside: { x, y }): 1 | 2 | null;
-export function windowSpaces(opening: Opening, gridSize: number): number; // opening.spaces ?? (to - from <= gridSize ? 1 : 2)
+// opening.spaces ?? (to - from <= gridSize ? 1 : 2)
+export function windowSpaces(opening: Opening, gridSize: number): number;
 export function commitBlockers(runs: Run[], windowStyle: string): { unknown: string[], unstyled: string[] };
 export function runsToWallData(runs: Run[], options: { levelId: string, gridSize: number, distance: number,
    windowStyle: 'clear' | 'closeup' | 'mixed' }): object[];
@@ -733,19 +756,19 @@ equal is dropped):
 | door (on wall) / gate (door on fence) | as its run | | | | 1 | 0 | 0 | none |
 | secret door (on wall) | as wall | | | | 2 | 0 | 0 | none |
 | clear window | 20 | 0 | 0 | 0 | 0 | 0 | 0 | none |
-| close-up window, no inside side | 20 | 30 | 30 | 0 | 0 | 0 | 0 | `{ sight: d, light: d, sound: null, attenuation: false }` |
-| close-up window with inside side: wall A | 20 | 0 | 0 | 0 | 0 | 0 | 0 | none |
-| close-up window with inside side: wall B (same `c`) | 0 | 30 | 30 | 0 | 0 | 0 | `outsideDirection` | `{ sight: d, light: d, sound: null, attenuation: false }` |
+| close-up window, no inside side | 20 | 30 | 30 | 0 | 0 | 0 | 0 | `threshold d` |
+| close-up window, inside side: wall A | 20 | 0 | 0 | 0 | 0 | 0 | 0 | none |
+| close-up window, inside side: wall B (same `c`) | 0 | 30 | 30 | 0 | 0 | 0 | `outsideDirection` | `threshold d` |
 | gap | no wall | | | | | | | |
 
-`d = windowSpaces(opening, gridSize) * distance`. A window's style is `opening.style`, else the setting when it is
-`clear` or `closeup`; with the setting `mixed` an unstyled window is a blocker. `outsideDirection` computes Foundry's
-`orient2dFast(a, b, inside) = (a.y - inside.y) * (b.x - inside.x) - (a.x - inside.x) * (b.y - inside.y)` (check it
-against the Foundry source): negative means the inside is on the LEFT side (`orientPoint`). Foundry's sight sweep
-ignores a one-sided edge for a viewer on the side equal to `dir`, so `dir` names the side of the inside point: negative
-returns 1 (LEFT), positive returns 2 (RIGHT); zero (inside point on the line) returns `null` and the window is written
-as the two-way single wall. Wall B therefore blocks sight looking in and leaves sight looking out clear (the owner's
-mixed-mode rule).
+`d = windowSpaces(opening, gridSize) * distance`. A `threshold d` cell is `{ sight: d, light: d, sound: null,
+attenuation: false }`. A window's style is `opening.style`, else the setting when it is `clear` or `closeup`; with the
+setting `mixed` an unstyled window is a blocker. `outsideDirection` computes Foundry's `orient2dFast(a, b, inside) =
+(a.y - inside.y) * (b.x - inside.x) - (a.x - inside.x) * (b.y - inside.y)` (check it against the Foundry source):
+negative means the inside is on the LEFT side (`orientPoint`). Foundry's sight sweep ignores a one-sided edge for a
+viewer on the side equal to `dir`, so `dir` names the side of the inside point: negative returns 1 (LEFT), positive
+returns 2 (RIGHT); zero (inside point on the line) returns `null` and the window is written as the two-way single wall.
+Wall B therefore blocks sight looking in and leaves sight looking out clear (the owner's mixed-mode rule).
 
 **Commit order** (`commitDraft`):
 1. No draft or no runs → `DRAFT_EMPTY`.
@@ -761,11 +784,12 @@ mixed-mode rule).
    scene.uuid, data })`; push `create <done>/<total>` after each chunk. A throw → `COMMIT_FAILED` ("<done> of <total>
    walls created, then: <message>").
 6. Delete `own` (plus `other` when `removeOtherWalls`) by uuid in chunks of 500 with `core.deleteDocuments({ uuids,
-   reason })`, `reason` = the argument or "Replace <n> walls Wiretap Markup made earlier on <scene name>, level <level name>."
-   (with `removeOtherWalls`: "Replace <n> walls Wiretap Markup made earlier and remove <m> other walls on <scene name>,
-   level <level name>."; cut to 500 characters); push `delete <done>/<total>`. A throw stops the deletes: the result gets `deleteError` (the error's code and
-   message, as `<code>: <message>`, the message cut to a bounded length) and `note: 'The scene keeps the old and the new walls until the old ones are deleted. Call map_commit
-   again once the user allows it.'`. Missing walls are worse than duplicates, so nothing is rolled back.
+   reason })`, `reason` = the argument or "Replace <n> walls Wiretap Markup made earlier on <scene name>, level <level
+   name>." (with `removeOtherWalls`: "Replace <n> walls Wiretap Markup made earlier and remove <m> other walls on <scene
+   name>, level <level name>."; cut to 500 characters); push `delete <done>/<total>`. A throw stops the deletes: the
+   result gets `deleteError` (the error's code and message, as `<code>: <message>`, the message cut to a bounded length)
+   and `note: 'The scene keeps the old and the new walls until the old ones are deleted. Call map_commit again once the
+   user allows it.'`. Missing walls are worse than duplicates, so nothing is rolled back.
 7. Return the `CommitResult` (`keptModule` = own walls not deleted, `keptOther` = other walls not deleted).
 
 - `map_commit` definition: `name: 'map_commit'`, `version: '1.0.0'`, `requires: 'api'`, `mutates: true`,
@@ -779,7 +803,12 @@ mixed-mode rule).
 ```js
 // wallData.test.js: options { levelId: 'L1', gridSize: 50, distance: 5, windowStyle: 'clear' }
 test('a wall run with a door becomes wall, door, wall pieces with the module flag', () => {
-   const run = { id: 'r1', kind: 'wall', points: [0, 0, 300, 0], openings: [{ id: 'o1', from: 100, to: 140, kind: 'door' }] };
+   const run = {
+      id: 'r1',
+      kind: 'wall',
+      points: [0, 0, 300, 0],
+      openings: [{ id: 'o1', from: 100, to: 140, kind: 'door' }],
+   };
    const walls = runsToWallData([run], options);
    expect(walls.map((w) => [w.c, w.door, w.move, w.sight])).toEqual([
       [[0, 0, 100, 0], 0, 20, 20], [[100, 0, 140, 0], 1, 20, 20], [[140, 0, 300, 0], 0, 20, 20]]);
@@ -798,12 +827,14 @@ test('a window wider than one space defaults to 2 spaces', ...);              //
 test('outsideDirection matches Foundry orient2dFast on both sides and is null on the line', ...);
 test('commitBlockers lists unknown openings and, under mixed only, unstyled windows', ...);
 // commit.test.js: a fake core recording calls; a fake scene { uuid, name, walls: [...] }
-test('commit creates in chunks of 500 and reports each chunk', ...);         // 1200 walls: create 500/1200 ... 1200/1200
+// 1200 walls: create 500/1200 ... 1200/1200
+test('commit creates in chunks of 500 and reports each chunk', ...);
 test('commit deletes only the walls this module made on this level', ...);   // other, no-level, multi-level walls kept
 test('walls with no level or several levels are neither counted nor deleted', ...); // not in other
 test('more than 20 other walls refuses without userAsked and proceeds with it', ...); // /^OTHER_WALLS_ASK/
 test('removeOtherWalls deletes the other walls of the level too', ...);
-test('a denied delete keeps both sets and says so', ...);                    // deleteError, note, keptModule = old count
+// deleteError, note, keptModule = old count
+test('a denied delete keeps both sets and says so', ...);
 test('a second commit after a denied delete removes both earlier sets and keeps its own', ...);
 test('a create failure names how far it got', ...);                          // /^COMMIT_FAILED: 500 of 1200/
 test('an unknown opening blocks the commit before anything is written', ...); // no core call
@@ -849,7 +880,8 @@ export const WIRETAP_ROOT;  // process.env.WIRETAP_ROOT ?? path.resolve(REPO_ROO
 // tests/e2e/ports.js
 export const SIDECAR_PORT = 31416; export const E2E_MCP_PORT = 31419; export const GATE_OBSERVER_PORT = 31418;
 // tests/e2e/sidecar.js
-export async function startWiretapSidecar(): Promise<ChildProcess>; // 'npx tsx tests/e2e/gateSidecar.mjs', cwd WIRETAP_ROOT
+// 'npx tsx tests/e2e/gateSidecar.mjs', cwd WIRETAP_ROOT
+export async function startWiretapSidecar(): Promise<ChildProcess>;
 export async function stopWiretapSidecar(child: ChildProcess | undefined): Promise<void>;
 // tests/e2e/fixtures.js
 export async function login(page, user = process.env.FOUNDRY_USER || DEFAULT_GM): Promise<void>;
@@ -857,8 +889,10 @@ export async function login(page, user = process.env.FOUNDRY_USER || DEFAULT_GM)
 export async function recordWorldState(page): Promise<void>;
 export async function restoreWorldState(page): Promise<void>;
 export async function restorePendingWorldState(): Promise<void>;
-export async function enableModules(page): Promise<void>; // wiretap and wiretap-markup true, reload, wait ready and identified
-export async function setSetting(page, namespace: string, key: string, value: unknown): Promise<void>; // polls <= 1000 ms
+// wiretap and wiretap-markup true, reload, wait ready and identified
+export async function enableModules(page): Promise<void>;
+// polls <= 1000 ms
+export async function setSetting(page, namespace: string, key: string, value: unknown): Promise<void>;
 // tests/e2e/scenes.js
 export const E2E_SCENE_PREFIX = 'Wiretap Markup E2E ';
 export const E2E_MAP_SRC = 'modules/wiretap-markup/test/state/e2e-map.png';
@@ -1023,8 +1057,10 @@ test('commit writes flagged wall, door and close-up window walls', async ({ page
 });
 test('a second commit replaces only its own walls and keeps a hand-made wall', ...);   // deleted === first created
 test('under Ask the approval window opens and approving deletes the old walls', ...);  // click "Approve this request"
-test('under Always deny the commit keeps both sets and names the problem', ...);       // deleteError, note, wall count = 2 sets
-test('more than 20 hand-made walls needs userAsked, which keeps them', ...);           // OTHER_WALLS_ASK, then success, 21 kept
+// deleteError, note, wall count = 2 sets
+test('under Always deny the commit keeps both sets and names the problem', ...);
+// OTHER_WALLS_ASK, then success, 21 kept
+test('more than 20 hand-made walls needs userAsked, which keeps them', ...);
 test('removeOtherWalls deletes the hand-made walls of the level', ...);
 test('an unclassified opening blocks the commit and writes nothing', ...);             // OPENING_UNCLASSIFIED, 0 walls
 ```
@@ -1077,10 +1113,10 @@ export function clearBorder(mask, width, height, margin: number): Uint8Array;
 - Morphology: square structuring element of side `2r + 1`, done separably (rows then columns); pixels outside the image
   count as unset (Serra 1982, "Image Analysis and Mathematical Morphology").
 - `clearBorder` unsets every pixel within `margin` of an image edge.
-- `NOTICE.md`: a heading per third-party source; for FAW, the repository `https://github.com/DimitroffVodka/foundry-auto-wall`,
-  the two copyright lines and the full MIT permission text from `.../src/FAW/LICENSE`, and the list of files of this
-  module that adapt FAW code (none when nothing was adapted; later detector tasks append). An adapted file's header
-  comment names the FAW file and says the notice is in `NOTICE.md`.
+- - `NOTICE.md`: a heading per third-party source; for FAW, the repository
+  `https://github.com/DimitroffVodka/foundry-auto-wall`, the two copyright lines and the full MIT permission text from
+  `.../src/FAW/LICENSE`, and the list of files of this module that adapt FAW code (none when nothing was adapted; later
+  detector tasks append). An adapted file's header comment names the FAW file and says the notice is in `NOTICE.md`.
 
 - [x] **Step 1: Write the failing tests**
 
@@ -1204,19 +1240,21 @@ export function detectRuns(image: { data: Uint8ClampedArray, width: number, heig
 **Pipeline** (`detectRuns`; `s` = `spacePx`, one grid space in working pixels; check `signal?.throwIfAborted()`
 between stages):
 
-| Stage | Call | Parameters |
-|---|---|---|
-| 1 | `luminance`, `inkMask` | `window = max(15, round(s))`, ratio 0.72, maxLuma 200 |
-| 2 | `clearBorder` | `margin = max(2, round(0.1 s))` |
-| 3 | `closeMask` then `openMask` | radius 2, then radius 1 |
-| 4 | `removeSmallComponents` | `minArea = max(16, round(0.1 s²))` |
-| 5 | `thin`, `pruneSpurs` | `maxLength = max(4, round(0.25 s))` |
-| 6 | `traceSkeleton`, `simplifyPolyline` | epsilon 1.5 |
-| 7 | `polylinesToSegments` | each simplified edge a segment; keep length ≥ `1.5 s` |
-| 8 | `dropBorderSegments` | drop a segment within `0.5 s` of an image edge and within 3° of parallel to it (the map border) |
-| 9 | `mergeCollinear` | `angleTolDeg 3`, `lineTol = max(2, 0.1 s)`; a gap below `0.45 s` is bridged; a gap of `0.45 s` to `1.6 s` becomes an opening; a longer gap separates runs |
-| 10 | `weldEnds` | `radius = 0.25 s`: ends within it of another run's end meet at their mean; an end within it of another run's segment moves onto that segment |
-| 11 | `rateRuns` | `high` when length ≥ `6 s` or an end lies within `0.5 s` of a run at 30° or more to it; else `low` |
+- Stage 1, `luminance`, `inkMask`: `window = max(15, round(s))`, ratio 0.72, maxLuma 200.
+- Stage 2, `clearBorder`: `margin = max(2, round(0.1 s))`.
+- Stage 3, `closeMask` then `openMask`: radius 2, then radius 1.
+- Stage 4, `removeSmallComponents`: `minArea = max(16, round(0.1 s²))`.
+- Stage 5, `thin`, `pruneSpurs`: `maxLength = max(4, round(0.25 s))`.
+- Stage 6, `traceSkeleton`, `simplifyPolyline`: epsilon 1.5.
+- Stage 7, `polylinesToSegments`: each simplified edge a segment; keep length ≥ `1.5 s`.
+- Stage 8, `dropBorderSegments`: drop a segment within `0.5 s` of an image edge and within 3° of parallel to it (the map
+  border).
+- Stage 9, `mergeCollinear`: `angleTolDeg 3`, `lineTol = max(2, 0.1 s)`; a gap below `0.45 s` is bridged; a gap of `0.45
+  s` to `1.6 s` becomes an opening; a longer gap separates runs.
+- Stage 10, `weldEnds`: `radius = 0.25 s`: ends within it of another run's end meet at their mean; an end within it of
+  another run's segment moves onto that segment.
+- Stage 11, `rateRuns`: `high` when length ≥ `6 s` or an end lies within `0.5 s` of a run at 30° or more to it; else
+  `low`.
 
 `stats.inkShare` is the share of ink pixels after stage 4 (two decimals); `stats.segments` the count after stage 8.
 Runs are straight (two points); the agent joins them into bent runs when it wants.
@@ -1274,7 +1312,8 @@ sure it is. This task delivers `map_draft`.
 
 ```js
 export const DRAFT_WORK_MAX_SIDE = 2048;
-export function workSize(naturalWidth: number, naturalHeight: number): { width: number, height: number }; // never enlarged
+// never enlarged
+export function workSize(naturalWidth: number, naturalHeight: number): { width: number, height: number };
 export function toSceneRuns(runs: DetectedRun[], frame: { rect: { x, y, width, height }, workWidth: number,
    workHeight: number }): Draft; // source 'draft', ids r1.. and o1.., openings kind 'unknown', points rounded
 export function summarize(draft: Draft): { runs: number, openings: number, high: number,
@@ -1361,9 +1400,11 @@ side of a window when the agent gave none. This task delivers `map_check`.
 // src/check/raster.js
 /** @typedef {{ x: number, y: number, cell: number, columns: number, rows: number, blocked: Uint8Array }} Raster */
 export const MAX_CELLS = 2000000;
-export function createRaster(rect: { x, y, width, height }, gridSize: number): Raster; // cell = max(4, round(gridSize / 4)), doubled until columns * rows <= MAX_CELLS
+// cell = max(4, round(gridSize / 4)), doubled until columns * rows <= MAX_CELLS
+export function createRaster(rect: { x, y, width, height }, gridSize: number): Raster;
 export function blockSegment(raster: Raster, x0: number, y0: number, x1: number, y1: number): void; // Bresenham 1965
-export function components(raster: Raster): { labels: Int32Array, sizes: number[], touchesBorder: boolean[] }; // 4-connected
+// 4-connected
+export function components(raster: Raster): { labels: Int32Array, sizes: number[], touchesBorder: boolean[] };
 export function cellAt(raster: Raster, x: number, y: number): number; // index or -1
 // src/check/checks.js
 /** @typedef {(string | number)[]} IssueRow */
@@ -1393,9 +1434,9 @@ export const mapCheckTool: MarkupTool;
 - `counts` holds the number of each row kind found, cut rows included.
 - Result of the tool: `{ ...runChecks(...), windowStyle: readWindowStyle() }` (the agent reads the Default window
   style setting here); the draft with the new inside points is stored back. No draft → `DRAFT_EMPTY`.
-- Definition: `name: 'map_check'`, `version: '1.0.0'`, `requires: 'api'`, `mutates: false`, `result: { budgetBytes:
-  4000 }`, `description: 'Check the draft for likely mistakes by id: unknown openings, loose ends, unhosted doors, sealed
-  rooms, leaks. Sets window inside sides.'`, properties `scene`, `level`, `additionalProperties: false`.
+- - Definition: `name: 'map_check'`, `version: '1.0.0'`, `requires: 'api'`, `mutates: false`, `result: { budgetBytes:
+  4000 }`, `description: 'Check the draft for likely mistakes by id: unknown openings, loose ends, unhosted doors,
+  sealed rooms, leaks. Sets window inside sides.'`, properties `scene`, `level`, `additionalProperties: false`.
 
 - [x] **Step 1: Write the failing tests** (target rect `{ x: 0, y: 0, width: 1000, height: 1000 }`, gridSize 50):
 
@@ -1510,8 +1551,9 @@ only from its data folder; the copies are recycled in Task 15); (b) writing the 
 script outside every repository, recycled in Task 15.
 
 **Read first:** `R/tests/e2e/worldState.js`, `R/tests/e2e/scenes.js`, `R/tests/e2e/mcp.js`, `R/tests/e2e/fixtures.js`
-(the driver reuses their logic; it imports nothing from `R` but the two packages below), `R/skills/wiretap-markup/SKILL.md`,
-and `claude --help` output (check every flag named below exists; report a missing one before running).
+(the driver reuses their logic; it imports nothing from `R` but the two packages below),
+`R/skills/wiretap-markup/SKILL.md`, and `claude --help` output (check every flag named below exists; report a missing
+one before running).
 
 **Files (all outside the repositories):**
 - Create: `CMP/driver/maps.json`, `CMP/driver/run.mjs`, `CMP/driver/mcp-config.json`,
@@ -1615,8 +1657,9 @@ the setting), the module's tracking docs and a codebase skill for this module in
 own files are unchanged by this plan, so Wiretap's `docs/PLAN.md` is not edited.
 
 **Read first:** every file under `R/src/`, `R/skills/`, `R/tests/e2e/` (for current state), `R/NOTICE.md`,
-`CMP/summary.md` (numbers only), `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-plugin-api/SKILL.md`
-(skill form and frontmatter).
+`CMP/summary.md` (numbers only),
+`C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-plugin-api/SKILL.md` (skill form and
+frontmatter).
 
 **Files:**
 - Create: `README.md`, `docs/PROGRESS.md`, `docs/TODO.md`,
@@ -1678,8 +1721,8 @@ own files are unchanged by this plan, so Wiretap's `docs/PLAN.md` is not edited.
 ## Amendment 2026-12-03: milestone-close tasks (dispatcher, under the owner's delegated authority)
 
 Reason: Task 16 hit its 3-round stop; the drift check (debug/dumps/m1-task16-drift-check.md) found the plan at fault:
-Task 16 demanded comparison totals that only the held Tasks 14 and 15 can produce, and style minors deferred from Tasks 2
-to 13 had no owning task. Changes:
+Task 16 demanded comparison totals that only the held Tasks 14 and 15 can produce, and style minors deferred from Tasks
+2 to 13 had no owning task. Changes:
 
 - Task 16 no longer requires comparison totals in PROGRESS.md; that requirement moves to the end of Task 15. Task 16 is
   closed as delivered.
@@ -1711,8 +1754,8 @@ docs/OPEN_BUGS.md says "None.".
 
 ## Amendment 2026-12-03 (owner answers)
 
-The owner answered: the comparison may run (Tasks 14 and 15); the 120-column rule has no exemption for Markdown tables or
-JSON strings; walls with no level count toward the 20-wall ask but are still never deleted; the e2e Foundry moves to
+The owner answered: the comparison may run (Tasks 14 and 15); the 120-column rule has no exemption for Markdown tables
+or JSON strings; walls with no level count toward the 20-wall ask but are still never deleted; the e2e Foundry moves to
 14.370 (the owner is copying it).
 
 ### Task 22: 120 columns everywhere in this repository (wiretap:wiretap-coder)
