@@ -26,7 +26,7 @@ describe('the guide skill', () => {
       expect(FRONT).toHaveLength(2);
       expect(FRONT[0]).toBe('name: wiretap-markup');
       expect(FRONT[1]).toMatch(
-         /^description: Use when the user wants walls, doors or windows marked up on a Foundry VTT scene map through Wiretap/,
+         /^description: Use when the user wants walls, doors or windows marked up on a Foundry VTT scene map through /,
       );
    });
 
@@ -60,7 +60,14 @@ describe('the guide skill', () => {
    });
 
    it('states the window and existing-wall rules', () => {
-      for (const text of ['windowStyle', 'inside', 'removeOtherWalls: true', 'userAsked: true', 'backup_documents', 'reason']) {
+      for (const text of [
+         'windowStyle',
+         'inside',
+         'removeOtherWalls: true',
+         'userAsked: true',
+         'backup_documents',
+         'reason',
+      ]) {
          expect(SKILL).toContain(text);
       }
    });

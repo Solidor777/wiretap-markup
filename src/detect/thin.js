@@ -3,9 +3,9 @@
  * the image count as unset.
  * Algorithm: parallel thinning. Source: Zhang and Suen 1984, "A fast parallel algorithm for thinning digital
  * patterns", Communications of the ACM 27(3). A final pass deletes the simple points the algorithm leaves behind
- * (Rosenfeld 1970, "Connectivity in digital pictures", JACM 17(1): a point whose removal changes neither the 8-connected
- * foreground nor the 4-connected background), so staircase corners and junction blobs reduce to a minimal 8-connected
- * skeleton.
+ * (Rosenfeld 1970, "Connectivity in digital pictures", JACM 17(1): a point whose removal changes neither the
+ * 8-connected foreground nor the 4-connected background), so staircase corners and junction blobs reduce to a minimal
+ * 8-connected skeleton.
  */
 
 /**
