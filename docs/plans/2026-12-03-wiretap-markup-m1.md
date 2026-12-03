@@ -1289,7 +1289,7 @@ export async function mapDraftHandler(args, ctx, deps = { resolve: resolveTarget
   shared time-limit argument: a script whose schema declares it runs under the call's value instead of the 8 s
   default, and the sidecar waits that long plus 2 s), `additionalProperties: false`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 test('workSize caps the longest side at 2048 and never enlarges', () => {
@@ -1307,10 +1307,10 @@ test('summarize reports counts and the share of length in confident runs', ...);
 test('map_draft refuses a level with no background before drawing', ...);   // NO_BACKGROUND
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/mapDraft.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement `src/tools/mapDraft.js`; append `mapDraftTool` to `MARKUP_TOOLS` (order: `map_view`,
+- [x] **Step 2:** Run `npx vitest run tests/unit/mapDraft.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement `src/tools/mapDraft.js`; append `mapDraftTool` to `MARKUP_TOOLS` (order: `map_view`,
   `map_draft`, `map_edit`, `map_commit`).
-- [ ] **Step 4: Add the e2e test** to `tests/e2e/tools.spec.js`:
+- [x] **Step 4: Add the e2e test** to `tests/e2e/tools.spec.js`:
 
 ```js
 test('map_draft drafts the synthetic map at the padded scene positions', async ({ page }) => {
@@ -1329,9 +1329,9 @@ test('map_draft drafts the synthetic map at the padded scene positions', async (
 });
 ```
 
-- [ ] **Step 5: Verify.** Run `npm test`, `npm run eslint`; check the shared resources are free, then
+- [x] **Step 5: Verify.** Run `npm test`, `npm run eslint`; check the shared resources are free, then
   `npx playwright test tests/e2e/tools.spec.js` (4 passed); then `npm run build` and `npm run check:release`.
-- [ ] **Step 6: Commit** `feat: map_draft runs the detector on the level background`.
+- [x] **Step 6: Commit** `feat: map_draft runs the detector on the level background`.
 
 ### Task 12: map_check
 
