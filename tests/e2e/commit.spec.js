@@ -62,11 +62,15 @@ let viewedBefore = null;
  * Create a prefixed scene and view it, because Foundry deletes placeables only on a drawn canvas.
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @param {string} label - The scene name suffix.
+ * @param {number} [extraLevels] - How many levels follow the level a commit writes to.
  * @returns {Promise<TestScene>} The created scene, drawn on the canvas.
  */
-async function viewedScene(page, label) {
+async function viewedScene(page, label, extraLevels = 0) {
    /** @type {Awaited<ReturnType<typeof createTestScene>>} The new scene. */
-   const scene = await createTestScene(page, { name: E2E_SCENE_PREFIX + label });
+   const scene = await createTestScene(page, {
+      name: E2E_SCENE_PREFIX + label,
+      extraLevels,
+   });
    await viewScene(page, scene.id);
    return scene;
 }
@@ -322,7 +326,7 @@ test.describe('wiretap-markup map_commit', () => {
 
    test('a second commit replaces only its own walls and keeps a hand-made wall', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
-      const scene = await viewedScene(page, 'Replace');
+      const scene = await viewedScene(page, 'Replace', 1);
       await draftRun(scene);
       /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
       const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
@@ -422,7 +426,7 @@ test.describe('wiretap-markup map_commit', () => {
 
    test('more than 20 hand-made walls needs userAsked, which keeps them', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
-      const scene = await viewedScene(page, 'Many');
+      const scene = await viewedScene(page, 'Many', 1);
       await createHandMadeWalls(page, scene.id, OTHER_WALLS_ASK_LIMIT + 1, [scene.levelId]);
       await draftRun(scene);
       /** @type {Awaited<ReturnType<typeof callTool>>} The commit without the user's word. */
@@ -448,7 +452,7 @@ test.describe('wiretap-markup map_commit', () => {
 
    test('removeOtherWalls deletes the hand-made walls of the level', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
-      const scene = await viewedScene(page, 'Remove');
+      const scene = await viewedScene(page, 'Remove', 1);
       await createHandMadeWalls(page, scene.id, 3, [scene.levelId]);
       await draftRun(scene);
       /** @type {Awaited<ReturnType<typeof callTool>>} The commit that removes the hand-made walls. */

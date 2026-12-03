@@ -64,8 +64,8 @@ function recordScene(world, id) {
 }
 
 /**
- * Create a scene with one level whose background is the given image, with valid data only, then check that the level
- * holds the background.
+ * Create a scene whose first level has the given image as its background, with valid data only, then check that the
+ * level holds the background. The extra levels have no background.
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @param {object} options - The scene to create.
  * @param {string} options.name - The scene name; it starts with `E2E_SCENE_PREFIX`.
@@ -74,6 +74,7 @@ function recordScene(world, id) {
  * @param {number} [options.height] - The scene height in pixels.
  * @param {number} [options.gridSize] - The grid size in pixels.
  * @param {number} [options.padding] - The scene padding as a fraction of the size.
+ * @param {number} [options.extraLevels] - How many levels without a background follow the first level.
  * @returns {Promise<{ id: string, uuid: string, sceneX: number, sceneY: number, levelId: string }>} The scene id and
  * uuid, the canvas position of the scene rectangle and the id of its level.
  */
@@ -86,6 +87,7 @@ export async function createTestScene(
       height = 800,
       gridSize = 50,
       padding = 0.25,
+      extraLevels = 0,
    },
 ) {
    /** @type {{ id: string, world: string }} The new scene's id and its world. */
@@ -108,6 +110,7 @@ export async function createTestScene(
                   name: 'Floor',
                   background: { src: data.background },
                },
+               ...Array.from({ length: data.extraLevels }, (unused, row) => ({ name: `Upper ${row + 1}` })),
             ],
          });
          return {
@@ -122,6 +125,7 @@ export async function createTestScene(
          height,
          gridSize,
          padding,
+         extraLevels,
       },
    );
    recordScene(created.world, created.id);
