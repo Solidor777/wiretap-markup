@@ -62,7 +62,8 @@
   level, including walls with no level and walls shared with other levels, so the ask threshold counted walls that are
   not this level's and `removeOtherWalls` deleted them. The default reason also named only the scene. Fixed: walls
   set to this level alone, walls with no level and walls listing every level of the scene count toward the ask; walls
-  with no level or several levels are never deleted; the default reason names the scene and the level. Guard:
+  with no level, several levels, or the only level of a one-level scene are never deleted; the default reason names
+  the scene and the level. Guard:
   `commit.test.js` "splits flagged walls from hand-made ones set to this level alone", "walls with no level count
   toward the ask and several levels do not" and "walls with no level or several levels are never deleted".
 - [Draft model, split rounding] `split` compared openings with the unrounded cut length but reduced the moved openings'
