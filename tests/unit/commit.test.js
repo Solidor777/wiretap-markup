@@ -147,6 +147,7 @@ describe('levelWalls', () => {
       const split = levelWalls(scene, 'L1');
       expect(split.own.map((w) => w.id)).toEqual(['a']);
       expect(split.other.map((w) => w.id)).toEqual(['b']);
+      expect(split.everyLevel.map((w) => w.id)).toEqual(['c']);
    });
 });
 
@@ -300,7 +301,22 @@ describe('commitDraft', () => {
       expect(core.calls.some((c) => c.type === 'delete')).toBe(false);
    });
 
-   it('walls with no level or several levels are neither asked about nor deleted', async () => {
+   it('walls with no level count toward the ask and several levels do not', async () => {
+      /** @type {object[]} Twenty no-level walls and twenty-one walls shared by two levels. */
+      const walls = [
+         ...Array.from({ length: 20 }, (_, i) => makeWall(`n${i}`, false, [])),
+         ...Array.from({ length: 21 }, (_, i) => makeWall(`s${i}`, false, ['L1', 'L2'])),
+         makeWall('mine', false),
+      ];
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await expect(commit(makeScene(walls), makeDraft(1), core)).rejects.toThrow(
+         /^OTHER_WALLS_ASK: The level has 21 walls this module did not make, counting walls with no level/,
+      );
+      expect(core.calls).toEqual([]);
+   });
+
+   it('walls with no level or several levels are never deleted', async () => {
       /** @type {object[]} Twenty-one walls with no level, one shared with another level, and one hand-made wall. */
       const walls = [
          ...Array.from({ length: 21 }, (_, i) => makeWall(`n${i}`, false, [])),
@@ -313,7 +329,10 @@ describe('commitDraft', () => {
       /** @type {object} The recording fake core. */
       const core = makeCore();
       /** @type {object} The result the commit returned. */
-      const result = await commit(makeScene(walls), makeDraft(1), core, { removeOtherWalls: true });
+      const result = await commit(makeScene(walls), makeDraft(1), core, {
+         removeOtherWalls: true,
+         userAsked: true,
+      });
       expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual(['Scene.S1.Wall.mine']);
       expect(core.calls.find((c) => c.type === 'delete').input.reason).toBe(
          'Replace 0 walls Wiretap Markup made earlier and remove 1 other walls on Test Scene, level Ground.',

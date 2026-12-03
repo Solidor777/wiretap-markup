@@ -52,27 +52,34 @@ function cutUtf8(text, maxBytes) {
 }
 
 /**
- * Split the walls of a level into those this module made and the hand-made walls set to this level alone. A hand-made
- * wall with no level or with several levels also applies to other levels, so it is not this level's to count or delete.
+ * Split the walls of a level into those this module made, the hand-made walls set to this level alone and the hand-made
+ * walls with no level. A hand-made wall with no level applies to every level, so it counts toward the ask but is never
+ * deleted; one with several levels also applies to other levels, so it is neither counted nor deleted.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
- * @returns {{ own: object[], other: object[] }} The walls carrying this module's flag, and the others.
+ * @returns {{ own: object[], other: object[], everyLevel: object[] }} The walls carrying this module's flag, the
+ * hand-made walls of this level alone, and the hand-made walls with no level.
  */
 export function levelWalls(scene, levelId) {
    /** @type {object[]} The walls of this module. */
    const own = [];
    /** @type {object[]} The hand-made walls. */
    const other = [];
+   /** @type {object[]} The hand-made walls with no level. */
+   const everyLevel = [];
    for (const wall of wallsOnLevel(scene, levelId)) {
       if (wall.flags?.[FLAG_SCOPE]) {
          own.push(wall);
       } else if (wall.levels.size === 1) {
          other.push(wall);
+      } else if (wall.levels.size === 0) {
+         everyLevel.push(wall);
       }
    }
    return {
       own,
       other,
+      everyLevel,
    };
 }
 
@@ -172,12 +179,15 @@ export async function commitDraft({
    reason,
 }) {
    checkDraft(draft, windowStyle);
-   /** @type {{ own: object[], other: object[] }} The level's walls before anything is written. */
-   const { own, other } = levelWalls(target.scene, target.levelId);
-   if (other.length > OTHER_WALLS_ASK_LIMIT && !userAsked) {
+   /** @type {{ own: object[], other: object[], everyLevel: object[] }} The level's walls before anything is written. */
+   const { own, other, everyLevel } = levelWalls(target.scene, target.levelId);
+   /** @type {number} The hand-made walls counted toward the ask. */
+   const handMade = other.length + everyLevel.length;
+   if (handMade > OTHER_WALLS_ASK_LIMIT && !userAsked) {
       throw new MarkupError(
          'OTHER_WALLS_ASK',
-         `The level has ${other.length} walls this module did not make; `
+         `The level has ${handMade} walls this module did not make, counting walls with no level `
+            + '(they apply to every level) but not walls shared by several levels; '
             + 'ask the user, then call again with userAsked: true.',
       );
    }
