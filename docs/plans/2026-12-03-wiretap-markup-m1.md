@@ -1707,3 +1707,20 @@ Every entry under "Tests and harness"; then one full e2e run of this module, alo
 
 Each of Tasks 18-21 moves its fixed entries to a new docs/CLOSED_BUGS.md with the cause and fix. When all are done,
 docs/OPEN_BUGS.md says "None.".
+
+
+## Amendment 2026-12-03 (owner answers)
+
+The owner answered: the comparison may run (Tasks 14 and 15); the 120-column rule has no exemption for Markdown tables or
+JSON strings; walls with no level count toward the 20-wall ask but are still never deleted; the e2e Foundry moves to
+14.370 (the owner is copying it).
+
+### Task 22: 120 columns everywhere in this repository (wiretap:wiretap-coder)
+Every line of every tracked file in this repository is at most 120 characters, Markdown tables and JSON included. A wide
+table becomes a list or a narrower table; a long JSON string in lang/en.json is shortened or split into keys the code
+joins. Add a unit test that reads every tracked text file (git ls-files) and fails on a line over 120 characters.
+
+### Task 23: no-level walls count toward the ask (wiretap:foundry-module-dev)
+A wall with an empty levels set (it applies to every level) counts toward the "other walls" ask threshold of
+map_commit, and is never deleted, with or without removeOtherWalls. The ask's reason text says when such walls are
+counted. Failing unit test first; update the guide skill, README and the wiretap:wiretap-markup codebase skill.
