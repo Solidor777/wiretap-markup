@@ -29,8 +29,7 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 
 ## Detector
 
-- `thin.js` and `trace.js` duplicate `OFFSETS` and `setNeighbours`; `thin.js` repeats the pad and unpad loops;
-  `traceSkeleton` runs `dropSimplePixels` on input that is already thin.
+- `thin.js` repeats the pad and unpad loops; `traceSkeleton` runs `dropSimplePixels` on input that is already thin.
 - Per-pixel allocations in `isRemovable`, `thin` and `setNeighbours` may be slow on full-resolution maps (inferred, not
   measured).
 - Even window sizes round up in the ink mask; the ratio and luminance overrides, a radius of 0 or less, `isConnected`

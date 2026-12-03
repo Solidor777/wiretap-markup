@@ -35,9 +35,10 @@ eye (see "The comparison").
 
 ### The comparison
 
-24 Opus sessions: 12 maps and variants, each run once without the draft ("trace") and once with it ("draft"). All 24
-finished; none timed out or failed. No trace run called `map_draft`; every draft run did. The owner judges the views by
-eye. The output is outside both repositories: `C:/Users/emper/.claude/work/map-markup/comparison/report.html` and
+24 Opus sessions: 6 maps with 2 variants each (12 map-variants), each run once without the draft ("trace") and once
+with it ("draft"). All 24 finished; none timed out or failed. No trace run called `map_draft`; every draft run did. The
+owner judges the views by eye.
+The output is outside both repositories: `C:/Users/emper/.claude/work/map-markup/comparison/report.html` and
 `summary.md`. The owner decides whether to keep `map_draft`.
 
 Totals as reported by Claude Code:
