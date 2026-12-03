@@ -35,7 +35,13 @@ export const mapViewTool = {
             level: LEVEL_ARG,
             area: {
                type: 'string',
-               enum: ['whole', 'nw', 'ne', 'sw', 'se'],
+               enum: [
+                  'whole',
+                  'nw',
+                  'ne',
+                  'sw',
+                  'se',
+               ],
             },
             region: {
                type: 'array',
@@ -45,7 +51,11 @@ export const mapViewTool = {
             },
             overlay: {
                type: 'string',
-               enum: ['draft', 'walls', 'none'],
+               enum: [
+                  'draft',
+                  'walls',
+                  'none',
+               ],
             },
          },
          additionalProperties: false,
@@ -102,7 +112,12 @@ export async function mapViewHandler(
       {
          scene: target.sceneId,
          level: target.levelId,
-         region: [region.x, region.y, region.width, region.height],
+         region: [
+            region.x,
+            region.y,
+            region.width,
+            region.height,
+         ],
          scale,
          step: latticeStep(region),
          overlay: overlayKind,

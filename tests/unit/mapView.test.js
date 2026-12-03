@@ -32,12 +32,44 @@ function makeTarget(src) {
       },
       scene: {
          walls: [
-            { levels: new Set(), c: [300, 300, 600, 300], move: 20, sight: 20, light: 20, door: 0 },
-            { levels: new Set(['L2']), c: [300, 300, 600, 300], move: 20, sight: 20, light: 20, door: 0 },
+            {
+               levels: new Set(),
+               c: [
+                  300,
+                  300,
+                  600,
+                  300,
+               ],
+               move: 20,
+               sight: 20,
+               light: 20,
+               door: 0,
+            },
+            {
+               levels: new Set(['L2']),
+               c: [
+                  300,
+                  300,
+                  600,
+                  300,
+               ],
+               move: 20,
+               sight: 20,
+               light: 20,
+               door: 0,
+            },
          ],
       },
-      rect: { x: 250, y: 200, width: 1000, height: 800 },
-      canvasSize: { width: 1500, height: 1200 },
+      rect: {
+         x: 250,
+         y: 200,
+         width: 1000,
+         height: 800,
+      },
+      canvasSize: {
+         width: 1500,
+         height: 1200,
+      },
       gridSize: 50,
    };
 }
@@ -54,8 +86,28 @@ function makeDeps(src = 'maps/a.png') {
    const store = createDraftStore();
    store.set('S1.L1', {
       runs: [
-         { id: 'r1', kind: 'wall', points: [300, 300, 600, 300], openings: [] },
-         { id: 'r2', kind: 'wall', points: [1400, 1100, 1450, 1100], openings: [] },
+         {
+            id: 'r1',
+            kind: 'wall',
+            points: [
+               300,
+               300,
+               600,
+               300,
+            ],
+            openings: [],
+         },
+         {
+            id: 'r2',
+            kind: 'wall',
+            points: [
+               1400,
+               1100,
+               1450,
+               1100,
+            ],
+            openings: [],
+         },
       ],
    });
    return {
@@ -77,7 +129,10 @@ function makeDeps(src = 'maps/a.png') {
          encodeWithin: async (render) => {
             calls.push('encodeWithin');
             render(1);
-            return { data: 'QUJD', factor: 0.5 };
+            return {
+               data: 'QUJD',
+               factor: 0.5,
+            };
          },
       },
    };
@@ -87,7 +142,10 @@ function makeDeps(src = 'maps/a.png') {
 const ctx = {
    dom: { document: {} },
    shape: {
-      images: (result, images) => ({ result, images }),
+      images: (result, images) => ({
+         result,
+         images,
+      }),
    },
 };
 
@@ -97,11 +155,19 @@ describe('map_view', () => {
       const { deps } = makeDeps();
       /** @type {{ result: object, images: object[] }} The shaped result. */
       const out = await mapViewHandler({}, ctx, deps);
-      expect(out.images).toEqual([{ data: 'QUJD', mimeType: 'image/png' }]);
+      expect(out.images).toEqual([{
+         data: 'QUJD',
+         mimeType: 'image/png',
+      }]);
       expect(out.result).toEqual({
          scene: 'S1',
          level: 'L1',
-         region: [250, 200, 1000, 800],
+         region: [
+            250,
+            200,
+            1000,
+            800,
+         ],
          scale: 2,
          step: 100,
          overlay: 'draft',
@@ -114,7 +180,10 @@ describe('map_view', () => {
       const { deps } = makeDeps();
       /** @type {{ result: object }} The shaped result. */
       const out = await mapViewHandler({ overlay: 'walls' }, ctx, deps);
-      expect(out.result).toMatchObject({ overlay: 'walls', shown: 1 });
+      expect(out.result).toMatchObject({
+         overlay: 'walls',
+         shown: 1,
+      });
       expect((await mapViewHandler({ overlay: 'none' }, ctx, deps)).result.shown).toBe(0);
    });
 

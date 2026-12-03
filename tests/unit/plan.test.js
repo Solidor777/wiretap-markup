@@ -42,19 +42,34 @@ describe('viewRegion', () => {
    });
 
    it('a region is clipped to the canvas and an empty one is refused', () => {
-      expect(viewRegion(target, { region: [-100, 1000, 300, 500] })).toEqual({
+      expect(viewRegion(target, { region: [
+         -100,
+         1000,
+         300,
+         500,
+      ] })).toEqual({
          x: 0,
          y: 1000,
          width: 200,
          height: 200,
       });
-      expect(() => viewRegion(target, { region: [1600, 0, 100, 100] })).toThrow(/^REGION_INVALID/);
+      expect(() => viewRegion(target, { region: [
+         1600,
+         0,
+         100,
+         100,
+      ] })).toThrow(/^REGION_INVALID/);
    });
 
    it('area and region together are refused', () => {
       expect(() => viewRegion(target, {
          area: 'ne',
-         region: [0, 0, 10, 10],
+         region: [
+            0,
+            0,
+            10,
+            10,
+         ],
       })).toThrow(/^ARGS_CONFLICT/);
    });
 });
@@ -106,11 +121,29 @@ describe('lattice', () => {
             width: 3500,
             height: 3500,
          }),
-      ]).toEqual([100, 500]);
+      ]).toEqual([
+         100,
+         500,
+      ]);
    });
 
    it('latticeLines lists the multiples of the step inside the span', () => {
-      expect(latticeLines(250, 1000, 100)).toEqual([300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200]);
-      expect(latticeLines(0, 200, 100)).toEqual([0, 100, 200]);
+      expect(latticeLines(250, 1000, 100)).toEqual([
+         300,
+         400,
+         500,
+         600,
+         700,
+         800,
+         900,
+         1000,
+         1100,
+         1200,
+      ]);
+      expect(latticeLines(0, 200, 100)).toEqual([
+         0,
+         100,
+         200,
+      ]);
    });
 });

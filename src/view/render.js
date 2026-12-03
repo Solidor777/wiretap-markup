@@ -9,7 +9,10 @@ const OUTSIDE_FILL = '#999999';
 const LATTICE_COLOR = 'rgba(255, 0, 255, 0.45)';
 
 /** @type {number[]} The dash pattern of a low-confidence run, in image px. */
-const LOW_CONFIDENCE_DASH = [8, 6];
+const LOW_CONFIDENCE_DASH = [
+   8,
+   6,
+];
 
 /** @type {number} The line width of a run or a wall, in image px. */
 const RUN_WIDTH = 3;
@@ -52,7 +55,10 @@ export function visibleRuns(runs, region) {
  */
 export function visibleWalls(walls, region) {
    return walls
-      .map((wall, index) => ({ wall, n: index + 1 }))
+      .map((wall, index) => ({
+         wall,
+         n: index + 1,
+      }))
       .filter((entry) => crossesRegion(region, entry.wall.c));
 }
 
@@ -172,7 +178,10 @@ export function drawView(document, image, target, region, plan, overlay) {
     * @param {number} y - The scene y.
     * @returns {[number, number]} The image x and y.
     */
-   const toImage = (x, y) => [MARGIN_LEFT + (x - region.x) * plan.scale, MARGIN_TOP + (y - region.y) * plan.scale];
+   const toImage = (x, y) => [
+      MARGIN_LEFT + (x - region.x) * plan.scale,
+      MARGIN_TOP + (y - region.y) * plan.scale,
+   ];
    /** @type {{ x: number, y: number, width: number, height: number }} The scene rectangle. */
    const rect = target.rect;
    pen.save();

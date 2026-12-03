@@ -117,8 +117,15 @@ describe('recycle bin only', () => {
    });
 
    it('the patterns catch what they ban', () => {
-      expect(DELETE_CALL.test(['fs.', 'rm', 'Sync(p)'].join(''))).toBe(true);
-      expect(DELETE_CALL.test(['await un', 'link (p)'].join(''))).toBe(true);
+      expect(DELETE_CALL.test([
+         'fs.',
+         'rm',
+         'Sync(p)',
+      ].join(''))).toBe(true);
+      expect(DELETE_CALL.test([
+         'await un',
+         'link (p)',
+      ].join(''))).toBe(true);
       expect(DELETE_CALL.test('confirm(x)')).toBe(false);
       expect(DELETE_PACKAGE.test(`import x from '${'rim' + 'raf'}';`)).toBe(true);
       expect(DELETE_PACKAGE.test(`const d = require("${'d' + 'el'}");`)).toBe(true);

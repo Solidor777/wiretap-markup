@@ -10,7 +10,10 @@ function makeDeps() {
    return {
       resolve: (args) => ({
          key: args.scene ?? 'S1.L1',
-         canvasSize: { width: 1500, height: 1200 },
+         canvasSize: {
+            width: 1500,
+            height: 1200,
+         },
          gridSize: 50,
       }),
       store: createDraftStore(),
@@ -21,7 +24,15 @@ describe('map_edit', () => {
    it('starts a trace draft when none exists and returns the counts', async () => {
       /** @type {{ resolve: Function, store: object }} The stubbed resolver and a fresh store. */
       const deps = makeDeps();
-      expect(await mapEditHandler({ ops: [{ op: 'add', points: [300, 300, 600, 300] }] }, {}, deps)).toEqual({
+      expect(await mapEditHandler({ ops: [{
+         op: 'add',
+         points: [
+            300,
+            300,
+            600,
+            300,
+         ],
+      }] }, {}, deps)).toEqual({
          applied: 1,
          created: ['r1'],
          runs: 1,
@@ -33,8 +44,27 @@ describe('map_edit', () => {
    it('keeps a separate draft per scene and level key', async () => {
       /** @type {{ resolve: Function, store: object }} The stubbed resolver and a fresh store. */
       const deps = makeDeps();
-      await mapEditHandler({ ops: [{ op: 'add', points: [300, 300, 600, 300] }] }, {}, deps);
-      await mapEditHandler({ scene: 'S2.L1', ops: [{ op: 'add', points: [100, 100, 200, 100] }] }, {}, deps);
+      await mapEditHandler({ ops: [{
+         op: 'add',
+         points: [
+            300,
+            300,
+            600,
+            300,
+         ],
+      }] }, {}, deps);
+      await mapEditHandler({
+         scene: 'S2.L1',
+         ops: [{
+            op: 'add',
+            points: [
+               100,
+               100,
+               200,
+               100,
+            ],
+         }],
+      }, {}, deps);
       expect(deps.store.get('S1.L1').runs).toHaveLength(1);
       expect(deps.store.get('S2.L1').runs).toHaveLength(1);
       expect(deps.store.get('S1.L1')).not.toBe(deps.store.get('S2.L1'));

@@ -28,7 +28,11 @@ export const mapCommitTool = {
             level: LEVEL_ARG,
             userAsked: { type: 'boolean' },
             removeOtherWalls: { type: 'boolean' },
-            reason: { type: 'string', minLength: 1, maxLength: 500 },
+            reason: {
+               type: 'string',
+               minLength: 1,
+               maxLength: 500,
+            },
          },
          additionalProperties: false,
       },
@@ -47,7 +51,12 @@ export const mapCommitTool = {
 export async function mapCommitHandler(
    args,
    ctx,
-   deps = { resolve: resolveTarget, store: draftStore, readWindowStyle, commit: commitDraft },
+   deps = {
+      resolve: resolveTarget,
+      store: draftStore,
+      readWindowStyle,
+      commit: commitDraft,
+   },
 ) {
    /** @type {import('~/scene/target.js').MapTarget} The target level. */
    const target = deps.resolve(args);

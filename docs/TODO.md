@@ -15,16 +15,6 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 - Lights, as a separate module.
 - Answer keys and automatic scoring from walls the owner corrected.
 
-## Style debt (the project rules; eslint does not enforce them)
-
-- Objects with more than one property and arrays with more than one entry are packed on one line in several files, among
-  them `tests/unit/png.test.js`, `tests/unit/syntheticImage.test.js`, `tests/e2e/commit.spec.js` and the draft model.
-  Make them multi-line.
-- `lang/en.json` line 6 and the plan and spec documents under `docs/plans` and `docs/specs` hold lines over 120
-  columns (a JSON string and tables).
-- 37 `jsdoc/informative-docs` eslint warnings ("This tag description only repeats the name it describes"), in the check
-  tests and others.
-
 ## map_commit and the draft model
 
 - `outsideDirection` in `src/commit/wallData.js` returns the side of the inside point; a name such as

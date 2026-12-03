@@ -25,7 +25,10 @@ const TEST_FILE = /\.(?:js|mjs|ts)$/;
  * is built from joined strings so that this file's own text never matches it.
  * @type {RegExp}
  */
-const WALL_CLOCK_BOUND = new RegExp(['expect', '\\(\\s*(?:performance|Date)\\.now\\(\\)\\s*-'].join(''));
+const WALL_CLOCK_BOUND = new RegExp([
+   'expect',
+   '\\(\\s*(?:performance|Date)\\.now\\(\\)\\s*-',
+].join(''));
 
 /**
  * List every scanned test file under a directory.
@@ -59,9 +62,18 @@ describe('no wall-clock bounds in tests', () => {
    });
 
    it('the pattern catches what it bans', () => {
-      expect(WALL_CLOCK_BOUND.test(['expect(perf', 'ormance.now() - start).toBeLessThan(250);'].join(''))).toBe(true);
-      expect(WALL_CLOCK_BOUND.test(['expect( Da', 'te.now() - t0).toBeLessThan(9);'].join(''))).toBe(true);
+      expect(WALL_CLOCK_BOUND.test([
+         'expect(perf',
+         'ormance.now() - start).toBeLessThan(250);',
+      ].join(''))).toBe(true);
+      expect(WALL_CLOCK_BOUND.test([
+         'expect( Da',
+         'te.now() - t0).toBeLessThan(9);',
+      ].join(''))).toBe(true);
       expect(WALL_CLOCK_BOUND.test('const elapsed = performance.now() - start;')).toBe(false);
-      expect(WALL_CLOCK_BOUND.test(['expect(Da', 'te.now()).toBeLessThan(deadline);'].join(''))).toBe(false);
+      expect(WALL_CLOCK_BOUND.test([
+         'expect(Da',
+         'te.now()).toBeLessThan(deadline);',
+      ].join(''))).toBe(false);
    });
 });

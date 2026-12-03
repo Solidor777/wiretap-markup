@@ -13,14 +13,38 @@ import { dropSimplePixels } from './thin.js';
 
 /** @type {number[][]} The eight neighbour offsets as [dx, dy]: orthogonal first, then diagonal. */
 const OFFSETS = [
-   [0, -1],
-   [1, 0],
-   [0, 1],
-   [-1, 0],
-   [1, -1],
-   [1, 1],
-   [-1, 1],
-   [-1, -1],
+   [
+      0,
+      -1,
+   ],
+   [
+      1,
+      0,
+   ],
+   [
+      0,
+      1,
+   ],
+   [
+      -1,
+      0,
+   ],
+   [
+      1,
+      -1,
+   ],
+   [
+      1,
+      1,
+   ],
+   [
+      -1,
+      1,
+   ],
+   [
+      -1,
+      -1,
+   ],
 ];
 
 /**
@@ -110,7 +134,10 @@ export function traceSkeleton(rawSkeleton, width, height) {
             }
          }
       }
-      centres.push([sumX / members + 0.5, sumY / members + 0.5]);
+      centres.push([
+         sumX / members + 0.5,
+         sumY / members + 0.5,
+      ]);
    }
 
    /**
@@ -134,7 +161,10 @@ export function traceSkeleton(rawSkeleton, width, height) {
       if (blob[i] >= 0) {
          return centres[blob[i]];
       }
-      return [(i % width) + 0.5, Math.floor(i / width) + 0.5];
+      return [
+         (i % width) + 0.5,
+         Math.floor(i / width) + 0.5,
+      ];
    };
 
    /** @type {Uint8Array} Whether a non-node pixel was already part of a line. */
@@ -167,7 +197,10 @@ export function traceSkeleton(rawSkeleton, width, height) {
                continue;
             }
             direct.add(key);
-            lines.push([...pointOf(start), ...pointOf(first)]);
+            lines.push([
+               ...pointOf(start),
+               ...pointOf(first),
+            ]);
             continue;
          }
          if (visited[first]) {
@@ -231,7 +264,10 @@ export function traceSkeleton(rawSkeleton, width, height) {
       if (loop.length >= 4 && around[current].includes(start)) {
          /** @type {number[]} The closed loop's points. */
          const line = [];
-         for (const pixel of [...loop, start]) {
+         for (const pixel of [
+            ...loop,
+            start,
+         ]) {
             line.push(...pointOf(pixel));
          }
          lines.push(line);
@@ -282,7 +318,10 @@ export function simplifyPolyline(points, epsilon) {
    keep[0] = 1;
    keep[count - 1] = 1;
    /** @type {number[][]} The index ranges still to examine. */
-   const stack = [[0, count - 1]];
+   const stack = [[
+      0,
+      count - 1,
+   ]];
    while (stack.length > 0) {
       const [first, last] = stack.pop();
       /** @type {number} The largest distance in the range. */
@@ -306,7 +345,13 @@ export function simplifyPolyline(points, epsilon) {
       }
       if (at >= 0 && farthest > epsilon) {
          keep[at] = 1;
-         stack.push([first, at], [at, last]);
+         stack.push([
+            first,
+            at,
+         ], [
+            at,
+            last,
+         ]);
       }
    }
    /** @type {number[]} The kept points. */

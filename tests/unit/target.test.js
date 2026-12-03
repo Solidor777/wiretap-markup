@@ -37,7 +37,10 @@ function makeEnv(level = makeLevel()) {
    const scene = {
       id: 'S1',
       initialLevel: level,
-      levels: new Map([['L1', level]]),
+      levels: new Map([[
+         'L1',
+         level,
+      ]]),
       grid: { units: 'ft' },
       dimensions: {
          sceneX: 250,
@@ -66,8 +69,16 @@ describe('resolveTarget', () => {
          sceneId: 'S1',
          levelId: 'L1',
          key: 'S1.L1',
-         rect: { x: 250, y: 200, width: 1000, height: 800 },
-         canvasSize: { width: 1500, height: 1200 },
+         rect: {
+            x: 250,
+            y: 200,
+            width: 1000,
+            height: 800,
+         },
+         canvasSize: {
+            width: 1500,
+            height: 1200,
+         },
          gridSize: 50,
          distance: 5,
          units: 'ft',
@@ -81,7 +92,10 @@ describe('resolveTarget', () => {
 
    it('refuses no viewed scene and no scene argument', () => {
       /** @type {object} An environment with no viewed scene. */
-      const env = { game: { scenes: { get: () => undefined, viewed: null } } };
+      const env = { game: { scenes: {
+         get: () => undefined,
+         viewed: null,
+      } } };
       expect(() => resolveTarget({}, env)).toThrow(/^SCENE_NOT_FOUND/);
    });
 });
@@ -98,17 +112,44 @@ describe('requireBackground', () => {
    });
 
    it.each([
-      ['anchorX', 0.4],
-      ['anchorY', 0.4],
-      ['offsetX', 3],
-      ['offsetY', 3],
-      ['fit', 'cover'],
-      ['scaleX', 2],
-      ['scaleY', 2],
-      ['rotation', 90],
+      [
+         'anchorX',
+         0.4,
+      ],
+      [
+         'anchorY',
+         0.4,
+      ],
+      [
+         'offsetX',
+         3,
+      ],
+      [
+         'offsetY',
+         3,
+      ],
+      [
+         'fit',
+         'cover',
+      ],
+      [
+         'scaleX',
+         2,
+      ],
+      [
+         'scaleY',
+         2,
+      ],
+      [
+         'rotation',
+         90,
+      ],
    ])('refuses a changed %s', (field, value) => {
       /** @type {object} A target with one changed placement field. */
-      const target = resolveTarget({}, makeEnv(makeLevel({ textures: { ...DEFAULT_TEXTURES, [field]: value } })));
+      const target = resolveTarget({}, makeEnv(makeLevel({ textures: {
+         ...DEFAULT_TEXTURES,
+         [field]: value,
+      } })));
       expect(() => requireBackground(target)).toThrow(/^BACKGROUND_TRANSFORMED/);
    });
 });

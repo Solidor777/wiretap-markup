@@ -31,7 +31,10 @@ function setPixels(mask, width) {
    const found = [];
    for (let i = 0; i < mask.length; i++) {
       if (mask[i]) {
-         found.push([i % width, Math.floor(i / width)]);
+         found.push([
+            i % width,
+            Math.floor(i / width),
+         ]);
       }
    }
    return found;
@@ -59,7 +62,10 @@ function isConnected(mask, width, height) {
             const n = (y + dy) * width + x + dx;
             if (x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height && mask[n] && !seen.has(n)) {
                seen.add(n);
-               stack.push([x + dx, y + dy]);
+               stack.push([
+                  x + dx,
+                  y + dy,
+               ]);
             }
          }
       }
@@ -90,16 +96,37 @@ function runsMask(width, height, runs) {
 describe('traceSkeleton', () => {
    test('traceSkeleton returns one polyline for a line and three for a T junction', () => {
       /** @type {number[][]} The line's polylines. */
-      const line = traceSkeleton(runsMask(40, 20, [[5, 10, 30, 10]]), 40, 20);
+      const line = traceSkeleton(runsMask(40, 20, [[
+         5,
+         10,
+         30,
+         10,
+      ]]), 40, 20);
       expect(line.length).toBe(1);
-      expect(line[0].slice(0, 2)).toEqual([5.5, 10.5]);
-      expect(line[0].slice(-2)).toEqual([30.5, 10.5]);
+      expect(line[0].slice(0, 2)).toEqual([
+         5.5,
+         10.5,
+      ]);
+      expect(line[0].slice(-2)).toEqual([
+         30.5,
+         10.5,
+      ]);
       expect(line[0].length).toBe(2 * 26);
       /** @type {number[][]} The T's polylines. */
       const tee = traceSkeleton(
          runsMask(40, 30, [
-            [5, 10, 35, 10],
-            [20, 11, 20, 25],
+            [
+               5,
+               10,
+               35,
+               10,
+            ],
+            [
+               20,
+               11,
+               20,
+               25,
+            ],
          ]),
          40,
          30,
@@ -111,10 +138,30 @@ describe('traceSkeleton', () => {
       /** @type {number[][]} The loop's polylines. */
       const loops = traceSkeleton(
          runsMask(30, 30, [
-            [5, 5, 20, 5],
-            [5, 20, 20, 20],
-            [5, 5, 5, 20],
-            [20, 5, 20, 20],
+            [
+               5,
+               5,
+               20,
+               5,
+            ],
+            [
+               5,
+               20,
+               20,
+               20,
+            ],
+            [
+               5,
+               5,
+               5,
+               20,
+            ],
+            [
+               20,
+               5,
+               20,
+               20,
+            ],
          ]),
          30,
          30,
@@ -129,7 +176,12 @@ describe('traceSkeleton', () => {
 
    test('traceSkeleton visits every pixel of a thinned thick wall once, as one line', () => {
       /** @type {Uint8Array} The skeleton of a 5 px bar. */
-      const skeleton = thin(barMask(60, 20, { x: 5, y: 8, w: 50, h: 5 }), 60, 20);
+      const skeleton = thin(barMask(60, 20, {
+         x: 5,
+         y: 8,
+         w: 50,
+         h: 5,
+      }), 60, 20);
       /** @type {number[][]} The polylines. */
       const lines = traceSkeleton(skeleton, 60, 20);
       expect(lines.length).toBe(1);
@@ -144,13 +196,61 @@ describe('traceSkeleton', () => {
 describe('simplifyPolyline', () => {
    test('simplifyPolyline reduces a straight run of 100 points to its two ends and keeps a corner', () => {
       /** @type {number[]} A straight run of 100 points. */
-      const line = Array.from({ length: 100 }, (_, i) => [i, 0]).flat();
-      expect(simplifyPolyline(line, 1.5)).toEqual([0, 0, 99, 0]);
-      expect(simplifyPolyline([0, 0, 50, 0, 50, 50], 1.5)).toEqual([0, 0, 50, 0, 50, 50]);
+      const line = Array.from({ length: 100 }, (_, i) => [
+         i,
+         0,
+      ]).flat();
+      expect(simplifyPolyline(line, 1.5)).toEqual([
+         0,
+         0,
+         99,
+         0,
+      ]);
+      expect(simplifyPolyline([
+         0,
+         0,
+         50,
+         0,
+         50,
+         50,
+      ], 1.5)).toEqual([
+         0,
+         0,
+         50,
+         0,
+         50,
+         50,
+      ]);
    });
 
    test('simplifyPolyline drops a point within epsilon and keeps one beyond it', () => {
-      expect(simplifyPolyline([0, 0, 5, 1, 10, 0], 1.5)).toEqual([0, 0, 10, 0]);
-      expect(simplifyPolyline([0, 0, 5, 2, 10, 0], 1.5)).toEqual([0, 0, 5, 2, 10, 0]);
+      expect(simplifyPolyline([
+         0,
+         0,
+         5,
+         1,
+         10,
+         0,
+      ], 1.5)).toEqual([
+         0,
+         0,
+         10,
+         0,
+      ]);
+      expect(simplifyPolyline([
+         0,
+         0,
+         5,
+         2,
+         10,
+         0,
+      ], 1.5)).toEqual([
+         0,
+         0,
+         5,
+         2,
+         10,
+         0,
+      ]);
    });
 });

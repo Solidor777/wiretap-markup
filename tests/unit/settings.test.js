@@ -41,7 +41,13 @@ describe('window style setting', () => {
        * @returns {string} The window style read.
        */
       const read = (value) => readWindowStyle({ get: () => value });
-      expect([read('clear'), read('closeup'), read('mixed'), read('bogus'), read(undefined)]).toEqual([
+      expect([
+         read('clear'),
+         read('closeup'),
+         read('mixed'),
+         read('bogus'),
+         read(undefined),
+      ]).toEqual([
          'clear',
          'closeup',
          'mixed',
@@ -59,7 +65,10 @@ describe('window style setting', () => {
             return 'clear';
          },
       });
-      expect(calls).toEqual([['wiretap-markup', 'windowStyle']]);
+      expect(calls).toEqual([[
+         'wiretap-markup',
+         'windowStyle',
+      ]]);
    });
 
    it('every language key the setting names exists in lang/en.json', () => {
@@ -71,7 +80,11 @@ describe('window style setting', () => {
       /** @type {Record<string, any>} The registered setting data. */
       const data = calls[0][2];
       /** @type {string[]} Every language key the setting names. */
-      const keys = [data.name, data.hint, ...Object.values(data.choices)];
+      const keys = [
+         data.name,
+         data.hint,
+         ...Object.values(data.choices),
+      ];
       for (const key of keys) {
          /** @type {unknown} The value found by walking the dotted key through the nested language file. */
          const text = key.split('.').reduce((node, part) => node?.[part], lang);

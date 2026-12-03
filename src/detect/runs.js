@@ -182,7 +182,16 @@ function groupToRuns(line, members, options) {
    const spans = members.map((segment) => {
       /** @type {number} The segment's length, its weight. */
       const weight = Math.hypot(segment.x1 - segment.x0, segment.y1 - segment.y0);
-      for (const [px, py] of [[segment.x0, segment.y0], [segment.x1, segment.y1]]) {
+      for (const [px, py] of [
+         [
+            segment.x0,
+            segment.y0,
+         ],
+         [
+            segment.x1,
+            segment.y1,
+         ],
+      ]) {
          offsetSum += weight * ((px - line.x) * -line.uy + (py - line.y) * line.ux);
          weightSum += weight;
       }
@@ -190,7 +199,10 @@ function groupToRuns(line, members, options) {
       const a = (segment.x0 - line.x) * line.ux + (segment.y0 - line.y) * line.uy;
       /** @type {number} The end's position along the line. */
       const b = (segment.x1 - line.x) * line.ux + (segment.y1 - line.y) * line.uy;
-      return [Math.min(a, b), Math.max(a, b)];
+      return [
+         Math.min(a, b),
+         Math.max(a, b),
+      ];
    });
    spans.sort((a, b) => a[0] - b[0]);
    /** @type {number} The mean offset of the segments from the reference line. */
@@ -231,7 +243,10 @@ function groupToRuns(line, members, options) {
          continue;
       }
       if (gap >= options.bridgeGap) {
-         gaps.push([current[1], span[0]]);
+         gaps.push([
+            current[1],
+            span[0],
+         ]);
       }
       current[1] = Math.max(current[1], span[1]);
    }
@@ -246,7 +261,10 @@ function groupToRuns(line, members, options) {
  * @returns {number[]} The end as [x, y].
  */
 function endOf(run, end) {
-   return [run.points[end * 2], run.points[end * 2 + 1]];
+   return [
+      run.points[end * 2],
+      run.points[end * 2 + 1],
+   ];
 }
 
 /**
@@ -288,7 +306,10 @@ function nearestOnSegment(point, points) {
  */
 export function weldEnds(runs, radius) {
    /** @type {number[][]} The ends of all runs, two per run, as [x, y]. */
-   const ends = runs.flatMap((run) => [endOf(run, 0), endOf(run, 1)]);
+   const ends = runs.flatMap((run) => [
+      endOf(run, 0),
+      endOf(run, 1),
+   ]);
    /** @type {number[]} The union-find parent of each end. */
    const parent = ends.map((_, index) => index);
    /**
@@ -314,7 +335,11 @@ export function weldEnds(runs, radius) {
    const sums = new Map();
    for (let i = 0; i < ends.length; i++) {
       /** @type {number[]} The group's running sums. */
-      const sum = sums.get(find(i)) ?? [0, 0, 0];
+      const sum = sums.get(find(i)) ?? [
+         0,
+         0,
+         0,
+      ];
       sum[0] += ends[i][0];
       sum[1] += ends[i][1];
       sum[2] += 1;
@@ -325,7 +350,10 @@ export function weldEnds(runs, radius) {
       /** @type {number[]} The group's running sums. */
       const sum = sums.get(find(index));
       if (sum[2] > 1) {
-         return [sum[0] / sum[2], sum[1] / sum[2]];
+         return [
+            sum[0] / sum[2],
+            sum[1] / sum[2],
+         ];
       }
       /** @type {{ x: number, y: number, distance: number } | null} The nearest body point of another run. */
       let best = null;
@@ -339,11 +367,17 @@ export function weldEnds(runs, radius) {
             best = hit;
          }
       });
-      return best === null ? end : [best.x, best.y];
+      return best === null ? end : [
+         best.x,
+         best.y,
+      ];
    });
    return runs.map((run, index) => {
       /** @type {number[]} The new points of the run. */
-      const points = [...moved[index * 2], ...moved[index * 2 + 1]];
+      const points = [
+         ...moved[index * 2],
+         ...moved[index * 2 + 1],
+      ];
       /** @type {number} The old run length. */
       const oldLength = Math.hypot(run.points[2] - run.points[0], run.points[3] - run.points[1]);
       /** @type {number} The new run length. */
@@ -397,7 +431,10 @@ export function rateRuns(runs, options) {
       /** @type {number} The run's length. */
       const length = Math.hypot(run.points[2] - run.points[0], run.points[3] - run.points[1]);
       /** @type {boolean} Whether an end touches a crossing run. */
-      const touching = [0, 1].some((end) => {
+      const touching = [
+         0,
+         1,
+      ].some((end) => {
          return runs.some((other, otherIndex) => {
             return otherIndex !== index
                && nearestOnSegment(endOf(run, end), other.points).distance <= options.touchRadius

@@ -6,10 +6,22 @@ describe('synthetic images', () => {
       /** @type {import('../helpers/syntheticImage.js').RgbaImage} The image under test. */
       const image = blankImage(2, 2, 100);
       expect([...image.data]).toEqual([
-         100, 100, 100, 255,
-         100, 100, 100, 255,
-         100, 100, 100, 255,
-         100, 100, 100, 255,
+         100,
+         100,
+         100,
+         255,
+         100,
+         100,
+         100,
+         255,
+         100,
+         100,
+         100,
+         255,
+         100,
+         100,
+         100,
+         255,
       ]);
    });
 
@@ -56,7 +68,13 @@ describe('synthetic images', () => {
        * @returns {number} The red channel of the pixel.
        */
       const at = (x, y) => map.data[(y * map.width + x) * 4];
-      expect([map.width, map.height]).toEqual([1000, 800]);
+      expect([
+         map.width,
+         map.height,
+      ]).toEqual([
+         1000,
+         800,
+      ]);
       expect([
          at(500, 200),
          at(500, 400),

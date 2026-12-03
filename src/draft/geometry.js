@@ -28,7 +28,12 @@ export function polylineLength(points) {
  */
 export function projectOnPolyline(points, x, y) {
    /** @type {{ offset: number, distance: number, x: number, y: number }} The best projection so far. */
-   let best = { offset: 0, distance: Infinity, x: points[0], y: points[1] };
+   let best = {
+      offset: 0,
+      distance: Infinity,
+      x: points[0],
+      y: points[1],
+   };
    /** @type {number} The length of the segments before the current one. */
    let before = 0;
    for (let i = 2; i < points.length; i += 2) {
@@ -51,7 +56,12 @@ export function projectOnPolyline(points, x, y) {
       /** @type {number} The distance from the position to the projection. */
       const distance = Math.hypot(x - px, y - py);
       if (distance < best.distance) {
-         best = { offset: before + t * Math.sqrt(squared), distance, x: px, y: py };
+         best = {
+            offset: before + t * Math.sqrt(squared),
+            distance,
+            x: px,
+            y: py,
+         };
       }
       before += Math.sqrt(squared);
    }
@@ -80,7 +90,10 @@ export function pointAtOffset(points, offset) {
       }
       remaining -= length;
    }
-   return { x: points[points.length - 2], y: points[points.length - 1] };
+   return {
+      x: points[points.length - 2],
+      y: points[points.length - 1],
+   };
 }
 
 /**
@@ -94,7 +107,10 @@ export function slicePolyline(points, from, to) {
    /** @type {{ x: number, y: number }} The start point. */
    const start = pointAtOffset(points, from);
    /** @type {number[]} The sliced points. */
-   const result = [start.x, start.y];
+   const result = [
+      start.x,
+      start.y,
+   ];
    /** @type {number} The offset of the current vertex. */
    let offset = 0;
    for (let i = 2; i < points.length; i += 2) {

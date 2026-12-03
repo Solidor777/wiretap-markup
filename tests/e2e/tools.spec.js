@@ -128,7 +128,10 @@ test.describe('wiretap-markup tools', () => {
       expect(draft.json).toMatchObject({
          runs: 7,
          openings: 1,
-         work: [1000, 800],
+         work: [
+            1000,
+            800,
+         ],
       });
       /** @type {Awaited<ReturnType<typeof callTool>>} The north-east quarter with the draft overlay. */
       const view = await callTool(client, 'wiretap-markup__map_view', {
@@ -140,13 +143,23 @@ test.describe('wiretap-markup tools', () => {
       /** @type {Awaited<ReturnType<typeof callTool>>} A thin region over the middle run. */
       const middle = await callTool(client, 'wiretap-markup__map_view', {
          scene: scene.id,
-         region: [scene.sceneX + 490, scene.sceneY + 200, 20, 400],
+         region: [
+            scene.sceneX + 490,
+            scene.sceneY + 200,
+            20,
+            400,
+         ],
       });
       expect(middle.json.shown).toBeGreaterThanOrEqual(1);
       /** @type {Awaited<ReturnType<typeof callTool>>} A region over empty floor. */
       const floor = await callTool(client, 'wiretap-markup__map_view', {
          scene: scene.id,
-         region: [scene.sceneX + 700, scene.sceneY + 250, 100, 100],
+         region: [
+            scene.sceneX + 700,
+            scene.sceneY + 250,
+            100,
+            100,
+         ],
       });
       expect(floor.json.shown).toBe(0);
    });
@@ -162,10 +175,17 @@ test.describe('wiretap-markup tools', () => {
       const first = await callTool(client, 'wiretap-markup__map_check', { scene: scene.id });
       expect(first.json.windowStyle).toBe('mixed');
       expect(first.json.counts.unknown).toBe(1);
-      expect(first.json.issues[0]).toEqual(['unknown', 'o1']);
+      expect(first.json.issues[0]).toEqual([
+         'unknown',
+         'o1',
+      ]);
       await callTool(client, 'wiretap-markup__map_edit', {
          scene: scene.id,
-         ops: [{ op: 'set', id: 'o1', kind: 'door' }],
+         ops: [{
+            op: 'set',
+            id: 'o1',
+            kind: 'door',
+         }],
       });
       /** @type {Awaited<ReturnType<typeof callTool>>} The check after the opening is a door. */
       const second = await callTool(client, 'wiretap-markup__map_check', { scene: scene.id });
@@ -184,13 +204,19 @@ test.describe('wiretap-markup tools', () => {
             },
             { timeout: POLL_MS },
          )
-         .toEqual([name, expect.stringMatching(/^Use when the user wants walls, doors or windows marked up/)]);
+         .toEqual([
+            name,
+            expect.stringMatching(/^Use when the user wants walls, doors or windows marked up/),
+         ]);
       /** @type {Awaited<ReturnType<typeof callTool>>} The guide's SKILL.md. */
       const guide = await callTool(client, 'read_skill', { name });
       expect(guide.isError).toBe(false);
       expect(guide.text).toContain(`name: ${name}`);
       /** @type {Awaited<ReturnType<typeof callTool>>} The guide's reference file. */
-      const reference = await callTool(client, 'read_skill', { name, file: 'reference.md' });
+      const reference = await callTool(client, 'read_skill', {
+         name,
+         file: 'reference.md',
+      });
       expect(reference.isError).toBe(false);
       expect(reference.text).toContain('map_check');
    });

@@ -41,8 +41,20 @@ describe('encodePng', () => {
          26,
          10,
       ]));
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3, 2]);
-      expect([png[24], png[25]]).toEqual([8, 6]);
+      expect([
+         png.readUInt32BE(16),
+         png.readUInt32BE(20),
+      ]).toEqual([
+         3,
+         2,
+      ]);
+      expect([
+         png[24],
+         png[25],
+      ]).toEqual([
+         8,
+         6,
+      ]);
    });
 
    it('round-trips through zlib inflate to the same pixels', () => {
@@ -74,8 +86,14 @@ describe('encodePng', () => {
       const chunks = readChunks(encodePng(blankImage(2, 2)));
       // The CRC-32 of the empty IEND chunk is the well-known constant 0xAE426082.
       expect(chunks[2].crc).toBe(0xae426082);
-      expect(zlib.crc32(Buffer.concat([Buffer.from('IHDR'), chunks[0].data]))).toBe(chunks[0].crc);
-      expect(zlib.crc32(Buffer.concat([Buffer.from('IDAT'), chunks[1].data]))).toBe(chunks[1].crc);
+      expect(zlib.crc32(Buffer.concat([
+         Buffer.from('IHDR'),
+         chunks[0].data,
+      ]))).toBe(chunks[0].crc);
+      expect(zlib.crc32(Buffer.concat([
+         Buffer.from('IDAT'),
+         chunks[1].data,
+      ]))).toBe(chunks[1].crc);
    });
 
    it('pngSize reads the width and height of a base64 PNG', () => {

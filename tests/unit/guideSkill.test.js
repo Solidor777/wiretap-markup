@@ -16,9 +16,25 @@ const FRONT = LINES.slice(1, FENCE_END);
 /** @type {string[]} The body lines after the closing fence. */
 const BODY = LINES.slice(FENCE_END + 1);
 /** @type {string[]} The edit operations of map_edit. */
-const OPS = ['add', 'delete', 'move', 'insert', 'split', 'join', 'set', 'opening'];
+const OPS = [
+   'add',
+   'delete',
+   'move',
+   'insert',
+   'split',
+   'join',
+   'set',
+   'opening',
+];
 /** @type {string[]} The check row kinds of map_check. */
-const ROW_KINDS = ['unknown', 'loose', 'unhosted', 'sealed', 'leak', 'inside'];
+const ROW_KINDS = [
+   'unknown',
+   'loose',
+   'unhosted',
+   'sealed',
+   'leak',
+   'inside',
+];
 
 describe('the guide skill', () => {
    it('has frontmatter that holds only a name and a one-line description', () => {
@@ -54,7 +70,11 @@ describe('the guide skill', () => {
       for (const kind of new Set(Object.values(OPENING_KINDS_BY_RUN).flat())) {
          expect(SKILL).toContain(`\`${kind}\``);
       }
-      for (const style of ['clear', 'closeup', 'mixed']) {
+      for (const style of [
+         'clear',
+         'closeup',
+         'mixed',
+      ]) {
          expect(SKILL).toContain(`\`${style}\``);
       }
    });

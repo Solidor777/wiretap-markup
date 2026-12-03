@@ -39,7 +39,7 @@ const SHUT_BLOCKERS = [
 
 /**
  * @typedef {object} RunEnd
- * @property {import('~/draft/model.js').Run} run - The run.
+ * @property {import('~/draft/model.js').Run} run - The run that owns this end; its points hold the end's coordinates.
  * @property {boolean} start - True for the run's first point, false for its last.
  * @property {number} x - The end's scene x.
  * @property {number} y - The end's scene y.
@@ -66,18 +66,21 @@ function nearRectEdge(rect, x, y, distance) {
 /**
  * Find the ends of the runs that nothing meets. An end is met by a point or segment of another run, by the other
  * end of its own run (a closed outline), or by the scene rectangle's edge, each within the weld distance.
- * @param {import('~/draft/model.js').Draft} draft - The draft.
+ * @param {import('~/draft/model.js').Draft} draft - The draft whose run ends are examined.
  * @param {import('~/scene/target.js').MapTarget} target - The resolved target.
  * @param {number} weld - The weld distance in scene px.
  * @returns {RunEnd[]} Every run end, in run order, start before end, with its `loose` flag.
  */
 function findEnds(draft, target, weld) {
-   /** @type {RunEnd[]} The ends. */
+   /** @type {RunEnd[]} Every run end found so far, appended in run order. */
    const ends = [];
    for (const run of draft.runs) {
       /** @type {number} The index of the last coordinate pair. */
       const last = run.points.length - 2;
-      for (const start of [true, false]) {
+      for (const start of [
+         true,
+         false,
+      ]) {
          /** @type {number} The end's x. */
          const x = run.points[start ? 0 : last];
          /** @type {number} The end's y. */
@@ -98,7 +101,13 @@ function findEnds(draft, target, weld) {
                met = true;
             }
          }
-         ends.push({ run, start, x, y, loose: !met });
+         ends.push({
+            run,
+            start,
+            x,
+            y,
+            loose: !met,
+         });
       }
    }
    return ends;
@@ -108,7 +117,7 @@ function findEnds(draft, target, weld) {
  * Rasterize the movement-blocking pieces of a draft. Wall and fence runs block; curtain runs never do. An opening
  * blocks only when its kind is in `blockingKinds`; every other opening, `unknown` and `gap` included, is left open.
  * @param {import('~/check/raster.js').Raster} raster - The raster that is changed.
- * @param {import('~/draft/model.js').Draft} draft - The draft.
+ * @param {import('~/draft/model.js').Draft} draft - The draft whose runs and openings are drawn into the raster.
  * @param {string[]} blockingKinds - The opening kinds that block in this pass.
  * @returns {void}
  */
@@ -150,7 +159,7 @@ function blockDraft(raster, draft, blockingKinds) {
 /**
  * Pick the two cells on either side of an opening, perpendicular to its run.
  * @param {import('~/draft/model.js').Run} run - The run that holds the opening.
- * @param {import('~/draft/model.js').Opening} opening - The opening.
+ * @param {import('~/draft/model.js').Opening} opening - The opening whose middle is sampled.
  * @param {import('~/check/raster.js').Raster} raster - The raster that sets the sample distance.
  * @returns {{ cells: number[], points: number[][] } | undefined} The two cell indexes and their centres, or
  * undefined when either lies outside the raster or the run has no direction there.
@@ -179,27 +188,36 @@ function sideSamples(run, opening, raster) {
    const ny = (after.x - before.x) / length;
    /** @type {number[][]} The two sample points, one per side. */
    const points = [
-      [centre.x + nx * reach, centre.y + ny * reach],
-      [centre.x - nx * reach, centre.y - ny * reach],
+      [
+         centre.x + nx * reach,
+         centre.y + ny * reach,
+      ],
+      [
+         centre.x - nx * reach,
+         centre.y - ny * reach,
+      ],
    ];
    /** @type {number[]} The two cells. */
    const cells = points.map((point) => cellAt(raster, point[0], point[1]));
    if (cells.some((cell) => cell < 0)) {
       return undefined;
    }
-   return { cells, points };
+   return {
+      cells,
+      points,
+   };
 }
 
 /**
  * Find the centre of a cell in scene px.
- * @param {import('~/check/raster.js').Raster} raster - The raster.
- * @param {number} index - The cell index.
+ * @param {import('~/check/raster.js').Raster} raster - The raster whose origin and cell side place the cell.
+ * @param {number} index - The row-major cell index (row * columns + column).
  * @returns {number[]} The rounded scene point [x, y].
  */
 function cellCentre(raster, index) {
-   /** @type {number} The column. */
+   /** @type {number} The cell's column, counted from the raster's left edge. */
    const column = index % raster.columns;
-   /** @type {number} The row. */
+   /** @type {number} The cell's row, counted from the raster's top edge. */
    const row = (index - column) / raster.columns;
    return [
       Math.round(raster.x + (column + 0.5) * raster.cell),
@@ -228,7 +246,7 @@ function sealedRows(raster, gridSize) {
    const spaceCells = (gridSize * gridSize) / (raster.cell * raster.cell);
    /** @type {Set<number>} The components already reported. */
    const seen = new Set();
-   /** @type {IssueRow[]} The rows. */
+   /** @type {IssueRow[]} The sealed-room rows collected so far, one per sealed component. */
    const rows = [];
    for (let index = 0; index < found.labels.length; index += 1) {
       /** @type {number} This cell's component. */
@@ -283,22 +301,39 @@ function shutRows(draft, raster) {
          /** @type {number[]} The two cells' component labels. */
          const labels = samples.cells.map((cell) => found.labels[cell]);
          if (labels[0] >= 0 && labels[0] === labels[1]) {
-            leaks.push(['leak', opening.id]);
+            leaks.push([
+               'leak',
+               opening.id,
+            ]);
          }
          if (opening.kind !== 'window' || opening.inside) {
             continue;
          }
          /** @type {number[]} The sides that lie in a component that does not touch the border. */
-         const enclosed = [0, 1].filter((side) => labels[side] >= 0 && !found.touchesBorder[labels[side]]);
+         const enclosed = [
+            0,
+            1,
+         ].filter((side) => labels[side] >= 0 && !found.touchesBorder[labels[side]]);
          if (enclosed.length === 1) {
             /** @type {number[]} The centre of the enclosed side's cell. */
             const point = cellCentre(raster, samples.cells[enclosed[0]]);
-            opening.inside = [point[0], point[1]];
-            insides.push(['inside', opening.id, point[0], point[1]]);
+            opening.inside = [
+               point[0],
+               point[1],
+            ];
+            insides.push([
+               'inside',
+               opening.id,
+               point[0],
+               point[1],
+            ]);
          }
       }
    }
-   return { leaks, insides };
+   return {
+      leaks,
+      insides,
+   };
 }
 
 /**
@@ -314,11 +349,17 @@ export function runChecks(draft, target) {
    /** @type {RunEnd[]} The run ends. */
    const ends = findEnds(draft, target, weld);
    /** @type {Record<string, IssueRow[]>} The rows of each kind. */
-   const rows = Object.fromEntries(ROW_KINDS.map((kind) => [kind, []]));
+   const rows = Object.fromEntries(ROW_KINDS.map((kind) => [
+      kind,
+      [],
+   ]));
    for (const run of draft.runs) {
       for (const opening of run.openings) {
          if (opening.kind === 'unknown') {
-            rows.unknown.push(['unknown', opening.id]);
+            rows.unknown.push([
+               'unknown',
+               opening.id,
+            ]);
          }
       }
    }
@@ -341,7 +382,10 @@ export function runChecks(draft, target) {
       const endLoose = ends.some((end) => end.run === run && !end.start && end.loose);
       for (const opening of run.openings) {
          if ((startLoose && opening.from <= weld) || (endLoose && opening.to >= length - weld)) {
-            rows.unhosted.push(['unhosted', opening.id]);
+            rows.unhosted.push([
+               'unhosted',
+               opening.id,
+            ]);
          }
       }
    }
@@ -360,7 +404,10 @@ export function runChecks(draft, target) {
    const all = ROW_KINDS.flatMap((kind) => rows[kind]);
    return {
       issues: all.slice(0, ISSUE_ROWS_MAX),
-      counts: Object.fromEntries(ROW_KINDS.map((kind) => [kind, rows[kind].length])),
+      counts: Object.fromEntries(ROW_KINDS.map((kind) => [
+         kind,
+         rows[kind].length,
+      ])),
       insideSet: rows.inside.length,
       more: all.length > ISSUE_ROWS_MAX,
    };

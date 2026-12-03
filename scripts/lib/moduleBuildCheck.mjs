@@ -15,7 +15,10 @@ export function findMissingBuildFiles(root) {
 }
 
 /** @type {readonly string[]} The only files a release may ship from `dist/`: the production build's output. */
-export const RELEASE_DIST_FILES = ['index.js', 'index.js.map'];
+export const RELEASE_DIST_FILES = [
+   'index.js',
+   'index.js.map',
+];
 
 /**
  * List the files in `dist/` that a release must not ship. A stray file there would ship in the release archive.

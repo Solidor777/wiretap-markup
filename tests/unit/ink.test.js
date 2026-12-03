@@ -6,21 +6,58 @@ describe('ink', () => {
    test('luminance weights the channels by BT.601 and reads transparency as floor', () => {
       /** @type {Uint8ClampedArray} Red, green, blue and a transparent black pixel. */
       const rgba = new Uint8ClampedArray([
-         255, 0, 0, 255,
-         0, 255, 0, 255,
-         0, 0, 255, 255,
-         0, 0, 0, 0,
+         255,
+         0,
+         0,
+         255,
+         0,
+         255,
+         0,
+         255,
+         0,
+         0,
+         255,
+         255,
+         0,
+         0,
+         0,
+         0,
       ]);
-      expect([...luminance(rgba, 4, 1)]).toEqual([77, 149, 29, 255]);
+      expect([...luminance(rgba, 4, 1)]).toEqual([
+         77,
+         149,
+         29,
+         255,
+      ]);
    });
 
    test('integralImage sums every box', () => {
       /** @type {Uint8Array} A 3 x 2 gray image. */
-      const gray = new Uint8Array([1, 2, 3, 4, 5, 6]);
+      const gray = new Uint8Array([
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+      ]);
       /** @type {Float64Array} The summed-area sums of that image. */
       const table = integralImage(gray, 3, 2);
       expect(table.length).toBe(12);
-      expect([...table]).toEqual([0, 0, 0, 0, 0, 1, 3, 6, 0, 5, 12, 21]);
+      expect([...table]).toEqual([
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         3,
+         6,
+         0,
+         5,
+         12,
+         21,
+      ]);
    });
 
    test('a 3 px dark line on a light floor is ink and the floor is not', () => {

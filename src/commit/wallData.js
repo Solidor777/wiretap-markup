@@ -24,9 +24,24 @@ const DIR_RIGHT = 2;
 
 /** @type {Readonly<Record<string, Restrictions>>} The restrictions of each run kind. */
 const RUN_RESTRICTIONS = Object.freeze({
-   wall: { move: NORMAL, sight: NORMAL, light: NORMAL, sound: NORMAL },
-   fence: { move: NORMAL, sight: NONE, light: NONE, sound: NONE },
-   curtain: { move: NONE, sight: NORMAL, light: NORMAL, sound: NONE },
+   wall: {
+      move: NORMAL,
+      sight: NORMAL,
+      light: NORMAL,
+      sound: NORMAL,
+   },
+   fence: {
+      move: NORMAL,
+      sight: NONE,
+      light: NONE,
+      sound: NONE,
+   },
+   curtain: {
+      move: NONE,
+      sight: NORMAL,
+      light: NORMAL,
+      sound: NONE,
+   },
 });
 
 /**
@@ -80,7 +95,10 @@ export function commitBlockers(runs, windowStyle) {
          }
       }
    }
-   return { unknown, unstyled };
+   return {
+      unknown,
+      unstyled,
+   };
 }
 
 /**
@@ -142,24 +160,61 @@ function segmentsOf(points) {
  */
 function windowWalls(segment, opening, style, threshold, make) {
    if (style === 'clear') {
-      return [make({ move: NORMAL, sight: NONE, light: NONE, sound: NONE })];
+      return [make({
+         move: NORMAL,
+         sight: NONE,
+         light: NONE,
+         sound: NONE,
+      })];
    }
    /** @type {object} The proximity threshold of the close-up wall. */
-   const proximity = { sight: threshold, light: threshold, sound: null, attenuation: false };
+   const proximity = {
+      sight: threshold,
+      light: threshold,
+      sound: null,
+      attenuation: false,
+   };
    /** @type {1 | 2 | null} The one-sided direction, when the window has an inside side. */
    const dir = opening.inside
       ? outsideDirection(
-         { x: segment[0], y: segment[1] },
-         { x: segment[2], y: segment[3] },
-         { x: opening.inside[0], y: opening.inside[1] },
+         {
+            x: segment[0],
+            y: segment[1],
+         },
+         {
+            x: segment[2],
+            y: segment[3],
+         },
+         {
+            x: opening.inside[0],
+            y: opening.inside[1],
+         },
       )
       : null;
    if (dir === null) {
-      return [make({ move: NORMAL, sight: PROXIMITY, light: PROXIMITY, sound: NONE, threshold: proximity })];
+      return [make({
+         move: NORMAL,
+         sight: PROXIMITY,
+         light: PROXIMITY,
+         sound: NONE,
+         threshold: proximity,
+      })];
    }
    return [
-      make({ move: NORMAL, sight: NONE, light: NONE, sound: NONE }),
-      make({ move: NONE, sight: PROXIMITY, light: PROXIMITY, sound: NONE, dir, threshold: proximity }),
+      make({
+         move: NORMAL,
+         sight: NONE,
+         light: NONE,
+         sound: NONE,
+      }),
+      make({
+         move: NONE,
+         sight: PROXIMITY,
+         light: PROXIMITY,
+         sound: NONE,
+         dir,
+         threshold: proximity,
+      }),
    ];
 }
 
@@ -177,7 +232,10 @@ function openingWalls(run, opening, options) {
    /** @type {number[]} The opening's points along the run. */
    const points = slicePolyline(run.points, opening.from, opening.to);
    /** @type {{ run: string, opening: string }} The module flag value. */
-   const flag = { run: run.id, opening: opening.id };
+   const flag = {
+      run: run.id,
+      opening: opening.id,
+   };
    /** @type {(string | undefined)} The window style, from the opening or the setting. */
    const style = opening.style ?? (options.windowStyle === 'closeup' ? 'closeup' : 'clear');
    /** @type {number} The close-up distance in grid distance units. */
@@ -194,7 +252,10 @@ function openingWalls(run, opening, options) {
       if (opening.kind === 'window') {
          walls.push(...windowWalls(segment, opening, style, threshold, make));
       } else {
-         walls.push(make({ ...RUN_RESTRICTIONS[run.kind], door: opening.kind === 'secret' ? 2 : 1 }));
+         walls.push(make({
+            ...RUN_RESTRICTIONS[run.kind],
+            door: opening.kind === 'secret' ? 2 : 1,
+         }));
       }
    }
    return walls;

@@ -52,7 +52,16 @@ function isRemovable(padded, index, stride) {
 
    // Foreground components among the set neighbours, by union-find over the ring.
    /** @type {number[]} The union-find parent of each ring index. */
-   const parent = [0, 1, 2, 3, 4, 5, 6, 7];
+   const parent = [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+   ];
    /**
     * Find a ring index's component root.
     * @param {number} node - The ring index.
@@ -251,14 +260,38 @@ export function thin(mask, width, height) {
 
 /** @type {number[][]} The eight neighbour offsets as [dx, dy]: orthogonal first, then diagonal. */
 const OFFSETS = [
-   [0, -1],
-   [1, 0],
-   [0, 1],
-   [-1, 0],
-   [1, -1],
-   [1, 1],
-   [-1, 1],
-   [-1, -1],
+   [
+      0,
+      -1,
+   ],
+   [
+      1,
+      0,
+   ],
+   [
+      0,
+      1,
+   ],
+   [
+      -1,
+      0,
+   ],
+   [
+      1,
+      -1,
+   ],
+   [
+      1,
+      1,
+   ],
+   [
+      -1,
+      1,
+   ],
+   [
+      -1,
+      -1,
+   ],
 ];
 
 /**

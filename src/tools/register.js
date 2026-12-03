@@ -6,7 +6,10 @@ import { MARKUP_TOOLS } from '~/tools/index.js';
 const SKILL_NAME = 'markup';
 
 /** @type {string[]} The guide skill's files relative to the module folder, `SKILL.md` first. */
-const SKILL_FILES = ['skills/wiretap-markup/SKILL.md', 'skills/wiretap-markup/reference.md'];
+const SKILL_FILES = [
+   'skills/wiretap-markup/SKILL.md',
+   'skills/wiretap-markup/reference.md',
+];
 
 /**
  * Register the module's tools and then its guide skill on Wiretap's plugin API, warning about an unsupported API
@@ -24,7 +27,10 @@ export async function registerMarkup(api, tools = MARKUP_TOOLS) {
          `Wiretap plugin API version ${api.apiVersion} is not supported; this module supports version `
             + `${SUPPORTED_API_VERSION}`,
       );
-      return { tools: outcomes, skill: null };
+      return {
+         tools: outcomes,
+         skill: null,
+      };
    }
    for (const tool of tools) {
       /** @type {{ ok: boolean, name?: string, reason?: string }} The registration outcome. */
@@ -47,5 +53,8 @@ export async function registerMarkup(api, tools = MARKUP_TOOLS) {
    if (!skill.ok) {
       warn(`Wiretap refused the markup skill: ${skill.reason}`);
    }
-   return { tools: outcomes, skill };
+   return {
+      tools: outcomes,
+      skill,
+   };
 }

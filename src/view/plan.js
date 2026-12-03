@@ -10,7 +10,19 @@ export const MARGIN_TOP = 20;
 export const MARGIN_LEFT = 44;
 
 /** @type {number[]} The lattice spacings in scene px, ascending. */
-export const LATTICE_STEPS = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+export const LATTICE_STEPS = [
+   10,
+   20,
+   25,
+   50,
+   100,
+   200,
+   250,
+   500,
+   1000,
+   2000,
+   5000,
+];
 
 /** @type {number} The most lattice lines the step aims for along the longest side. */
 const LATTICE_LINES_TARGET = 12;
