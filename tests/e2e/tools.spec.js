@@ -172,6 +172,29 @@ test.describe('wiretap-markup tools', () => {
       expect(second.json.counts.unknown).toBe(0);
    });
 
+   test('lists the markup guide skill and reads it through read_skill', async () => {
+      /** @type {string} The full name Wiretap gives the guide skill. */
+      const name = 'wiretap-markup__markup';
+      await expect
+         .poll(
+            async () => {
+               /** @type {Awaited<ReturnType<typeof callTool>>} The skill listing. */
+               const listing = await callTool(client, 'read_skill', {});
+               return (listing.json?.skills ?? []).find((entry) => entry[0] === name);
+            },
+            { timeout: POLL_MS },
+         )
+         .toEqual([name, expect.stringMatching(/^Use when the user wants walls, doors or windows marked up/)]);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The guide's SKILL.md. */
+      const guide = await callTool(client, 'read_skill', { name });
+      expect(guide.isError).toBe(false);
+      expect(guide.text).toContain(`name: ${name}`);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The guide's reference file. */
+      const reference = await callTool(client, 'read_skill', { name, file: 'reference.md' });
+      expect(reference.isError).toBe(false);
+      expect(reference.text).toContain('map_check');
+   });
+
    test('map_view refuses a scene level with no background', async ({ page }) => {
       /** @type {Awaited<ReturnType<typeof createTestScene>>} A scene whose level has no background. */
       const scene = await createTestScene(page, {

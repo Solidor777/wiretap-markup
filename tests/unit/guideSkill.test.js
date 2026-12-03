@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+import { OPENING_KINDS_BY_RUN } from '~/draft/model.js';
+import { MARKUP_TOOLS } from '~/tools/index.js';
+
+/** @type {string} The guide skill file, as text. */
+const SKILL = readFileSync(new URL('../../skills/wiretap-markup/SKILL.md', import.meta.url), 'utf8');
+/** @type {string} The guide skill's reference file, as text. */
+const REFERENCE = readFileSync(new URL('../../skills/wiretap-markup/reference.md', import.meta.url), 'utf8');
+/** @type {string[]} The lines of SKILL.md. */
+const LINES = SKILL.split(/\r?\n/);
+/** @type {number} The index of the closing frontmatter fence. */
+const FENCE_END = LINES.indexOf('---', 1);
+/** @type {string[]} The frontmatter lines between the fences. */
+const FRONT = LINES.slice(1, FENCE_END);
+/** @type {string[]} The body lines after the closing fence. */
+const BODY = LINES.slice(FENCE_END + 1);
+/** @type {string[]} The edit operations of map_edit. */
+const OPS = ['add', 'delete', 'move', 'insert', 'split', 'join', 'set', 'opening'];
+/** @type {string[]} The check row kinds of map_check. */
+const ROW_KINDS = ['unknown', 'loose', 'unhosted', 'sealed', 'leak', 'inside'];
+
+describe('the guide skill', () => {
+   it('has frontmatter that holds only a name and a one-line description', () => {
+      expect(LINES[0]).toBe('---');
+      expect(FRONT).toHaveLength(2);
+      expect(FRONT[0]).toBe('name: wiretap-markup');
+      expect(FRONT[1]).toMatch(
+         /^description: Use when the user wants walls, doors or windows marked up on a Foundry VTT scene map through Wiretap/,
+      );
+   });
+
+   it('holds nothing Wiretap treats as a power', () => {
+      expect(SKILL).not.toMatch(/!`/);
+      expect(LINES.some((line) => /^\s*(`{3,}|~{3,})\s*!/.test(line))).toBe(false);
+      expect(FRONT.some((line) => /allowed-tools|hooks/.test(line))).toBe(false);
+      expect(FRONT.some((line) => line.includes('\\'))).toBe(false);
+   });
+
+   it('names every tool by its full MCP name and stays within 120 body lines', () => {
+      for (const tool of MARKUP_TOOLS) {
+         expect(SKILL).toContain(`mcp__wiretap__wiretap-markup__${tool.definition.name}`);
+      }
+      expect(BODY.length).toBeLessThanOrEqual(120);
+   });
+
+   it('names every edit op, run kind, opening kind and window style', () => {
+      for (const op of OPS) {
+         expect(SKILL).toContain(`\`${op}\``);
+      }
+      for (const kind of Object.keys(OPENING_KINDS_BY_RUN)) {
+         expect(SKILL).toContain(`\`${kind}\``);
+      }
+      for (const kind of new Set(Object.values(OPENING_KINDS_BY_RUN).flat())) {
+         expect(SKILL).toContain(`\`${kind}\``);
+      }
+      for (const style of ['clear', 'closeup', 'mixed']) {
+         expect(SKILL).toContain(`\`${style}\``);
+      }
+   });
+
+   it('states the window and existing-wall rules', () => {
+      for (const text of ['windowStyle', 'inside', 'removeOtherWalls: true', 'userAsked: true', 'backup_documents', 'reason']) {
+         expect(SKILL).toContain(text);
+      }
+   });
+
+   it('has a reference that lists every op and every check row kind', () => {
+      for (const op of OPS) {
+         expect(REFERENCE).toContain(`\`${op}\``);
+      }
+      for (const kind of ROW_KINDS) {
+         expect(REFERENCE).toContain(`["${kind}"`);
+      }
+      expect(REFERENCE).toContain("flags['wiretap-markup']");
+   });
+});

@@ -2,11 +2,19 @@ import { MODULE_ID, SUPPORTED_API_VERSION } from '~/constants.js';
 import { warn } from '~/log.js';
 import { MARKUP_TOOLS } from '~/tools/index.js';
 
+/** @type {string} The short name of the guide skill; Wiretap lists it as `<module id>__<name>`. */
+const SKILL_NAME = 'markup';
+
+/** @type {string[]} The guide skill's files relative to the module folder, `SKILL.md` first. */
+const SKILL_FILES = ['skills/wiretap-markup/SKILL.md', 'skills/wiretap-markup/reference.md'];
+
 /**
- * Register the module's tools on Wiretap's plugin API, warning about an unsupported API version or a refusal.
- * @param {{ apiVersion: number, registerTool: Function }} api - The hook's Wiretap API.
+ * Register the module's tools and then its guide skill on Wiretap's plugin API, warning about an unsupported API
+ * version or a refusal.
+ * @param {{ apiVersion: number, registerTool: Function, registerSkill: Function }} api - The hook's Wiretap API.
  * @param {import('~/tools/index.js').MarkupTool[]} [tools] - The tools to register.
- * @returns {Promise<{ tools: object[], skill: object | null }>} The registration outcomes; `skill` is null.
+ * @returns {Promise<{ tools: object[], skill: object | null }>} The tool outcomes and the skill outcome; `skill` is
+ * null when the API version is not supported.
  */
 export async function registerMarkup(api, tools = MARKUP_TOOLS) {
    /** @type {object[]} The outcome of each registered tool. */
@@ -30,5 +38,14 @@ export async function registerMarkup(api, tools = MARKUP_TOOLS) {
       }
       outcomes.push(outcome);
    }
-   return { tools: outcomes, skill: null };
+   /** @type {{ ok: boolean, name?: string, reason?: string }} The skill registration outcome. */
+   const skill = await api.registerSkill({
+      moduleId: MODULE_ID,
+      name: SKILL_NAME,
+      files: SKILL_FILES,
+   });
+   if (!skill.ok) {
+      warn(`Wiretap refused the markup skill: ${skill.reason}`);
+   }
+   return { tools: outcomes, skill };
 }

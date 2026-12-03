@@ -1468,7 +1468,7 @@ frontmatter; body at most 120 lines), in the module's own words:
 `reference.md` holds the `map_edit` op table (fields and effects as in `src/draft/model.js`), the `map_check` row kinds
 and the wall fields the commit writes per kind.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```js
 test('the guide skill frontmatter holds only a name and a one-line description', ...);
@@ -1480,14 +1480,14 @@ test('the guide skill names every tool by its full MCP name and stays within 120
 test('registerMarkup registers the markup skill after the tools and returns its outcome', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/guideSkill.test.js tests/unit/register.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Write the two skill files and the registration.
-- [ ] **Step 4: Add the e2e test:** after the module is allowed, Wiretap's `read_skill` with no arguments lists
+- [x] **Step 2:** Run `npx vitest run tests/unit/guideSkill.test.js tests/unit/register.test.js`. Expected: FAIL.
+- [x] **Step 3:** Write the two skill files and the registration.
+- [x] **Step 4: Add the e2e test:** after the module is allowed, Wiretap's `read_skill` with no arguments lists
   `wiretap-markup__markup` with its description, and `read_skill { name: 'wiretap-markup__markup' }` returns text
   holding `name: wiretap-markup__markup`.
-- [ ] **Step 5: Verify.** Run `npm test`, `npm run eslint`; with the shared resources free, `npx playwright test` (all
+- [x] **Step 5: Verify.** Run `npm test`, `npm run eslint`; with the shared resources free, `npx playwright test` (all
   pass); `npm run build`, `npm run check:release`.
-- [ ] **Step 6: Commit** `feat: the markup guide skill`.
+- [x] **Step 6: Commit** `feat: the markup guide skill`.
 
 ### Task 14: By-eye comparison, part 1: the run harness and the runs without the draft
 
