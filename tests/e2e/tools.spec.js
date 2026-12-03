@@ -151,6 +151,27 @@ test.describe('wiretap-markup tools', () => {
       expect(floor.json.shown).toBe(0);
    });
 
+   test('map_check lists the unknown opening of the draft and the window style, then none after it is set', async ({
+      page,
+   }) => {
+      await setSetting(page, 'wiretap-markup', 'windowStyle', 'mixed');
+      /** @type {Awaited<ReturnType<typeof createTestScene>>} The test scene. */
+      const scene = await createTestScene(page, { name: E2E_SCENE_PREFIX + 'Check' });
+      await callTool(client, 'wiretap-markup__map_draft', { scene: scene.id });
+      /** @type {Awaited<ReturnType<typeof callTool>>} The first check. */
+      const first = await callTool(client, 'wiretap-markup__map_check', { scene: scene.id });
+      expect(first.json.windowStyle).toBe('mixed');
+      expect(first.json.counts.unknown).toBe(1);
+      expect(first.json.issues[0]).toEqual(['unknown', 'o1']);
+      await callTool(client, 'wiretap-markup__map_edit', {
+         scene: scene.id,
+         ops: [{ op: 'set', id: 'o1', kind: 'door' }],
+      });
+      /** @type {Awaited<ReturnType<typeof callTool>>} The check after the opening is a door. */
+      const second = await callTool(client, 'wiretap-markup__map_check', { scene: scene.id });
+      expect(second.json.counts.unknown).toBe(0);
+   });
+
    test('map_view refuses a scene level with no background', async ({ page }) => {
       /** @type {Awaited<ReturnType<typeof createTestScene>>} A scene whose level has no background. */
       const scene = await createTestScene(page, {

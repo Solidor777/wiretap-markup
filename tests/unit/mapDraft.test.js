@@ -132,6 +132,7 @@ describe('map_draft', () => {
          'map_view',
          'map_draft',
          'map_edit',
+         'map_check',
          'map_commit',
       ]);
       expect(mapDraftTool.definition).toMatchObject({

@@ -1,0 +1,367 @@
+import { pointAtOffset, polylineLength, projectOnPolyline, slicePolyline } from '~/draft/geometry.js';
+import { blockSegment, cellAt, components, createRaster } from '~/check/raster.js';
+
+/** @typedef {(string | number)[]} IssueRow */
+/**
+ * @typedef {object} CheckReport
+ * @property {IssueRow[]} issues - At most `ISSUE_ROWS_MAX` rows, in the order unknown, loose, unhosted, sealed, leak,
+ * inside.
+ * @property {Record<string, number>} counts - The number of rows of each kind found, left-out rows included.
+ * @property {number} insideSet - The windows that received an `inside` point.
+ * @property {boolean} more - True when rows were left out.
+ */
+
+/** @type {number} The most rows a report holds. */
+export const ISSUE_ROWS_MAX = 40;
+/** @type {number} The smallest weld distance in scene px. */
+const WELD_MIN = 4;
+/** @type {number} The weld distance as a share of the space size: an eighth. */
+const WELD_PER_SPACE = 8;
+/** @type {number} How far from a door or window, in cells, the two side samples lie. */
+const SAMPLE_CELLS = 1.5;
+/** @type {number} The decimal factor that rounds an area to one place. */
+const AREA_PRECISION = 10;
+/** @type {string[]} The row kinds, in report order. */
+const ROW_KINDS = [
+   'unknown',
+   'loose',
+   'unhosted',
+   'sealed',
+   'leak',
+   'inside',
+];
+/** @type {string[]} The opening kinds that block movement when shut. */
+const SHUT_BLOCKERS = [
+   'door',
+   'secret',
+   'window',
+];
+
+/**
+ * @typedef {object} RunEnd
+ * @property {import('~/draft/model.js').Run} run - The run.
+ * @property {boolean} start - True for the run's first point, false for its last.
+ * @property {number} x - The end's scene x.
+ * @property {number} y - The end's scene y.
+ * @property {boolean} loose - Whether nothing else meets the end.
+ */
+
+/**
+ * Tell whether a point lies within a distance of the scene rectangle's edge.
+ * @param {{ x: number, y: number, width: number, height: number }} rect - The scene rectangle.
+ * @param {number} x - The point's x.
+ * @param {number} y - The point's y.
+ * @param {number} distance - The distance in scene px.
+ * @returns {boolean} True when the point is within the distance of any of the four edges.
+ */
+function nearRectEdge(rect, x, y, distance) {
+   return (
+      Math.abs(x - rect.x) <= distance ||
+      Math.abs(x - (rect.x + rect.width)) <= distance ||
+      Math.abs(y - rect.y) <= distance ||
+      Math.abs(y - (rect.y + rect.height)) <= distance
+   );
+}
+
+/**
+ * Find the ends of the runs that nothing meets. An end is met by a point or segment of another run, by the other
+ * end of its own run (a closed outline), or by the scene rectangle's edge, each within the weld distance.
+ * @param {import('~/draft/model.js').Draft} draft - The draft.
+ * @param {import('~/scene/target.js').MapTarget} target - The resolved target.
+ * @param {number} weld - The weld distance in scene px.
+ * @returns {RunEnd[]} Every run end, in run order, start before end, with its `loose` flag.
+ */
+function findEnds(draft, target, weld) {
+   /** @type {RunEnd[]} The ends. */
+   const ends = [];
+   for (const run of draft.runs) {
+      /** @type {number} The index of the last coordinate pair. */
+      const last = run.points.length - 2;
+      for (const start of [true, false]) {
+         /** @type {number} The end's x. */
+         const x = run.points[start ? 0 : last];
+         /** @type {number} The end's y. */
+         const y = run.points[start ? 1 : last + 1];
+         /** @type {number} The x of the run's other end. */
+         const otherX = run.points[start ? last : 0];
+         /** @type {number} The y of the run's other end. */
+         const otherY = run.points[start ? last + 1 : 1];
+         /** @type {boolean} Whether anything meets this end. */
+         let met =
+            nearRectEdge(target.rect, x, y, weld) ||
+            (run.points.length > 4 && Math.hypot(x - otherX, y - otherY) <= weld);
+         for (const other of draft.runs) {
+            if (met) {
+               break;
+            }
+            if (other !== run && projectOnPolyline(other.points, x, y).distance <= weld) {
+               met = true;
+            }
+         }
+         ends.push({ run, start, x, y, loose: !met });
+      }
+   }
+   return ends;
+}
+
+/**
+ * Rasterize the movement-blocking pieces of a draft. Wall and fence runs block; curtain runs never do. An opening
+ * blocks only when its kind is in `blockingKinds`; every other opening, `unknown` and `gap` included, is left open.
+ * @param {import('~/check/raster.js').Raster} raster - The raster that is changed.
+ * @param {import('~/draft/model.js').Draft} draft - The draft.
+ * @param {string[]} blockingKinds - The opening kinds that block in this pass.
+ * @returns {void}
+ */
+function blockDraft(raster, draft, blockingKinds) {
+   /**
+    * Block one stretch of a run.
+    * @param {number[]} points - The run's points.
+    * @param {number} from - The start offset.
+    * @param {number} to - The end offset.
+    * @returns {void}
+    */
+   const blockPiece = (points, from, to) => {
+      if (to <= from) {
+         return;
+      }
+      /** @type {number[]} The stretch's points. */
+      const piece = slicePolyline(points, from, to);
+      for (let i = 2; i < piece.length; i += 2) {
+         blockSegment(raster, piece[i - 2], piece[i - 1], piece[i], piece[i + 1]);
+      }
+   };
+   for (const run of draft.runs) {
+      if (run.kind === 'curtain') {
+         continue;
+      }
+      /** @type {number} The offset where the unblocked-by-openings stretch starts. */
+      let cursor = 0;
+      for (const opening of run.openings) {
+         blockPiece(run.points, cursor, opening.from);
+         if (blockingKinds.includes(opening.kind)) {
+            blockPiece(run.points, opening.from, opening.to);
+         }
+         cursor = opening.to;
+      }
+      blockPiece(run.points, cursor, polylineLength(run.points));
+   }
+}
+
+/**
+ * Pick the two cells on either side of an opening, perpendicular to its run.
+ * @param {import('~/draft/model.js').Run} run - The run that holds the opening.
+ * @param {import('~/draft/model.js').Opening} opening - The opening.
+ * @param {import('~/check/raster.js').Raster} raster - The raster that sets the sample distance.
+ * @returns {{ cells: number[], points: number[][] } | undefined} The two cell indexes and their centres, or
+ * undefined when either lies outside the raster or the run has no direction there.
+ */
+function sideSamples(run, opening, raster) {
+   /** @type {number} The offset of the opening's middle. */
+   const middle = (opening.from + opening.to) / 2;
+   /** @type {number} Half the step used to read the run's direction. */
+   const half = Math.max(0.5, Math.min((opening.to - opening.from) / 2, raster.cell / 2));
+   /** @type {{ x: number, y: number }} The point before the middle. */
+   const before = pointAtOffset(run.points, middle - half);
+   /** @type {{ x: number, y: number }} The point after the middle. */
+   const after = pointAtOffset(run.points, middle + half);
+   /** @type {number} The direction's length. */
+   const length = Math.hypot(after.x - before.x, after.y - before.y);
+   if (length === 0) {
+      return undefined;
+   }
+   /** @type {{ x: number, y: number }} The middle point. */
+   const centre = pointAtOffset(run.points, middle);
+   /** @type {number} The sample distance in scene px. */
+   const reach = SAMPLE_CELLS * raster.cell;
+   /** @type {number} The unit normal's x. */
+   const nx = -(after.y - before.y) / length;
+   /** @type {number} The unit normal's y. */
+   const ny = (after.x - before.x) / length;
+   /** @type {number[][]} The two sample points, one per side. */
+   const points = [
+      [centre.x + nx * reach, centre.y + ny * reach],
+      [centre.x - nx * reach, centre.y - ny * reach],
+   ];
+   /** @type {number[]} The two cells. */
+   const cells = points.map((point) => cellAt(raster, point[0], point[1]));
+   if (cells.some((cell) => cell < 0)) {
+      return undefined;
+   }
+   return { cells, points };
+}
+
+/**
+ * Find the centre of a cell in scene px.
+ * @param {import('~/check/raster.js').Raster} raster - The raster.
+ * @param {number} index - The cell index.
+ * @returns {number[]} The rounded scene point [x, y].
+ */
+function cellCentre(raster, index) {
+   /** @type {number} The column. */
+   const column = index % raster.columns;
+   /** @type {number} The row. */
+   const row = (index - column) / raster.columns;
+   return [
+      Math.round(raster.x + (column + 0.5) * raster.cell),
+      Math.round(raster.y + (row + 0.5) * raster.cell),
+   ];
+}
+
+/**
+ * List the rooms that stay sealed with every door open: components that miss the raster border, cover at least one
+ * square space, and are not the single largest component when that one misses the border too.
+ * @param {import('~/check/raster.js').Raster} raster - The raster with doors and secret doors open.
+ * @param {number} gridSize - The scene's pixels per space.
+ * @returns {IssueRow[]} One `["sealed", x, y, spaces]` row per sealed room, in scan order.
+ */
+function sealedRows(raster, gridSize) {
+   /** @type {{ labels: Int32Array, sizes: number[], touchesBorder: boolean[] }} The components. */
+   const found = components(raster);
+   /** @type {number} The index of the largest component; -1 when there is none. */
+   let largest = -1;
+   found.sizes.forEach((size, label) => {
+      if (largest < 0 || size > found.sizes[largest]) {
+         largest = label;
+      }
+   });
+   /** @type {number} One square space in cells. */
+   const spaceCells = (gridSize * gridSize) / (raster.cell * raster.cell);
+   /** @type {Set<number>} The components already reported. */
+   const seen = new Set();
+   /** @type {IssueRow[]} The rows. */
+   const rows = [];
+   for (let index = 0; index < found.labels.length; index += 1) {
+      /** @type {number} This cell's component. */
+      const label = found.labels[index];
+      if (label < 0 || seen.has(label)) {
+         continue;
+      }
+      seen.add(label);
+      if (
+         found.touchesBorder[label] ||
+         found.sizes[label] < spaceCells ||
+         (label === largest && !found.touchesBorder[largest])
+      ) {
+         continue;
+      }
+      /** @type {number[]} A scene point in the room: the centre of its first cell. */
+      const point = cellCentre(raster, index);
+      rows.push([
+         'sealed',
+         point[0],
+         point[1],
+         Math.round((found.sizes[label] / spaceCells) * AREA_PRECISION) / AREA_PRECISION,
+      ]);
+   }
+   return rows;
+}
+
+/**
+ * Check the doors-shut raster: report doors and windows the room leaks around, and set the inside side of windows
+ * that have none.
+ * @param {import('~/draft/model.js').Draft} draft - The draft; windows may receive `inside`.
+ * @param {import('~/check/raster.js').Raster} raster - The raster with every door, secret door and window shut.
+ * @returns {{ leaks: IssueRow[], insides: IssueRow[] }} The leak rows and the inside rows.
+ */
+function shutRows(draft, raster) {
+   /** @type {{ labels: Int32Array, sizes: number[], touchesBorder: boolean[] }} The components. */
+   const found = components(raster);
+   /** @type {IssueRow[]} The leak rows. */
+   const leaks = [];
+   /** @type {IssueRow[]} The inside rows. */
+   const insides = [];
+   for (const run of draft.runs) {
+      for (const opening of run.openings) {
+         if (!SHUT_BLOCKERS.includes(opening.kind)) {
+            continue;
+         }
+         /** @type {{ cells: number[], points: number[][] } | undefined} The cells on either side. */
+         const samples = sideSamples(run, opening, raster);
+         if (!samples) {
+            continue;
+         }
+         /** @type {number[]} The two cells' component labels. */
+         const labels = samples.cells.map((cell) => found.labels[cell]);
+         if (labels[0] >= 0 && labels[0] === labels[1]) {
+            leaks.push(['leak', opening.id]);
+         }
+         if (opening.kind !== 'window' || opening.inside) {
+            continue;
+         }
+         /** @type {number[]} The sides that lie in a component that does not touch the border. */
+         const enclosed = [0, 1].filter((side) => labels[side] >= 0 && !found.touchesBorder[labels[side]]);
+         if (enclosed.length === 1) {
+            /** @type {number[]} The centre of the enclosed side's cell. */
+            const point = cellCentre(raster, samples.cells[enclosed[0]]);
+            opening.inside = [point[0], point[1]];
+            insides.push(['inside', opening.id, point[0], point[1]]);
+         }
+      }
+   }
+   return { leaks, insides };
+}
+
+/**
+ * Check a draft for likely mistakes. Sets `inside` on the windows it can place, so the draft is changed.
+ * @param {import('~/draft/model.js').Draft} draft - The draft; windows without `inside` may receive it.
+ * @param {import('~/scene/target.js').MapTarget} target - The resolved target: its rectangle and space size.
+ * @returns {CheckReport} The rows (at most `ISSUE_ROWS_MAX`), the count of each row kind, the number of inside
+ * points set and whether rows were left out.
+ */
+export function runChecks(draft, target) {
+   /** @type {number} The weld distance in scene px. */
+   const weld = Math.max(WELD_MIN, target.gridSize / WELD_PER_SPACE);
+   /** @type {RunEnd[]} The run ends. */
+   const ends = findEnds(draft, target, weld);
+   /** @type {Record<string, IssueRow[]>} The rows of each kind. */
+   const rows = Object.fromEntries(ROW_KINDS.map((kind) => [kind, []]));
+   for (const run of draft.runs) {
+      for (const opening of run.openings) {
+         if (opening.kind === 'unknown') {
+            rows.unknown.push(['unknown', opening.id]);
+         }
+      }
+   }
+   for (const end of ends) {
+      if (end.loose) {
+         rows.loose.push([
+            'loose',
+            end.run.id,
+            Math.round(end.x),
+            Math.round(end.y),
+         ]);
+      }
+   }
+   for (const run of draft.runs) {
+      /** @type {number} The run's length. */
+      const length = polylineLength(run.points);
+      /** @type {boolean} Whether the run's start is loose. */
+      const startLoose = ends.some((end) => end.run === run && end.start && end.loose);
+      /** @type {boolean} Whether the run's last point is loose. */
+      const endLoose = ends.some((end) => end.run === run && !end.start && end.loose);
+      for (const opening of run.openings) {
+         if ((startLoose && opening.from <= weld) || (endLoose && opening.to >= length - weld)) {
+            rows.unhosted.push(['unhosted', opening.id]);
+         }
+      }
+   }
+   /** @type {import('~/check/raster.js').Raster} The raster with doors and secret doors open. */
+   const open = createRaster(target.rect, target.gridSize);
+   blockDraft(open, draft, ['window']);
+   rows.sealed = sealedRows(open, target.gridSize);
+   /** @type {import('~/check/raster.js').Raster} The raster with doors, secret doors and windows shut. */
+   const shut = createRaster(target.rect, target.gridSize);
+   blockDraft(shut, draft, SHUT_BLOCKERS);
+   /** @type {{ leaks: IssueRow[], insides: IssueRow[] }} The rows of the shut pass. */
+   const shutResult = shutRows(draft, shut);
+   rows.leak = shutResult.leaks;
+   rows.inside = shutResult.insides;
+   /** @type {IssueRow[]} Every row, in report order. */
+   const all = ROW_KINDS.flatMap((kind) => rows[kind]);
+   return {
+      issues: all.slice(0, ISSUE_ROWS_MAX),
+      counts: Object.fromEntries(ROW_KINDS.map((kind) => [kind, rows[kind].length])),
+      insideSet: rows.inside.length,
+      more: all.length > ISSUE_ROWS_MAX,
+   };
+}
