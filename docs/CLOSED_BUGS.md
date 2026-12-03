@@ -1,5 +1,15 @@
 # Closed bugs
 
+- [E2E setup fails on the join screen after the e2e Foundry moved to 14.370] The 14.370 join form names its user
+  select `userId` (14.364: `userid`), so `login` in `tests/e2e/fixtures.js` timed out waiting for
+  `select[name="userid"]`. Fixed: `login` waits for `select[name="userId"]`; it is the only copy of the selector in
+  `tests/` and `scripts/`. The world `test-titan` also needed `compatibility.verified` 14.370 to auto-launch (world
+  data outside this repository, done by the owner).
+- [e2e commit.spec, hand-made walls on a one-level scene] Three `map_commit` e2e tests created a wall set to the
+  scene's only level and expected it to count as "this level alone"; `levelWalls` counts such a wall as an every-level
+  wall, so they got `keptOther` 0 and `deleted` 0. Not caused by 14.370. Fixed: `createTestScene` takes
+  `extraLevels` (levels with no background after the first) and the three tests use a two-level scene, so a wall set
+  to the first level is "this level alone". Guard: the three tests in `commit.spec.js`.
 - [map_draft, cancel or timeout still saved a draft] Detection is synchronous, so the timer that aborts a cancelled or
   timed-out call could not fire until detection ended, and the handler then saved the draft. Fixed: after detection the
   handler yields one macrotask and calls `ctx.signal.throwIfAborted()` before it saves. Guard: `mapDraft.test.js` "does
