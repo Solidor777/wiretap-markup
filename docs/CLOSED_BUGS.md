@@ -83,3 +83,17 @@
   of the entry did not reproduce: a narrow door reports a leak at every width and offset tried (0.5 to 30 px). Guard:
   `checks.test.js` "a door narrower than two raster cells still opens a room in the sealed pass" and "... reports a
   leak when the room is open elsewhere".
+- [Harness, recordWorldState overwrote another world's pending record] The record file holds one world's prior values;
+  writing a second world's values over a pending one lost what the first world's restore needed. Fixed:
+  `recordWorldState` throws, naming both worlds, when the record is pending for another world, and leaves it as it was.
+  Guard: `e2eWorldState.test.js` "refuses to overwrite a pending record of another world and leaves it as it was".
+- [Harness, connectMcp transport left open] Not reproduced. `Client.connect` of the MCP SDK closes its transport itself
+  when the initialize request fails (`void this.close()` in its catch), and the transport opens no connection before
+  that, so a failing connect holds no port. No code change. Guard: `e2eMcp.test.js` "closes the transport when the
+  connect throws after the transport started".
+- [commit.spec.js, Ask test and afterEach] A failed assertion in the Ask test left its commit waiting on the approval
+  window, and a `close()` that threw in `afterEach` skipped the scene clean-up. Fixed: the Ask test denies an open
+  window and settles its commit in a `finally` block; `afterEach` runs the canvas restore and the scene clean-up in a
+  `finally` after `close()`, then restores the world state. Checked by the e2e run only (a live Foundry is needed).
+- [commit.spec.js, draftRun JSDoc] The description said it returns the run id; it returns nothing. Fixed: the
+  description says what it does.
