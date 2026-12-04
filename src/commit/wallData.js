@@ -7,6 +7,7 @@ import { polylineLength, slicePolyline } from '~/draft/geometry.js';
  * @property {number} gridSize - The scene's pixels per space.
  * @property {number} distance - The grid distance units per space.
  * @property {'clear' | 'closeup' | 'mixed'} windowStyle - The Default window style setting.
+ * @property {'auto'} [source] - Marks every wall's flag with this source.
  */
 
 /** @typedef {{ move: number, sight: number, light: number, sound: number }} Restrictions */
@@ -102,11 +103,26 @@ export function commitBlockers(runs, windowStyle) {
 }
 
 /**
+ * Build a wall's module flag value; the source, when given, comes first.
+ * @param {{ run: string, opening?: string }} flag - The run, and the opening on an opening piece.
+ * @param {WallOptions} options - The scene facts; `source` marks the flag.
+ * @returns {{ source?: string, run: string, opening?: string }} The flag value.
+ */
+function flagOf(flag, options) {
+   return options.source === undefined
+      ? flag
+      : {
+         source: options.source,
+         ...flag,
+      };
+}
+
+/**
  * Build one wall document, or nothing when its rounded ends coincide.
  * @param {number[]} segment - The two end points, `[x1, y1, x2, y2]`.
  * @param {Partial<Restrictions> & { door?: number, dir?: number, threshold?: object }} fields - The restriction,
  * door, direction and threshold values of the wall.
- * @param {{ run: string, opening?: string }} flag - The module flag value.
+ * @param {{ source?: string, run: string, opening?: string }} flag - The module flag value.
  * @param {string} levelId - The level the wall belongs to.
  * @returns {object | null} The wall data, or null for a zero-length wall.
  */
@@ -231,11 +247,11 @@ function openingWalls(run, opening, options) {
    }
    /** @type {number[]} The opening's points along the run. */
    const points = slicePolyline(run.points, opening.from, opening.to);
-   /** @type {{ run: string, opening: string }} The module flag value. */
-   const flag = {
+   /** @type {{ source?: string, run: string, opening: string }} The module flag value. */
+   const flag = flagOf({
       run: run.id,
       opening: opening.id,
-   };
+   }, options);
    /** @type {(string | undefined)} The window style, from the opening or the setting. */
    const style = opening.style ?? (options.windowStyle === 'closeup' ? 'closeup' : 'clear');
    /** @type {number} The close-up distance in grid distance units. */
@@ -286,7 +302,12 @@ export function runsToWallData(runs, options) {
             return;
          }
          for (const segment of segmentsOf(slicePolyline(run.points, from, to))) {
-            walls.push(makeWall(segment, RUN_RESTRICTIONS[run.kind], { run: run.id }, options.levelId));
+            walls.push(makeWall(
+               segment,
+               RUN_RESTRICTIONS[run.kind],
+               flagOf({ run: run.id }, options),
+               options.levelId,
+            ));
          }
       };
       for (const opening of run.openings) {

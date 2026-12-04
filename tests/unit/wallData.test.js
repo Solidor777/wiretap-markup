@@ -46,6 +46,48 @@ function fieldsOf(wall) {
 }
 
 describe('runsToWallData', () => {
+   it('marks every wall with the source when one is given', () => {
+      /** @type {object[]} The walls of a run with a door, marked as auto. */
+      const walls = runsToWallData([
+         {
+            id: 'r1',
+            kind: 'wall',
+            points: [
+               0,
+               0,
+               100,
+               0,
+            ],
+            openings: [
+               {
+                  id: 'o1',
+                  from: 40,
+                  to: 60,
+                  kind: 'door',
+               },
+            ],
+         },
+      ], {
+         ...options,
+         source: 'auto',
+      });
+      expect(walls.map((wall) => wall.flags['wiretap-markup'])).toEqual([
+         {
+            source: 'auto',
+            run: 'r1',
+         },
+         {
+            source: 'auto',
+            run: 'r1',
+            opening: 'o1',
+         },
+         {
+            source: 'auto',
+            run: 'r1',
+         },
+      ]);
+   });
+
    it('a wall run with a door becomes wall, door, wall pieces with the module flag', () => {
       /** @type {object} The run with one door. */
       const run = straightRun([{
