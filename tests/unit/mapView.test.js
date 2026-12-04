@@ -200,6 +200,7 @@ describe('map_view', () => {
          'map_edit',
          'map_check',
          'map_commit',
+         'map_auto_walls',
       ]);
       expect(mapViewTool.definition).toMatchObject({
          name: 'map_view',
