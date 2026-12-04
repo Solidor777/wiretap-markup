@@ -33,7 +33,7 @@ export function openingsAsGaps(draft) {
  * Tell whether a point lies inside a region, edges included.
  * @param {number} x - The point's x in scene px.
  * @param {number} y - The point's y in scene px.
- * @param {import('~/view/plan.js').Region} region - The region.
+ * @param {import('~/view/plan.js').Region} region - The rectangle the point is tested against.
  * @returns {boolean} True when the point is inside or on the edge.
  */
 function inside(x, y, region) {
@@ -45,7 +45,7 @@ function inside(x, y, region) {
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
  * @param {import('~/view/plan.js').Region} [region] - When given, only walls with both ends inside it, edges included.
- * @returns {object[]} The earlier auto walls.
+ * @returns {object[]} The walls placed by an earlier auto walls run that the new run replaces.
  */
 export function earlierAutoWalls(scene, levelId, region) {
    return wallsOnLevel(scene, levelId).filter((wall) => {

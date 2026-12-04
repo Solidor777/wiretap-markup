@@ -549,7 +549,7 @@ export function autoWalls(options?: AutoWallsOptions): Promise<AutoWallsResult |
   `Hooks.on('getSceneControlButtons', (controls) => addAutoWallsTool(controls))`; keep the
   `wiretap.registerTools` hook.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```js
 // dialog.test.js (fake i18n: format(key, data) returns key + JSON.stringify(data); localize returns the key)
@@ -577,10 +577,10 @@ it('the button warns with the refusal text and with a kept-walls delete error', 
 it('the button rethrows an error that is not a refusal', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/dialog.test.js tests/unit/controls.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement `dialog.js`, `controls.js`, `foundryDeps` and `autoWalls`, the hooks and the texts.
-- [ ] **Step 4: Verify.** `npm test` and `npm run eslint` pass; `npm run build` and `npm run check:release` pass.
-- [ ] **Step 5: Commit** `feat: auto walls dialog, Walls-controls button and macro API`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/dialog.test.js tests/unit/controls.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement `dialog.js`, `controls.js`, `foundryDeps` and `autoWalls`, the hooks and the texts.
+- [x] **Step 4: Verify.** `npm test` and `npm run eslint` pass; `npm run build` and `npm run check:release` pass.
+- [x] **Step 5: Commit** `feat: auto walls dialog, Walls-controls button and macro API`.
 
 ### Task 6: Agent tool map_auto_walls
 

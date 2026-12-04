@@ -1,9 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
-import { AUTO_WALLS_NOTE, runAutoWalls } from '~/auto/autoWalls.js';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { AUTO_WALLS_NOTE, autoWalls, foundryDeps, runAutoWalls } from '~/auto/autoWalls.js';
 
 /**
  * Build a wall document.
- * @param {string} id - The wall id.
+ * @param {string} id - The id the wall document gets.
  * @param {number[]} c - The wall ends.
  * @returns {object} An auto wall of level L1.
  */
@@ -20,10 +20,10 @@ function autoWall(id, c) {
 /**
  * Build a draft of the given number of one-segment wall runs, one door on the first.
  * @param {number} count - The run count.
- * @returns {object} The draft.
+ * @returns {object} A draft of wall runs.
  */
 function makeDraft(count) {
-   /** @type {object[]} The runs. */
+   /** @type {object[]} The runs the draft holds. */
    const runs = [];
    for (let i = 0; i < count; i++) {
       runs.push({
@@ -59,13 +59,13 @@ function makeDeps(over = {}) {
    const log = [];
    /** @type {object[]} The writer calls in order. */
    const calls = [];
-   /** @type {object} The scene. */
+   /** @type {object} The scene document the target points at. */
    const scene = {
       name: 'Test Scene',
       walls: over.walls ?? [],
       levels: [{ id: 'L1' }],
    };
-   /** @type {object} The target. */
+   /** @type {object} The resolved scene and level handed to detection. */
    const target = {
       scene,
       level: { name: 'Ground' },
@@ -172,7 +172,7 @@ describe('runAutoWalls', () => {
             ]),
          ],
       });
-      /** @type {object | null} The result. */
+      /** @type {object | null} The counts the run returns. */
       const result = await runAutoWalls({}, deps);
       expect(deps.confirm).toHaveBeenCalledWith({
          sceneName: 'Test Scene',
@@ -213,7 +213,7 @@ describe('runAutoWalls', () => {
    it('skips the dialog with confirm false', async () => {
       /** @type {object} The deps and calls. */
       const { deps, calls } = makeDeps();
-      /** @type {object | null} The result. */
+      /** @type {object | null} The counts the run returns. */
       const result = await runAutoWalls({ confirm: false }, deps);
       expect(deps.confirm).not.toHaveBeenCalled();
       expect(result.placed).toBe(2);
@@ -226,7 +226,7 @@ describe('runAutoWalls', () => {
    it('writes nothing when the signal aborts while the dialog is open', async () => {
       /** @type {object} The deps. */
       const { deps, writerFor } = makeDeps();
-      /** @type {AbortController} The controller. */
+      /** @type {AbortController} The controller that aborts the call. */
       const controller = new AbortController();
       deps.signal = controller.signal;
       deps.confirm = vi.fn(async () => {
@@ -305,7 +305,7 @@ describe('runAutoWalls', () => {
             ]),
          ],
       });
-      /** @type {object | null} The result. */
+      /** @type {object | null} The counts the run returns. */
       const result = await runAutoWalls({ region: [
          0,
          0,
@@ -323,5 +323,70 @@ describe('runAutoWalls', () => {
          1,
       ]);
       expect(result.replaced).toBe(1);
+   });
+});
+
+describe('foundryDeps', () => {
+   afterEach(() => {
+      vi.unstubAllGlobals();
+   });
+
+   it('reads the GM flag and wires the working notice to Foundry notifications', () => {
+      /** @type {object} The notifications fake. */
+      const notifications = {
+         info: vi.fn(() => 'notice'),
+         remove: vi.fn(),
+      };
+      vi.stubGlobal('game', {
+         user: { isGM: true },
+         i18n: { localize: (key) => key },
+      });
+      vi.stubGlobal('ui', { notifications });
+      /** @type {object} The dependencies. */
+      const deps = foundryDeps();
+      expect(deps.isGM).toBe(true);
+      expect(deps.notice.start()).toBe('notice');
+      expect(notifications.info).toHaveBeenCalledWith('WIRETAP_MARKUP.AutoWalls.Working', { permanent: true });
+      deps.notice.end('notice');
+      expect(notifications.remove).toHaveBeenCalledWith('notice');
+      expect(deps.signal).toBeUndefined();
+   });
+
+   it('paints after one animation frame and one macrotask', async () => {
+      /** @type {string[]} The order of events. */
+      const order = [];
+      vi.stubGlobal('game', { user: { isGM: true } });
+      vi.stubGlobal('requestAnimationFrame', (callback) => {
+         order.push('frame');
+         callback();
+      });
+      /** @type {Promise<void>} The pending paint. */
+      const painted = foundryDeps().paint().then(() => order.push('painted'));
+      order.push('sync');
+      await painted;
+      expect(order).toEqual([
+         'frame',
+         'sync',
+         'painted',
+      ]);
+   });
+
+   it('builds a writer over the target scene', async () => {
+      vi.stubGlobal('game', { user: { isGM: true } });
+      /** @type {object} The scene fake. */
+      const scene = { createEmbeddedDocuments: vi.fn(async () => []) };
+      await foundryDeps().writer({ scene }).create([{ c: [] }]);
+      expect(scene.createEmbeddedDocuments).toHaveBeenCalledWith('Wall', [{ c: [] }]);
+   });
+});
+
+describe('autoWalls', () => {
+   afterEach(() => {
+      vi.unstubAllGlobals();
+   });
+
+   it('runs the run with the Foundry dependencies and refuses a player', async () => {
+      vi.stubGlobal('game', { user: { isGM: false } });
+      await expect(autoWalls()).rejects.toMatchObject({ code: 'GM_ONLY' });
    });
 });

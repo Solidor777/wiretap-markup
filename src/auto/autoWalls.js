@@ -1,6 +1,11 @@
 import { MarkupError } from '~/errors.js';
 import { COMMIT_CHUNK, FAILURE_TEXT_MAX, REASON_MAX, chunksOf, cutUtf8 } from '~/commit/commit.js';
 import { planAutoWalls } from '~/auto/autoPlan.js';
+import { detectLevelRuns } from '~/auto/detectWalls.js';
+import { confirmAutoWalls } from '~/auto/dialog.js';
+import { foundryWriter } from '~/auto/writers.js';
+import { resolveTarget } from '~/scene/target.js';
+import { readWindowStyle } from '~/settings.js';
 
 /**
  * @typedef {object} AutoWallsOptions
@@ -12,8 +17,8 @@ import { planAutoWalls } from '~/auto/autoPlan.js';
 
 /**
  * @typedef {object} AutoWallsSummary
- * @property {string} sceneName - The scene name.
- * @property {string} levelName - The level name.
+ * @property {string} sceneName - The name of the scene the walls go on.
+ * @property {string} levelName - The name of the level the walls belong to.
  * @property {number} walls - The walls about to be placed.
  * @property {number} doors - The door and secret door openings among them.
  * @property {number} windows - The window openings among them.
@@ -56,7 +61,7 @@ export const AUTO_WALLS_NOTE =
 
 /**
  * Create the walls in chunks.
- * @param {import('~/auto/writers.js').WallWriter} writer - The writer.
+ * @param {import('~/auto/writers.js').WallWriter} writer - The object that creates the walls in the scene.
  * @param {object[]} data - The wall data.
  * @returns {Promise<void>} Resolves when every wall exists.
  * @throws {MarkupError} PLACE_FAILED naming how many walls exist.
@@ -157,4 +162,42 @@ export async function runAutoWalls(options, deps) {
    }
    result.replaced = deleted;
    return result;
+}
+
+/**
+ * Build the collaborators of a run in the GM's own browser: Foundry's dialog, notifications and scene documents.
+ * @returns {AutoWallsDeps} The dependencies of `runAutoWalls`.
+ */
+export function foundryDeps() {
+   return {
+      isGM: game.user.isGM,
+      resolve: resolveTarget,
+      detect: detectLevelRuns,
+      readWindowStyle,
+      confirm: confirmAutoWalls,
+      notice: {
+         start: () => ui.notifications.info(
+            game.i18n.localize('WIRETAP_MARKUP.AutoWalls.Working'),
+            { permanent: true },
+         ),
+         end: (handle) => ui.notifications.remove(handle),
+      },
+      // One animation frame draws the notice; the macrotask after it lets that frame reach the screen before the
+      // synchronous detection holds the page.
+      paint: () => new Promise((resolve) => {
+         requestAnimationFrame(() => setTimeout(resolve, 0));
+      }),
+      writer: (target) => foundryWriter(target.scene),
+      document: globalThis.document,
+   };
+}
+
+/**
+ * The macro API: run auto walls on a scene level in this browser.
+ * @param {AutoWallsOptions} [options] - The scene, level, region and whether to ask.
+ * @returns {Promise<AutoWallsResult | null>} What was placed and replaced, or null when the GM cancels.
+ * @throws {MarkupError} GM_ONLY, NO_WALLS_FOUND, PLACE_FAILED or a scene, level, background or region code.
+ */
+export function autoWalls(options = {}) {
+   return runAutoWalls(options, foundryDeps());
 }

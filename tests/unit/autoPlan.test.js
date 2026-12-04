@@ -3,7 +3,7 @@ import { earlierAutoWalls, openingsAsGaps, planAutoWalls } from '~/auto/autoPlan
 
 /**
  * Build a fake wall document.
- * @param {string} id - The wall id.
+ * @param {string} id - The id the wall document gets.
  * @param {object | undefined} flag - The `wiretap-markup` flag value, or undefined for a hand-made wall.
  * @param {number[]} c - The wall ends.
  * @param {string[]} [levels] - The levels the wall holds.
@@ -41,7 +41,7 @@ function makeTarget(walls) {
 /**
  * Build a draft with one wall run holding openings of the given kinds.
  * @param {string[]} kinds - The opening kinds, each 10 px wide in order.
- * @returns {object} The draft.
+ * @returns {object} A draft of wall runs.
  */
 function makeDraft(kinds) {
    return {
@@ -123,7 +123,7 @@ describe('earlierAutoWalls', () => {
    ];
 
    it('keeps only auto walls of the level, inside the region when one is given', () => {
-      /** @type {object} The scene. */
+      /** @type {object} The scene the plan reads its walls from. */
       const scene = makeTarget(walls).scene;
       expect(earlierAutoWalls(scene, 'L1').map((w) => w.id)).toEqual([
          'in',
@@ -149,7 +149,7 @@ describe('planAutoWalls', () => {
          'window',
          'unknown',
       ]);
-      /** @type {object} The plan. */
+      /** @type {object} The plan for an empty scene. */
       const plan = planAutoWalls(makeTarget([]), draft, { windowStyle: 'clear' });
       expect(plan.doors).toBe(2);
       expect(plan.windows).toBe(1);
