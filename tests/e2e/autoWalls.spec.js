@@ -197,6 +197,8 @@ test.describe('wiretap-markup auto walls', () => {
       /** @type {string} The dialog's visible text. */
       const dialogText = await page.locator(DIALOG).innerText({ timeout: POLL_MS });
       expect(dialogText).toContain('Wiretap Markup E2E Auto Button');
+      expect(dialogText).toContain('walls will be placed.');
+      expect(dialogText).not.toContain('doors');
       expect(dialogText).toContain('Other walls stay as they are.');
       await page.locator(PLACE_WALLS).click({ timeout: POLL_MS });
       await expect
@@ -229,29 +231,23 @@ test.describe('wiretap-markup auto walls', () => {
       expect(await readWalls(page, scene.id)).toHaveLength(0);
    });
 
-   test('the macro API without the dialog places walls and a second run replaces only auto walls', async ({ page }) => {
+   test('the macro API places walls after Place walls and a second run replaces only auto walls', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
       const scene = await viewedScene(page, 'Auto Macro', 1);
       await commitOneWall(scene);
       await createHandMadeWalls(page, scene.id, 1, [scene.levelId]);
-      /** @type {{ placed: number, replaced: number, doors: number, windows: number, gaps: number }} The first run. */
-      const first = await startMacro(page, {
-         sceneId: scene.id,
-         confirm: false,
-      });
-      expect(first).toMatchObject({
+      await pauseRenderLoop(page);
+      /** @type {{ placed: number, replaced: number, gaps: number }} The first run. */
+      const first = await answerDialog(page, startMacro(page, { sceneId: scene.id }), PLACE_WALLS);
+      expect(first).toEqual({
+         placed: first.placed,
          replaced: 0,
-         doors: 0,
-         windows: 0,
          gaps: 1,
       });
       expect(first.placed).toBeGreaterThan(0);
       await expect(page.locator(DIALOG)).toHaveCount(0, { timeout: POLL_MS });
       /** @type {{ placed: number, replaced: number }} The second run. */
-      const second = await startMacro(page, {
-         sceneId: scene.id,
-         confirm: false,
-      });
+      const second = await answerDialog(page, startMacro(page, { sceneId: scene.id }), PLACE_WALLS);
       expect(second).toMatchObject({
          placed: first.placed,
          replaced: first.placed,
@@ -295,10 +291,9 @@ test.describe('wiretap-markup auto walls', () => {
          PLACE_WALLS,
       );
       expect(result.isError, result.text).toBe(false);
-      expect(result.json).toMatchObject({
+      expect(result.json).toEqual({
+         placed: result.json.placed,
          replaced: 0,
-         doors: 0,
-         windows: 0,
          gaps: 1,
       });
       expect(result.json.placed).toBeGreaterThan(0);
@@ -326,14 +321,12 @@ test.describe('wiretap-markup auto walls', () => {
    test('under Always deny map_auto_walls keeps the earlier auto walls and names the problem', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
       const scene = await viewedScene(page, 'Auto Deny');
-      /** @type {{ placed: number }} The first run, through the macro without the dialog. */
-      const first = await startMacro(page, {
-         sceneId: scene.id,
-         confirm: false,
-      });
-      expect(first.placed).toBeGreaterThan(0);
-      await setMapDeletes(page, 'deny');
       await pauseRenderLoop(page);
+      /** @type {{ placed: number }} The first run, through the macro. */
+      const first = await answerDialog(page, startMacro(page, { sceneId: scene.id }), PLACE_WALLS);
+      expect(first.placed).toBeGreaterThan(0);
+      await expect(page.locator(DIALOG)).toHaveCount(0, { timeout: POLL_MS });
+      await setMapDeletes(page, 'deny');
       /** @type {Awaited<ReturnType<typeof callTool>>} The agent call, whose delete is refused. */
       const result = await answerDialog(
          page,

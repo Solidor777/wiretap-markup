@@ -66,7 +66,6 @@ export async function mapAutoWallsHandler(
       sceneId: args.scene,
       levelId: args.level,
       region: args.region,
-      confirm: true,
    }, {
       ...deps.base(),
       writer: (target, reason) => coreWriter(ctx.core, target.scene, reason),

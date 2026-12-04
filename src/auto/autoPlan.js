@@ -5,8 +5,6 @@ import { wallsOnLevel } from '~/view/walls.js';
 /**
  * @typedef {object} AutoWallsPlan
  * @property {object[]} data - The wall data to create, every wall flagged as auto.
- * @property {number} doors - The door and secret door openings.
- * @property {number} windows - The window openings.
  * @property {number} gaps - The gap openings; they write no wall.
  * @property {object[]} earlier - The earlier auto walls the new walls replace.
  */
@@ -63,7 +61,7 @@ export function earlierAutoWalls(scene, levelId, region) {
  * @param {import('~/draft/model.js').Draft} draft - The detected draft.
  * @param {{ windowStyle: string, region?: import('~/view/plan.js').Region }} options - The Default window style
  * setting and, for a region run, the clipped region the detector read.
- * @returns {AutoWallsPlan} The data, the opening counts and the walls to replace.
+ * @returns {AutoWallsPlan} The data, the gap count and the walls to replace.
  */
 export function planAutoWalls(target, draft, options) {
    /** @type {import('~/draft/model.js').Draft} The draft with no unknown opening. */
@@ -76,27 +74,17 @@ export function planAutoWalls(target, draft, options) {
       windowStyle: options.windowStyle,
       source: AUTO_SOURCE,
    });
-   /** @type {number} The door and secret door openings. */
-   let doors = 0;
-   /** @type {number} The window openings. */
-   let windows = 0;
    /** @type {number} The gap openings. */
    let gaps = 0;
    for (const run of resolved.runs) {
       for (const opening of run.openings) {
-         if (opening.kind === 'door' || opening.kind === 'secret') {
-            doors += 1;
-         } else if (opening.kind === 'window') {
-            windows += 1;
-         } else if (opening.kind === 'gap') {
+         if (opening.kind === 'gap') {
             gaps += 1;
          }
       }
    }
    return {
       data,
-      doors,
-      windows,
       gaps,
       earlier: earlierAutoWalls(target.scene, target.levelId, options.region),
    };

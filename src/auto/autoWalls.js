@@ -12,7 +12,6 @@ import { readWindowStyle } from '~/settings.js';
  * @property {string} [sceneId] - The scene; the viewed scene when omitted.
  * @property {string} [levelId] - The level; the scene's initial level when omitted.
  * @property {number[]} [region] - [x, y, width, height] in scene px; the whole scene rectangle when omitted.
- * @property {boolean} [confirm] - False skips the confirmation dialog.
  */
 
 /**
@@ -20,8 +19,6 @@ import { readWindowStyle } from '~/settings.js';
  * @property {string} sceneName - The name of the scene the walls go on.
  * @property {string} levelName - The name of the level the walls belong to.
  * @property {number} walls - The walls about to be placed.
- * @property {number} doors - The door and secret door openings among them.
- * @property {number} windows - The window openings among them.
  * @property {number} replaced - The earlier auto walls about to be replaced.
  */
 
@@ -29,8 +26,6 @@ import { readWindowStyle } from '~/settings.js';
  * @typedef {object} AutoWallsResult
  * @property {number} placed - The walls created.
  * @property {number} replaced - The earlier auto walls deleted.
- * @property {number} doors - The door and secret door openings found.
- * @property {number} windows - The window openings found.
  * @property {number} gaps - The gap openings found.
  * @property {string} [deleteError] - The code and the bounded message of the refused or failed delete.
  * @property {string} [note] - What the scene holds after a failed delete.
@@ -83,8 +78,9 @@ async function placeWalls(writer, data) {
 }
 
 /**
- * Find the level's walls, ask the GM, place the new walls and replace only the earlier auto walls.
- * @param {AutoWallsOptions} options - The scene, level, region and whether to ask.
+ * Find the level's walls, ask the GM, place the new walls and replace only the earlier auto walls. The GM is always
+ * asked; no option skips the dialog.
+ * @param {AutoWallsOptions} options - The scene, level and region; other keys are ignored.
  * @param {AutoWallsDeps} deps - The collaborators.
  * @returns {Promise<AutoWallsResult | null>} What was placed and replaced, or null when the GM cancels.
  * @throws {MarkupError} GM_ONLY, NO_WALLS_FOUND, PLACE_FAILED or a scene, level, background or region code.
@@ -120,20 +116,16 @@ export async function runAutoWalls(options, deps) {
       windowStyle: deps.readWindowStyle(),
       region: options.region === undefined ? undefined : found.region,
    });
-   if (options.confirm !== false) {
-      /** @type {boolean} Whether the GM agreed. */
-      const ok = await deps.confirm({
-         sceneName: target.scene.name,
-         levelName: target.level.name,
-         walls: plan.data.length,
-         doors: plan.doors,
-         windows: plan.windows,
-         replaced: plan.earlier.length,
-      }, deps.signal);
-      deps.signal?.throwIfAborted();
-      if (!ok) {
-         return null;
-      }
+   /** @type {boolean} Whether the GM agreed. */
+   const ok = await deps.confirm({
+      sceneName: target.scene.name,
+      levelName: target.level.name,
+      walls: plan.data.length,
+      replaced: plan.earlier.length,
+   }, deps.signal);
+   deps.signal?.throwIfAborted();
+   if (!ok) {
+      return null;
    }
    /** @type {string} The reason the GM sees when the delete is approved. */
    const reason = `Replace ${plan.earlier.length} auto walls on ${target.scene.name}, level ${target.level.name}.`
@@ -147,8 +139,6 @@ export async function runAutoWalls(options, deps) {
    const result = {
       placed: plan.data.length,
       replaced: 0,
-      doors: plan.doors,
-      windows: plan.windows,
       gaps: plan.gaps,
    };
    try {
@@ -194,7 +184,7 @@ export function foundryDeps() {
 
 /**
  * The macro API: run auto walls on a scene level in this browser.
- * @param {AutoWallsOptions} [options] - The scene, level, region and whether to ask.
+ * @param {AutoWallsOptions} [options] - The scene, level and region; other keys are ignored.
  * @returns {Promise<AutoWallsResult | null>} What was placed and replaced, or null when the GM cancels.
  * @throws {MarkupError} GM_ONLY, NO_WALLS_FOUND, PLACE_FAILED or a scene, level, background or region code.
  */

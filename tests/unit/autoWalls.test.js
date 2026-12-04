@@ -178,8 +178,6 @@ describe('runAutoWalls', () => {
          sceneName: 'Test Scene',
          levelName: 'Ground',
          walls: 2,
-         doors: 0,
-         windows: 0,
          replaced: 2,
       }, undefined);
       expect(calls).toEqual([
@@ -196,8 +194,6 @@ describe('runAutoWalls', () => {
       expect(result).toEqual({
          placed: 2,
          replaced: 2,
-         doors: 0,
-         windows: 0,
          gaps: 0,
       });
    });
@@ -210,12 +206,12 @@ describe('runAutoWalls', () => {
       expect(writerFor).not.toHaveBeenCalled();
    });
 
-   it('skips the dialog with confirm false', async () => {
+   it('ignores a confirm option and still shows the dialog', async () => {
       /** @type {object} The deps and calls. */
       const { deps, calls } = makeDeps();
       /** @type {object | null} The counts the run returns. */
       const result = await runAutoWalls({ confirm: false }, deps);
-      expect(deps.confirm).not.toHaveBeenCalled();
+      expect(deps.confirm).toHaveBeenCalledTimes(1);
       expect(result.placed).toBe(2);
       expect(calls[0]).toEqual([
          'create',
@@ -256,8 +252,6 @@ describe('runAutoWalls', () => {
       expect(await runAutoWalls({}, deps)).toEqual({
          placed: 2,
          replaced: 0,
-         doors: 0,
-         windows: 0,
          gaps: 0,
          deleteError: 'GATE_DENIED: denied by mapDeletes',
          note: AUTO_WALLS_NOTE,
@@ -280,7 +274,7 @@ describe('runAutoWalls', () => {
             async remove() {},
          },
       });
-      await expect(runAutoWalls({ confirm: false }, deps)).rejects.toMatchObject({
+      await expect(runAutoWalls({}, deps)).rejects.toMatchObject({
          code: 'PLACE_FAILED',
          message: 'PLACE_FAILED: 500 of 1200 walls placed, then: database refused',
       });

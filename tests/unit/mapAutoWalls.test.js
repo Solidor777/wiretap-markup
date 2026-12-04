@@ -69,7 +69,6 @@ describe('map_auto_walls handler', () => {
             10,
             10,
          ],
-         confirm: true,
       });
       expect(seen[0].deps.signal).toBe(signal);
       expect(seen[0].deps.isGM).toBe(true);

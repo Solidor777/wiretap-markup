@@ -141,7 +141,7 @@ describe('earlierAutoWalls', () => {
 });
 
 describe('planAutoWalls', () => {
-   it('marks the data as auto and counts doors, windows and gaps', () => {
+   it('marks the data as auto, counts gaps and counts no doors or windows', () => {
       /** @type {object} The draft: door, secret, window and unknown openings. */
       const draft = makeDraft([
          'door',
@@ -151,8 +151,8 @@ describe('planAutoWalls', () => {
       ]);
       /** @type {object} The plan for an empty scene. */
       const plan = planAutoWalls(makeTarget([]), draft, { windowStyle: 'clear' });
-      expect(plan.doors).toBe(2);
-      expect(plan.windows).toBe(1);
+      expect(plan).not.toHaveProperty('doors');
+      expect(plan).not.toHaveProperty('windows');
       expect(plan.gaps).toBe(1);
       expect(plan.earlier).toEqual([]);
       expect(plan.data.length).toBeGreaterThan(0);
