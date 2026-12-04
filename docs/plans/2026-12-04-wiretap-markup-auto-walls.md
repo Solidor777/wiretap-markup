@@ -324,7 +324,7 @@ export function chunksOf(items: object[], size: number): object[][];
 - `levelWalls`: a wall is `own` only when it carries `flags['wiretap-markup']` and its `source` is not `AUTO_SOURCE`;
   an auto wall is sorted like a hand-made wall (every-level, this-level-alone, or neither).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```js
 // wallData.test.js
@@ -343,10 +343,10 @@ it('sorts an auto wall as hand-made: never its own, counted toward the ask', asy
 });
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/wallData.test.js tests/unit/commit.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement the option, the `levelWalls` change and the exports.
-- [ ] **Step 4: Verify.** `npm test` and `npm run eslint` pass.
-- [ ] **Step 5: Commit** `feat: mark auto walls with source auto; map_commit treats them as hand-made`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/wallData.test.js tests/unit/commit.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement the option, the `levelWalls` change and the exports.
+- [x] **Step 4: Verify.** `npm test` and `npm run eslint` pass.
+- [x] **Step 5: Commit** `feat: mark auto walls with source auto; map_commit treats them as hand-made`.
 
 ### Task 4: runAutoWalls, the plan and the writers
 

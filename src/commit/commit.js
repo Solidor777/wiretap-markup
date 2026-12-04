@@ -1,5 +1,5 @@
 import { MarkupError } from '~/errors.js';
-import { FLAG_SCOPE } from '~/constants.js';
+import { AUTO_SOURCE, FLAG_SCOPE } from '~/constants.js';
 import { commitBlockers, runsToWallData } from '~/commit/wallData.js';
 import { wallsOnLevel } from '~/view/walls.js';
 
@@ -22,11 +22,11 @@ export const OTHER_WALLS_ASK_LIMIT = 20;
 /** @type {number} The most ids a refusal names. */
 const IDS_NAMED_MAX = 10;
 /** @type {number} The most UTF-8 bytes of a failure message the result repeats; Wiretap cuts an error text at 256. */
-const FAILURE_TEXT_MAX = 160;
+export const FAILURE_TEXT_MAX = 160;
 /** @type {TextEncoder} Counts the UTF-8 bytes of a character. */
 const ENCODER = new TextEncoder();
 /** @type {number} The most characters of a delete reason. */
-const REASON_MAX = 500;
+export const REASON_MAX = 500;
 /** @type {string} What the agent does after a delete was refused. */
 const DELETE_NOTE = 'The scene keeps the old and the new walls until the old ones are deleted. '
    + 'Call map_commit again once the user allows it.';
@@ -37,7 +37,7 @@ const DELETE_NOTE = 'The scene keeps the old and the new walls until the old one
  * @param {number} maxBytes - The most UTF-8 bytes the result holds.
  * @returns {string} The longest prefix of whole characters within the limit.
  */
-function cutUtf8(text, maxBytes) {
+export function cutUtf8(text, maxBytes) {
    /** @type {number} The bytes kept so far. */
    let bytes = 0;
    /** @type {string} The characters kept so far. */
@@ -55,13 +55,14 @@ function cutUtf8(text, maxBytes) {
 /**
  * Split the walls of a level into those this module made, the hand-made walls set to this level alone and the hand-made
  * walls that apply to every level (no level, or every level of the scene listed). Those count toward the ask but are
- * never deleted; a hand-made wall listing only some of the levels also applies to other levels, so it is neither
- * counted nor deleted. A wall set to one level is "this level alone" only when the scene has more than one level; on
+ * never deleted. A wall that auto walls placed (flag source `auto`) is hand-made too. A hand-made wall listing only
+ * some of the levels also applies to other levels, so it is neither counted nor deleted. A wall set to one level is
+ * "this level alone" only when the scene has more than one level; on
  * a one-level scene it lists every level. A scene has at least one level.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
- * @returns {{ own: object[], other: object[], everyLevel: object[] }} The walls carrying this module's flag, the
- * hand-made walls of this level alone, and the hand-made walls on every level.
+ * @returns {{ own: object[], other: object[], everyLevel: object[] }} The walls carrying this module's flag with
+ * no auto source, the hand-made walls of this level alone, and the hand-made walls on every level.
  */
 export function levelWalls(scene, levelId) {
    /** @type {string[]} The ids of every level of the scene. */
@@ -73,7 +74,7 @@ export function levelWalls(scene, levelId) {
    /** @type {object[]} The hand-made walls that apply to every level. */
    const everyLevel = [];
    for (const wall of wallsOnLevel(scene, levelId)) {
-      if (wall.flags?.[FLAG_SCOPE]) {
+      if (wall.flags?.[FLAG_SCOPE] && wall.flags[FLAG_SCOPE].source !== AUTO_SOURCE) {
          own.push(wall);
       } else if (wall.levels.size === 0 || sceneLevelIds.every((id) => wall.levels.has(id))) {
          everyLevel.push(wall);
@@ -94,7 +95,7 @@ export function levelWalls(scene, levelId) {
  * @param {number} size - The chunk size.
  * @returns {object[][]} The chunks, in order.
  */
-function chunksOf(items, size) {
+export function chunksOf(items, size) {
    /** @type {object[][]} The consecutive slices of the list. */
    const chunks = [];
    for (let i = 0; i < items.length; i += size) {

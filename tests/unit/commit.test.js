@@ -260,6 +260,36 @@ describe('commitDraft', () => {
       });
    });
 
+   it('sorts an auto wall as hand-made: never its own, counted toward the ask', async () => {
+      /** @type {object[]} Twenty-one walls auto walls placed, set to this level alone. */
+      const walls = [];
+      for (let i = 0; i < 21; i++) {
+         walls.push({
+            ...makeWall(`auto${i}`, false),
+            flags: {
+               'wiretap-markup': {
+                  source: 'auto',
+                  run: 'r1',
+               },
+            },
+         });
+      }
+      /** @type {object} A two-level scene holding the auto walls. */
+      const scene = makeScene(walls, [
+         'L1',
+         'L2',
+      ]);
+      /** @type {{ own: object[], other: object[] }} The walls split by their flag. */
+      const split = levelWalls(scene, 'L1');
+      expect(split.own).toEqual([]);
+      expect(split.other).toHaveLength(21);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await expect(commit(scene, makeDraft(1), core)).rejects.toThrow(/^OTHER_WALLS_ASK: The level has 21 /);
+      await commit(scene, makeDraft(1), core, { userAsked: true });
+      expect(core.calls.some((c) => c.type === 'delete')).toBe(false);
+   });
+
    it('removeOtherWalls deletes the other walls of the level too', async () => {
       /** @type {object} The recording fake core. */
       const core = makeCore();
