@@ -776,14 +776,14 @@ skill was done in Task 2.
   walls button and macro, the wall detector, the draft model, the commit walls, its guide skill and e2e harness (two
   lines, each at most 120 characters).
 
-- [ ] **Step 1:** With the shared resources free, run `npm test` and `npx playwright test`; note the counts.
-- [ ] **Step 2:** Write the files above.
-- [ ] **Step 3: Verify.** `(Get-Content -Raw SK/SKILL.md).Length` prints a number below 20000; no line of the three
+- [x] **Step 1:** With the shared resources free, run `npm test` and `npx playwright test`; note the counts.
+- [x] **Step 2:** Write the files above.
+- [x] **Step 3: Verify.** `(Get-Content -Raw SK/SKILL.md).Length` prints a number below 20000; no line of the three
   skill files is over 120 characters (PowerShell: `Get-Content <file> | Where-Object { $_.Length -gt 120 }` prints
   nothing for each); `rg -n "map_draft" README.md docs/TODO.md SK W/.claude/CLAUDE.md` prints nothing; every tool name,
   argument, code and text in the README and the skill matches `src/` and `lang/en.json`; `npm test` (line width
   included) and `npm run eslint` pass.
-- [ ] **Step 4: Commit** in `R`: `docs: README, progress and TODO for auto walls`. Commit the one line in `W` (Wiretap's
+- [x] **Step 4: Commit** in `R`: `docs: README, progress and TODO for auto walls`. Commit the one line in `W` (Wiretap's
   own `main`, as the earlier skills-table row was) with `docs: the wiretap-markup skill row names map_auto_walls`. The
   plugin files are outside both repositories.
 

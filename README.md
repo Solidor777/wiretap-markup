@@ -1,8 +1,9 @@
 # Wiretap Markup
 
 A Foundry VTT v14 add-on for [Wiretap](https://github.com/Solidor777/wiretap). It gives an AI agent five tools to mark
-up a scene map with walls, doors and windows. A code-made first draft finds the long straight walls and the gaps in
-them, so the agent spends its context on checking and fixing instead of tracing the whole map.
+up a scene map with walls, doors and windows: the agent traces the map with the tools. Auto walls gives a GM a rough
+start by hand: a button, a macro and an agent tool find the long straight walls in the level background and, after a
+confirmation dialog, place them for the GM to finish.
 
 Every tool runs in the GM's browser through Wiretap's plugin API. Nothing runs on a server of its own.
 
@@ -26,13 +27,11 @@ Every tool runs in the GM's browser through Wiretap's plugin API. Nothing runs o
 
 Wiretap lists each tool as `wiretap-markup__<name>` (Claude Code shows `mcp__wiretap__wiretap-markup__<name>`). Every
 tool takes optional `scene` (a scene id; default the viewed scene) and `level` (a level id; default the scene's
-initial level). One level is worked per call, and the draft reads only that level's background image.
+initial level). One level is worked per call, and auto walls reads only that level's background image.
 
 - `map_view`: arguments `area` (`whole`, `nw`, `ne`, `sw` or `se`) or `region` (`[x, y, width, height]` in scene
   pixels), not both; `overlay` (`draft` by default, `walls` or `none`). Result: One PNG of the map with a labelled
   lattice, and `{ scene, level, region, scale, step, overlay, shown }`.
-- `map_draft`: arguments `timeoutMs` (1,000 to 60,000). Result: The working draft is replaced; `{ runs, openings, high,
-  low, sure, work }`. Writes nothing to the scene.
 - `map_edit`: arguments `ops`: 1 to 100 edit operations, applied in order, all or none (the guide skill lists them).
   Result: `{ applied, created, runs, openings }`.
 - `map_check`: arguments `scene` and `level` (both optional). Result: `{ issues, counts, insideSet, more, windowStyle
@@ -40,9 +39,40 @@ initial level). One level is worked per call, and the draft reads only that leve
 - `map_commit`: arguments `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters). Result: `{ created, deleted,
   keptModule, keptOther, progress }`, plus `deleteError` (starting with Wiretap's code, such as `APPROVAL_DENIED` or
   `GATE_DENIED`) and `note` when the old walls could not be deleted.
+- `map_auto_walls`: arguments `region` (`[x, y, width, height]` in scene pixels; the whole scene rectangle by
+  default) and `timeoutMs` (1,000 to 600,000: the time the GM has to answer the dialog). Result: `{ placed, replaced,
+  doors, windows, gaps }` plus `deleteError` and `note`, or `{ cancelled: true }` when the GM cancels. Call it only
+  when the user asks for auto walls; an agent marking up a map on its own traces with the other tools.
 
 Every refusal is an error whose text starts with a code, such as `NO_BACKGROUND: The level has no background image.`.
 Positions are Foundry scene pixels: the canvas including its padding, the numbers wall documents store.
+
+## Auto walls
+
+A rough first set of walls for when you want to finish the map by hand but want something to start with.
+
+- **Button:** a GM sees the **Auto walls** button in the Walls controls. It runs on the viewed scene's initial level
+  and the whole map.
+- **Macro:**
+
+  ```js
+  await game.modules.get('wiretap-markup').api.autoWalls({ sceneId, levelId, region, confirm })
+  ```
+
+  Every option is optional. `sceneId` defaults to the viewed scene and `levelId` to the scene's initial level.
+  `region` is `[x, y, width, height]` in scene pixels, clipped to the scene rectangle; the default is the whole
+  rectangle. `confirm: false` skips the dialog and places the walls at once; any other value asks. The result is
+  `{ placed, replaced, doors, windows, gaps }` plus `deleteError` and `note` when the earlier auto walls could not
+  be deleted, or `null` when the GM cancels the dialog. A refusal is an error whose text starts with a code such as
+  `GM_ONLY`, `NO_WALLS_FOUND`, `PLACE_FAILED`, `REGION_INVALID` or `NO_BACKGROUND`.
+- **Dialog:** a working notice shows while the map is read. Then the dialog names the scene and level, how many walls,
+  doors and windows will be placed and how many walls from an earlier auto walls run will be replaced. It says that
+  other walls stay as they are. **Cancel** is the default button; closing the window cancels too.
+- **Openings:** a gap in a wall that the detector finds is left open: auto walls places no wall there.
+- **Flag:** every wall it places carries `flags['wiretap-markup'].source = 'auto'`.
+- **Second run:** it replaces only the earlier auto walls of the level, or only those inside `region` when you give
+  one (both ends inside the region, edges included). Hand-made walls and walls `map_commit` wrote are never changed
+  or deleted, and `map_commit` treats auto walls as hand-made walls.
 
 ## The guide skill
 
@@ -63,15 +93,18 @@ What you tell the agent always wins over the setting.
 
 ## Permissions
 
-The module writes only through Wiretap's tools, so Wiretap's permission settings apply:
+The agent tools write through Wiretap, so Wiretap's permission settings apply to them:
 
+- The Auto walls button and the macro are the exception: they write as the GM directly, with Foundry's own scene
+  calls. The agent tool `map_auto_walls` writes through Wiretap: it always shows the dialog, and replacing earlier
+  auto walls falls under **Map deletes**, like the other deletes below.
 - Creating walls never asks: Wiretap's write permissions never ask for a create (other gates such as
   `allowUserWrites`, `allowFileUpload` and `allowMacroExecution` can still refuse), and **Map changes** covers
   updates and replaces only, so neither setting stops `map_commit` from creating walls. Deleting the old walls
   falls under **Map deletes** (Ask by default). `map_commit` passes a `reason` that the approval window shows.
-- Every wall the module writes carries `flags['wiretap-markup'] = { run: <run id> }`, plus `opening: <opening id>` on
-  door and window walls. A later commit replaces only walls with that flag and keeps hand-made walls, unless the user
-  asked to remove them.
+- Every wall `map_commit` writes carries `flags['wiretap-markup'] = { run: <run id> }`, plus `opening: <opening id>` on
+  door and window walls. A later commit replaces only walls with that flag that auto walls did not place and keeps
+  hand-made walls, unless the user asked to remove them.
 - With more than 20 hand-made walls on the level, the commit refuses until the user has been asked. Walls set to that
   one level and walls that apply to every level (no level set, or every level of the scene set) count; walls set to
   only some of the levels do not. Walls that apply to every level and walls set to several levels are never deleted
@@ -85,8 +118,8 @@ The module writes only through Wiretap's tools, so Wiretap's permission settings
 - One level per call. The level's background must use the default placement: no offset, scale or rotation, and fit set
   to fill. Tiles and foreground images are not read.
 - The draft lives in the GM's browser until the page is reloaded. Commit it to keep it.
-- The draft is best on plain, high-contrast maps. Dark, busy or textured maps give a weak draft, and tracing by hand
-  can cost less than fixing it.
+- Auto walls is best on plain, high-contrast maps. Dark, busy or textured maps give a weak result. It finds long
+  straight walls and the gaps in them; it does not detect doors or windows, so every opening is left as a gap.
 - Lights are not marked up.
 
 ## Development
