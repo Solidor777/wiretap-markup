@@ -103,8 +103,13 @@ describe('the guide skill', () => {
    });
 });
 
-describe('the guide skill, drafted walls', () => {
-   it('says a drafted wall needs an insert before a split', () => {
-      expect(SKILL).toMatch(/two points, so `insert` an inner point before you `split`/);
+describe('the guide skill, auto walls', () => {
+   it('makes tracing the workflow and offers auto walls only on the user\'s request', () => {
+      expect(SKILL).not.toContain('map_draft');
+      expect(SKILL).toContain('mcp__wiretap__wiretap-markup__map_auto_walls');
+      expect(SKILL).toMatch(/Only when the user asks for auto walls/);
+      expect(SKILL).toMatch(/Never the start of your own markup/);
+      expect(SKILL).toContain('timeoutMs: 300000');
+      expect(SKILL).toMatch(/auto walls count as hand-made walls/);
    });
 });

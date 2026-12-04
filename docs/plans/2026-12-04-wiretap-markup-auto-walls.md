@@ -268,7 +268,7 @@ the spec's Design section (tool name `map_auto_walls`, its arguments `scene`, `l
   toward the 20."
 - Body stays within 120 lines; the frontmatter is unchanged.
 
-- [ ] **Step 1: Write the failing test** in `guideSkill.test.js`: replace the describe "the guide skill, drafted walls"
+- [x] **Step 1: Write the failing test** in `guideSkill.test.js`: replace the describe "the guide skill, drafted walls"
   with:
 
 ```js
@@ -284,10 +284,10 @@ describe('the guide skill, auto walls', () => {
 });
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/guideSkill.test.js`. Expected: FAIL on `map_draft`.
-- [ ] **Step 3:** Rewrite the skill text as above.
-- [ ] **Step 4: Verify.** `npm test` and `npm run eslint` pass.
-- [ ] **Step 5: Commit** `docs: the guide skill makes tracing the workflow and names auto walls as a user request`.
+- [x] **Step 2:** Run `npx vitest run tests/unit/guideSkill.test.js`. Expected: FAIL on `map_draft`.
+- [x] **Step 3:** Rewrite the skill text as above.
+- [x] **Step 4: Verify.** `npm test` and `npm run eslint` pass.
+- [x] **Step 5: Commit** `docs: the guide skill makes tracing the workflow and names auto walls as a user request`.
 
 ### Task 3: Auto-wall marking in the wall data and map_commit
 
