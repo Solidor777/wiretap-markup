@@ -22,7 +22,6 @@ function draftOf(runs) {
       runs,
       nextRun: runs.length + 1,
       nextOpening: 10,
-      source: 'draft',
    };
 }
 

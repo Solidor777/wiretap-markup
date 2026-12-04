@@ -39,9 +39,7 @@ describe('createDraft', () => {
          runs: [],
          nextRun: 1,
          nextOpening: 1,
-         source: 'trace',
       });
-      expect(createDraft('draft').source).toBe('draft');
    });
 
    it('lists the opening kinds per run kind', () => {

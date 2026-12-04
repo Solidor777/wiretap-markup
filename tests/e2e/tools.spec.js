@@ -120,57 +120,36 @@ test.describe('wiretap-markup tools', () => {
       ]);
    });
 
-   test('map_draft drafts the synthetic map at the padded scene positions', async ({ page }) => {
-      /** @type {Awaited<ReturnType<typeof createTestScene>>} The test scene. */
-      const scene = await createTestScene(page, { name: E2E_SCENE_PREFIX + 'Draft' });
-      /** @type {Awaited<ReturnType<typeof callTool>>} The draft result. */
-      const draft = await callTool(client, 'wiretap-markup__map_draft', { scene: scene.id });
-      expect(draft.json).toMatchObject({
-         runs: 7,
-         openings: 1,
-         work: [
-            1000,
-            800,
-         ],
-      });
-      /** @type {Awaited<ReturnType<typeof callTool>>} The north-east quarter with the draft overlay. */
-      const view = await callTool(client, 'wiretap-markup__map_view', {
-         scene: scene.id,
-         area: 'ne',
-      });
-      expect(view.json.shown).toBeGreaterThan(0);
-      // The middle run lies on x = sceneX + 500: a thin region over it shows it, an empty floor region shows nothing.
-      /** @type {Awaited<ReturnType<typeof callTool>>} A thin region over the middle run. */
-      const middle = await callTool(client, 'wiretap-markup__map_view', {
-         scene: scene.id,
-         region: [
-            scene.sceneX + 490,
-            scene.sceneY + 200,
-            20,
-            400,
-         ],
-      });
-      expect(middle.json.shown).toBeGreaterThanOrEqual(1);
-      /** @type {Awaited<ReturnType<typeof callTool>>} A region over empty floor. */
-      const floor = await callTool(client, 'wiretap-markup__map_view', {
-         scene: scene.id,
-         region: [
-            scene.sceneX + 700,
-            scene.sceneY + 250,
-            100,
-            100,
-         ],
-      });
-      expect(floor.json.shown).toBe(0);
-   });
-
    test('map_check lists the unknown opening of the draft and the window style, then none after it is set', async ({
       page,
    }) => {
       await setSetting(page, 'wiretap-markup', 'windowStyle', 'mixed');
       /** @type {Awaited<ReturnType<typeof createTestScene>>} The test scene. */
       const scene = await createTestScene(page, { name: E2E_SCENE_PREFIX + 'Check' });
-      await callTool(client, 'wiretap-markup__map_draft', { scene: scene.id });
+      await callTool(client, 'wiretap-markup__map_edit', {
+         scene: scene.id,
+         ops: [
+            {
+               op: 'add',
+               points: [
+                  scene.sceneX + 100,
+                  scene.sceneY + 100,
+                  scene.sceneX + 900,
+                  scene.sceneY + 100,
+               ],
+            },
+            {
+               op: 'opening',
+               id: 'r1',
+               points: [
+                  scene.sceneX + 300,
+                  scene.sceneY + 100,
+                  scene.sceneX + 340,
+                  scene.sceneY + 100,
+               ],
+            },
+         ],
+      });
       /** @type {Awaited<ReturnType<typeof callTool>>} The first check. */
       const first = await callTool(client, 'wiretap-markup__map_check', { scene: scene.id });
       expect(first.json.windowStyle).toBe('mixed');

@@ -19,9 +19,8 @@ import { pointAtOffset, polylineLength, projectOnPolyline } from '~/draft/geomet
  * @property {RunKind} kind - What the run is.
  * @property {number[]} points - Integer scene coordinates, at least two points.
  * @property {Opening[]} openings - Sorted by `from`, never overlapping.
- * @property {'high' | 'low'} [confidence] - Set only by the detector.
  */
-/** @typedef {{ runs: Run[], nextRun: number, nextOpening: number, source: 'trace' | 'draft' }} Draft */
+/** @typedef {{ runs: Run[], nextRun: number, nextOpening: number }} Draft */
 /**
  * @typedef {{ op: string, id?: string, with?: string, at?: number, points?: number[], kind?: string,
  * style?: string, spaces?: number, inside?: number[] }} EditOp
@@ -106,15 +105,13 @@ function isNumber(value) {
 
 /**
  * Create an empty draft.
- * @param {'trace' | 'draft'} [source] - Whether the agent traces from nothing or edits a code-made draft.
  * @returns {Draft} The empty draft.
  */
-export function createDraft(source = 'trace') {
+export function createDraft() {
    return {
       runs: [],
       nextRun: 1,
       nextOpening: 1,
-      source,
    };
 }
 
@@ -377,9 +374,6 @@ function opSplit(draft, op) {
    const added = addRun(draft, run.kind, newPoints, moved);
    draft.runs.splice(draft.runs.indexOf(added), 1);
    draft.runs.splice(draft.runs.indexOf(run) + 1, 0, added);
-   if (run.confidence) {
-      added.confidence = run.confidence;
-   }
    return [added.id];
 }
 
@@ -480,9 +474,6 @@ function opJoin(draft, op) {
          to: round1(opening.to + shift),
       })),
    );
-   if (a.confidence !== b.confidence) {
-      delete a.confidence;
-   }
    draft.runs.splice(draft.runs.indexOf(b), 1);
    return [];
 }

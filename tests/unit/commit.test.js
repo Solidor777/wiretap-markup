@@ -78,7 +78,6 @@ function makeDraft(count) {
       runs,
       nextRun: count + 1,
       nextOpening: 1,
-      source: 'trace',
    };
 }
 

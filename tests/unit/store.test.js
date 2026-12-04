@@ -9,8 +9,8 @@ describe('draft store', () => {
 
    it('drafts of two scene and level keys stay apart', () => {
       const store = createDraftStore();
-      const first = createDraft('trace');
-      const second = createDraft('draft');
+      const first = createDraft();
+      const second = createDraft();
       store.set(draftKey('s1', 'l1'), first);
       store.set(draftKey('s1', 'l2'), second);
       expect(store.get(draftKey('s1', 'l1'))).toBe(first);

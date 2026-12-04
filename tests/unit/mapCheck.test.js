@@ -52,7 +52,6 @@ describe('map_check', () => {
          ],
          nextRun: 2,
          nextOpening: 2,
-         source: 'draft',
       });
       /** @type {object} The tool result: the issue rows plus the window style. */
       const result = await mapCheckHandler({}, {}, deps);
