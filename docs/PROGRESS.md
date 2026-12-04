@@ -58,3 +58,31 @@ Totals as reported by Claude Code:
 ### Known problems
 
 None open in `OPEN_BUGS.md`. Deferred work is in `TODO.md`.
+
+## Auto walls
+
+The owner's ruling is in `C:/Users/emper/.claude/work/map-markup/user-words.md` (2026-12-03 evening and 2026-12-04):
+turn the draft tool into an automated function that runs from a button, a macro or an agent, where agents marking up on
+their own do not start from it, and end it in a confirmation dialog, for when you want to do it by hand but want
+something to start with.
+
+### What shipped
+
+- `map_draft` is removed, with no alias. Its detector stays and feeds auto walls. The draft model no longer carries
+  `source` or `confidence`.
+- `src/auto/`: `runAutoWalls` finds the level's walls (the whole map or a `region`), asks the GM, places the new walls
+  and replaces only earlier auto walls. Every wall it places carries `flags['wiretap-markup'].source = 'auto'`; openings
+  the detector finds stay gaps, and doors and windows are not detected.
+- The GM-only **Auto walls** button in the Walls controls, the macro
+  `game.modules.get('wiretap-markup').api.autoWalls({ sceneId, levelId, region, confirm })` (`confirm: false` skips the
+  dialog) and the confirmation dialog, whose Cancel button is the default.
+- The agent tool `map_auto_walls` (`region`, `timeoutMs` 1,000 to 600,000), for when the user asks for it. It always
+  shows the dialog and writes through Wiretap's core, so replacing earlier auto walls meets **Map deletes**.
+- `map_commit` treats auto walls as hand-made walls: it keeps them and counts them toward the 20-wall ask.
+- The guide skill, README and the `wiretap:wiretap-markup` codebase skill (with new references `auto-walls.md` and
+  `commit.md`) describe the new state.
+
+### Tests (fresh run)
+
+- Unit: `npm test`, 42 test files, 297 tests, all pass.
+- e2e: `npx playwright test`, 20 tests, all pass.

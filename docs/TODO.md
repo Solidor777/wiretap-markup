@@ -2,11 +2,6 @@
 
 Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker.
 
-## Pending the owner
-
-- Remove `map_draft` if the owner judges, after the comparison, that it does not earn its keep. The other tools stand on
-  their own.
-
 ## Features
 
 - Square and hex grid support (the module is built for gridless maps).
@@ -19,13 +14,12 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
   `closeupDirection` would fit.
 - The `handler: null` placeholder in each tool file, set after the object: write `handler` in the literal.
 
-## map_view and map_draft
+## map_view and the background
 
 - `map_view` and the draw step: no test for `drawView` arguments or the `visibleWalls` numbering; the wall filter for
   `shown` is duplicated.
 - An unreadable background image gives `BACKGROUND_UNREADABLE` for any decode failure; there is no code for a missing
   file versus a corrupt one.
-- `spacePx` in the draft handler has no unit test.
 
 ## Detector
 
