@@ -61,7 +61,7 @@ function autoWallsOf(walls) {
 }
 
 /**
- * Wait for the confirmation dialog, check its text, click one button and return the call's result.
+ * Wait for the confirmation dialog, click one button and return the call's result.
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @param {Promise<unknown>} pending - The call that waits on the dialog.
  * @param {string} selector - The selector of the button to click.
@@ -198,7 +198,7 @@ test.describe('wiretap-markup auto walls', () => {
       const dialogText = await page.locator(DIALOG).innerText({ timeout: POLL_MS });
       expect(dialogText).toContain('Wiretap Markup E2E Auto Button');
       expect(dialogText).toContain('walls will be placed.');
-      expect(dialogText).not.toContain('doors');
+      expect(dialogText).not.toMatch(/doors|windows/i);
       expect(dialogText).toContain('Other walls stay as they are.');
       await page.locator(PLACE_WALLS).click({ timeout: POLL_MS });
       await expect

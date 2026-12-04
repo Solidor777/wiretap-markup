@@ -18,7 +18,7 @@ function autoWall(id, c) {
 }
 
 /**
- * Build a draft of the given number of one-segment wall runs, one door on the first.
+ * Build a draft of the given number of one-segment wall runs with no openings.
  * @param {number} count - The run count.
  * @returns {object} A draft of wall runs.
  */
