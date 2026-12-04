@@ -61,7 +61,9 @@ test.describe('wiretap-markup tools', () => {
          'wiretap-markup__map_view',
          'wiretap-markup__map_edit',
          'wiretap-markup__map_commit',
+         'wiretap-markup__map_auto_walls',
       ]));
+      expect(names).not.toContain('wiretap-markup__map_draft');
       expect(consoleLines.filter((line) => line.includes('registry warning for "wiretap-markup__'))).toEqual([]);
    });
 

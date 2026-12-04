@@ -16,8 +16,8 @@ export const mapAutoWallsTool = {
    definition: {
       name: 'map_auto_walls',
       version: '1.0.0',
-      description: 'Only when the user asks for auto walls: finds walls in the level background, shows the GM a '
-         + 'confirmation dialog and places rough walls for the GM to finish. Never the start of your own markup.',
+      description: 'Only when the user asks for auto walls: finds walls in the level background, the GM confirms, '
+         + 'rough walls follow. Never the start of your own markup.',
       requires: 'api',
       mutates: true,
       inputSchema: {
