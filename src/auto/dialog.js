@@ -24,11 +24,7 @@ export function autoWallsDialogContent(summary, i18n, escape) {
          scene: escape(summary.sceneName),
          level: escape(summary.levelName),
       }),
-      i18n.format('WIRETAP_MARKUP.AutoWalls.Place', {
-         walls: summary.walls,
-         doors: summary.doors,
-         windows: summary.windows,
-      }),
+      i18n.format('WIRETAP_MARKUP.AutoWalls.Place', { walls: summary.walls }),
       i18n.format('WIRETAP_MARKUP.AutoWalls.Replace', { replaced: summary.replaced }),
       i18n.localize('WIRETAP_MARKUP.AutoWalls.Others'),
       i18n.localize('WIRETAP_MARKUP.AutoWalls.Rough'),

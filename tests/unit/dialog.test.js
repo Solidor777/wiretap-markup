@@ -7,13 +7,11 @@ const I18N = {
    localize: (key) => key,
 };
 
-/** @type {{ sceneName: string, levelName: string, walls: number, doors: number, windows: number, replaced: number }} */
+/** @type {{ sceneName: string, levelName: string, walls: number, replaced: number }} A run's summary. */
 const SUMMARY = {
    sceneName: 'Keep',
    levelName: 'Floor',
    walls: 12,
-   doors: 1,
-   windows: 2,
    replaced: 3,
 };
 
@@ -41,8 +39,6 @@ describe('autoWallsDialogContent', () => {
          sceneName: '<b>Keep</b>',
          levelName: 'Floor',
          walls: 12,
-         doors: 0,
-         windows: 0,
          replaced: 3,
       }, I18N, (text) => text.replaceAll('<', '&lt;'));
       expect(html.match(/<p>/g)).toHaveLength(5);
@@ -51,6 +47,19 @@ describe('autoWallsDialogContent', () => {
       expect(html.indexOf('AutoWalls.Place')).toBeLessThan(html.indexOf('AutoWalls.Replace'));
       expect(html.indexOf('AutoWalls.Replace')).toBeLessThan(html.indexOf('AutoWalls.Others'));
       expect(html.indexOf('AutoWalls.Others')).toBeLessThan(html.indexOf('AutoWalls.Rough'));
+   });
+
+   it('gives the Place line the wall count only, with no door or window count', () => {
+      /** @type {{ format: Function, localize: Function }} A localizer that records each format call. */
+      const i18n = {
+         format: vi.fn(I18N.format),
+         localize: I18N.localize,
+      };
+      autoWallsDialogContent(SUMMARY, i18n, (text) => text);
+      /** @type {object | undefined} The data the Place line was formatted with. */
+      const data = i18n.format.mock.calls.find((call) => call[0] === 'WIRETAP_MARKUP.AutoWalls.Place')?.[1];
+      expect(Object.keys(data)).toEqual(['walls']);
+      expect(data.walls).toBe(12);
    });
 });
 

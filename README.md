@@ -41,8 +41,8 @@ initial level). One level is worked per call, and auto walls reads only that lev
   `GATE_DENIED`) and `note` when the old walls could not be deleted.
 - `map_auto_walls`: arguments `region` (`[x, y, width, height]` in scene pixels; the whole scene rectangle by
   default) and `timeoutMs` (1,000 to 600,000: the time the GM has to answer the dialog). Result: `{ placed, replaced,
-  doors, windows, gaps }` plus `deleteError` and `note`, or `{ cancelled: true }` when the GM cancels. Call it only
-  when the user asks for auto walls; an agent marking up a map on its own traces with the other tools.
+  gaps }` plus `deleteError` and `note`, or `{ cancelled: true }` when the GM cancels. Call it only when the user
+  asks for auto walls; an agent marking up a map on its own traces with the other tools.
 
 Every refusal is an error whose text starts with a code, such as `NO_BACKGROUND: The level has no background image.`.
 Positions are Foundry scene pixels: the canvas including its padding, the numbers wall documents store.
@@ -56,18 +56,18 @@ A rough first set of walls for when you want to finish the map by hand but want 
 - **Macro:**
 
   ```js
-  await game.modules.get('wiretap-markup').api.autoWalls({ sceneId, levelId, region, confirm })
+  await game.modules.get('wiretap-markup').api.autoWalls({ sceneId, levelId, region })
   ```
 
   Every option is optional. `sceneId` defaults to the viewed scene and `levelId` to the scene's initial level.
   `region` is `[x, y, width, height]` in scene pixels, clipped to the scene rectangle; the default is the whole
-  rectangle. `confirm: false` skips the dialog and places the walls at once; any other value asks. The result is
-  `{ placed, replaced, doors, windows, gaps }` plus `deleteError` and `note` when the earlier auto walls could not
-  be deleted, or `null` when the GM cancels the dialog. A refusal is an error whose text starts with a code such as
-  `GM_ONLY`, `NO_WALLS_FOUND`, `PLACE_FAILED`, `REGION_INVALID` or `NO_BACKGROUND`.
-- **Dialog:** a working notice shows while the map is read. Then the dialog names the scene and level, how many walls,
-  doors and windows will be placed and how many walls from an earlier auto walls run will be replaced. It says that
-  other walls stay as they are. **Cancel** is the default button; closing the window cancels too.
+  rectangle. The dialog always shows: no option skips it, and other options are ignored. The result is `{ placed,
+  replaced, gaps }` plus `deleteError` and `note` when the earlier auto walls could not be deleted, or `null` when
+  the GM cancels the dialog. A refusal is an error whose text starts with a code such as `GM_ONLY`, `NO_WALLS_FOUND`,
+  `PLACE_FAILED`, `REGION_INVALID` or `NO_BACKGROUND`.
+- **Dialog:** a working notice shows while the map is read. Then the dialog names the scene and level, how many walls
+  will be placed and how many walls from an earlier auto walls run will be replaced. It says that other walls stay as
+  they are. **Cancel** is the default button; closing the window cancels too.
 - **Openings:** a gap in a wall that the detector finds is left open: auto walls places no wall there.
 - **Flag:** every wall it places carries `flags['wiretap-markup'].source = 'auto'`.
 - **Second run:** it replaces only the earlier auto walls of the level, or only those inside `region` when you give

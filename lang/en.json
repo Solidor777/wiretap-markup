@@ -14,7 +14,7 @@
          "Title": "Auto walls",
          "Working": "Auto walls: finding walls in the map background...",
          "Target": "Scene {scene}, level {level}.",
-         "Place": "{walls} walls will be placed, with {doors} doors and {windows} windows.",
+         "Place": "{walls} walls will be placed.",
          "Replace": "{replaced} walls from an earlier auto walls run will be replaced.",
          "Others": "Other walls stay as they are.",
          "Rough": "Auto walls are a rough start: finish them by hand with Foundry's wall tools.",
