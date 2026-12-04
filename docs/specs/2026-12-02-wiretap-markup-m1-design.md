@@ -85,6 +85,10 @@ Positions are in the scene's pixels (gridless).
 The draft is stored as **wall runs** (a straight or bent wall with an id, points, and openings along it), turned into
 Foundry wall segments only on commit.
 
+Wiretap holds each tool's listed definition to an 800-byte guideline, so the listings name no `map_edit` op, opening
+kind, run kind or window style. The guide skill carries them: the ops and their fields, the run and opening kinds, the
+window styles and the `map_check` row kinds.
+
 ### Windows (owner ruling)
 
 - Two kinds: **clear** (blocks movement; sight and light pass) and **close-up** (blocks movement; sight and light pass
@@ -107,7 +111,7 @@ Foundry wall segments only on commit.
 - The agent removes other walls only on the user's instruction.
 - If the scene already has many walls this module did not make, the agent **asks the user** before committing.
   Proposed threshold: more than 20 (my call).
-- Replacing its own walls is a deletion and goes through Wiretap's Maps-deletes permission (ask by default). Under
+- Replacing its own walls is a deletion and goes through Wiretap's Map deletes permission (ask by default). Under
   Always deny, the commit stops and tells the agent to ask the user to change the setting.
 - Backups: the skill tells the agent to back up the scene's walls with Wiretap's `backup_documents` before commit.
 
