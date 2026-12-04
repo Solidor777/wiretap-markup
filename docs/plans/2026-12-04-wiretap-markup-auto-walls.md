@@ -698,9 +698,9 @@ export async function setMapDeletes(page, value: 'allow' | 'ask' | 'deny'): Prom
 - The agent call: `callTool(client, 'wiretap-markup__map_auto_walls', { scene: scene.id, timeoutMs: 60000 })`, started
   without awaiting; click in the page; then await it.
 
-- [ ] **Step 1: Move the helpers** to `tests/e2e/walls.js` and import them in `commit.spec.js`; in `tools.spec.js`'s
+- [x] **Step 1: Move the helpers** to `tests/e2e/walls.js` and import them in `commit.spec.js`; in `tools.spec.js`'s
   registration test, the listed names contain `wiretap-markup__map_auto_walls` and not `wiretap-markup__map_draft`.
-- [ ] **Step 2: Write `tests/e2e/autoWalls.spec.js`** with these tests:
+- [x] **Step 2: Write `tests/e2e/autoWalls.spec.js`** with these tests:
 
 ```js
 test('the Auto walls button places auto walls after Place walls and keeps a hand-made wall', async ({ page }) => {
@@ -730,10 +730,10 @@ test('under Always deny map_auto_walls keeps the earlier auto walls and names th
 });
 ```
 
-- [ ] **Step 3: Verify.** With the shared resources free: `npx playwright test` passes every test (the new spec, the
+- [x] **Step 3: Verify.** With the shared resources free: `npx playwright test` passes every test (the new spec, the
   changed `commit.spec.js` and `tools.spec.js`). Then `npm test`, `npm run eslint`, `npm run build` and
   `npm run check:release` pass.
-- [ ] **Step 4: Commit** `test: e2e for auto walls through the button, the macro and map_auto_walls`.
+- [x] **Step 4: Commit** `test: e2e for auto walls through the button, the macro and map_auto_walls`.
 
 ### Task 8: README, PROGRESS, TODO and the codebase skill
 

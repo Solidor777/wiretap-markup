@@ -2,14 +2,12 @@ import { test, expect } from '@playwright/test';
 import { login } from './fixtures.js';
 import { callTool, connectMcp } from './mcp.js';
 import { startWiretapSidecar, stopWiretapSidecar } from './sidecar.js';
-import { E2E_SCENE_PREFIX, createTestScene, deleteRecordedScenes, viewScene } from './scenes.js';
+import { deleteRecordedScenes } from './scenes.js';
+import { createHandMadeWalls, readWalls, setMapDeletes, viewedScene } from './walls.js';
 import { enableModules, recordWorldState, restoreWorldState, setSetting, useAgentEndpoint } from './worldState.js';
 
 /** @type {number} The longest wait inside an already-loaded page or on the loopback sidecar, in milliseconds. */
 const POLL_MS = 1000;
-
-/** @type {string} The flag scope of this module, the marker of its walls. */
-const FLAG = 'wiretap-markup';
 
 /** @type {string} The selector of Wiretap's approval window root element. */
 const APPROVAL_WINDOW = '.wiretap-write-approval';
@@ -38,42 +36,7 @@ let client;
 /** @type {string | null} The scene the GM page viewed before the running test; null when none. */
 let viewedBefore = null;
 
-/**
- * @typedef {object} WallRow
- * @property {string} id - The wall id.
- * @property {number[]} c - The wall's two end points.
- * @property {number} move - The movement restriction.
- * @property {number} sight - The sight restriction.
- * @property {number} door - The door type.
- * @property {number} dir - The edge direction.
- * @property {number | null} sightRange - The sight proximity threshold; null when the wall has none.
- * @property {{ run: string, opening?: string } | undefined} flag - This module's flag, when the wall carries it.
- */
-
-/**
- * @typedef {object} TestScene
- * @property {string} id - The scene id.
- * @property {number} sceneX - The canvas x of the scene rectangle.
- * @property {number} sceneY - The canvas y of the scene rectangle.
- * @property {string} levelId - The id of the scene's level, the one a commit writes to.
- */
-
-/**
- * Create a prefixed scene and view it, because Foundry deletes placeables only on a drawn canvas.
- * @param {import('@playwright/test').Page} page - The logged-in GM page.
- * @param {string} label - The scene name suffix.
- * @param {number} [extraLevels] - How many levels follow the level a commit writes to.
- * @returns {Promise<TestScene>} The created scene, drawn on the canvas.
- */
-async function viewedScene(page, label, extraLevels = 0) {
-   /** @type {Awaited<ReturnType<typeof createTestScene>>} The new scene. */
-   const scene = await createTestScene(page, {
-      name: E2E_SCENE_PREFIX + label,
-      extraLevels,
-   });
-   await viewScene(page, scene.id);
-   return scene;
-}
+/** @typedef {import('./walls.js').TestScene} TestScene */
 
 /**
  * Add one run along the top of the scene (the first run of the draft, id `r1`), with optional openings.
@@ -103,73 +66,6 @@ async function draftRun(scene, openings = []) {
       ],
    });
    expect(edit.isError, edit.text).toBe(false);
-}
-
-/**
- * Create hand-made walls (no flag) in the scene.
- * @param {import('@playwright/test').Page} page - The logged-in GM page.
- * @param {string} sceneId - The id of the scene that receives the walls.
- * @param {number} count - How many walls to create.
- * @param {string[]} levels - The level ids every wall is set to; empty for walls with no level.
- * @returns {Promise<void>} Resolves once the walls exist.
- */
-async function createHandMadeWalls(page, sceneId, count, levels) {
-   await page.evaluate(
-      async ({ id, total, levelIds }) => {
-         /** @type {object[]} The wall data, one short wall per row. */
-         const data = Array.from({ length: total }, (unused, row) => ({
-            levels: levelIds,
-            c: [
-               300,
-               300 + row * 10,
-               400,
-               300 + row * 10,
-            ],
-         }));
-         await game.scenes.get(id).createEmbeddedDocuments('Wall', data);
-      },
-      {
-         id: sceneId,
-         total: count,
-         levelIds: levels,
-      },
-   );
-}
-
-/**
- * Read the walls of a scene.
- * @param {import('@playwright/test').Page} page - The logged-in GM page.
- * @param {string} sceneId - The id of the scene whose walls are read.
- * @returns {Promise<WallRow[]>} Every wall with the fields the tests compare.
- */
-async function readWalls(page, sceneId) {
-   return page.evaluate(
-      ({ id, scope }) =>
-         game.scenes.get(id).walls.map((wall) => ({
-            id: wall.id,
-            c: [...wall.c],
-            move: wall.move,
-            sight: wall.sight,
-            door: wall.door,
-            dir: wall.dir,
-            sightRange: wall.threshold?.sight ?? null,
-            flag: wall.flags?.[scope],
-         })),
-      {
-         id: sceneId,
-         scope: FLAG,
-      },
-   );
-}
-
-/**
- * Set a Wiretap write permission on the page.
- * @param {import('@playwright/test').Page} page - The logged-in GM page.
- * @param {'allow' | 'ask' | 'deny'} value - The Maps-deletes value.
- * @returns {Promise<void>} Resolves once the setting reads the value.
- */
-async function setMapDeletes(page, value) {
-   await setSetting(page, 'wiretap', 'mapDeletes', value);
 }
 
 test.describe('wiretap-markup map_commit', () => {
