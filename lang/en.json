@@ -1,0 +1,27 @@
+{
+   "WIRETAP_MARKUP": {
+      "Settings": {
+         "WindowStyle": {
+            "Name": "Default window style",
+            "Hint": "Used when you give none: clear (sight and light pass), close-up (pass only near it), or mixed.",
+            "Clear": "Clear",
+            "Closeup": "Close-up",
+            "Mixed": "Mixed (the agent decides)"
+         }
+      },
+      "AutoWalls": {
+         "Tool": "Auto walls",
+         "Title": "Auto walls",
+         "Working": "Auto walls: finding walls in the map background...",
+         "Target": "Scene {scene}, level {level}.",
+         "Place": "{walls} walls will be placed, with {doors} doors and {windows} windows.",
+         "Replace": "{replaced} walls from an earlier auto walls run will be replaced.",
+         "Others": "Other walls stay as they are.",
+         "Rough": "Auto walls are a rough start: finish them by hand with Foundry's wall tools.",
+         "Confirm": "Place walls",
+         "Cancel": "Cancel",
+         "Failed": "Auto walls: {message}",
+         "DeleteFailed": "Auto walls placed the new walls but kept the earlier ones: {error}"
+      }
+   }
+}
