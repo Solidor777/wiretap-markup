@@ -1,3 +1,4 @@
+import { mapAutoWallsTool } from '~/tools/mapAutoWalls.js';
 import { mapCheckTool } from '~/tools/mapCheck.js';
 import { mapCommitTool } from '~/tools/mapCommit.js';
 import { mapEditTool } from '~/tools/mapEdit.js';
@@ -11,4 +12,5 @@ export const MARKUP_TOOLS = [
    mapEditTool,
    mapCheckTool,
    mapCommitTool,
+   mapAutoWallsTool,
 ];

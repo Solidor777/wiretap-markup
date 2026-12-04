@@ -626,7 +626,7 @@ export async function mapAutoWallsHandler(args: { scene?: string, level?: string
   `null` becomes `{ cancelled: true }`.
 - `MARKUP_TOOLS` order: `map_view`, `map_edit`, `map_check`, `map_commit`, `map_auto_walls`.
 
-- [ ] **Step 1: Write the failing tests** (`mapAutoWalls.test.js`):
+- [x] **Step 1: Write the failing tests** (`mapAutoWalls.test.js`):
 
 ```js
 it('runs auto walls with the dialog, the call signal and a ctx.core writer', async () => {
@@ -648,11 +648,11 @@ it('is an api, mutating tool with region and timeoutMs and no confirm argument',
 
   In `mapView.test.js`, the tool-order list gains `map_auto_walls` last. `definitionSize.test.js` then covers the new
   definition (at most 800 bytes) with no change.
-- [ ] **Step 2:** Run `npx vitest run tests/unit/mapAutoWalls.test.js`. Expected: FAIL.
-- [ ] **Step 3:** Implement `src/tools/mapAutoWalls.js` and append it to `MARKUP_TOOLS`.
-- [ ] **Step 4: Verify.** `npm test` (`definitionSize`, `guideSkill` and `register` included) and `npm run eslint` pass;
+- [x] **Step 2:** Run `npx vitest run tests/unit/mapAutoWalls.test.js`. Expected: FAIL.
+- [x] **Step 3:** Implement `src/tools/mapAutoWalls.js` and append it to `MARKUP_TOOLS`.
+- [x] **Step 4: Verify.** `npm test` (`definitionSize`, `guideSkill` and `register` included) and `npm run eslint` pass;
   `npm run build` and `npm run check:release` pass.
-- [ ] **Step 5: Commit** `feat: map_auto_walls runs auto walls for an agent when the user asks`.
+- [x] **Step 5: Commit** `feat: map_auto_walls runs auto walls for an agent when the user asks`.
 
 ### Task 7: e2e: button, macro and agent paths
 
