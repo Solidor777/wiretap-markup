@@ -17,8 +17,8 @@ export const mapCommitTool = {
    definition: {
       name: 'map_commit',
       version: '1.0.0',
-      description: 'Write the draft to the scene as walls, replacing walls this module made before. '
-         + 'Hand-made walls stay unless removeOtherWalls.',
+      description: 'Write the draft to the scene as walls, replacing walls map_commit wrote before. '
+         + 'Hand-made and auto walls stay unless removeOtherWalls.',
       requires: 'api',
       mutates: true,
       inputSchema: {

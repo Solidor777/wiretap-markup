@@ -78,7 +78,7 @@ one scene point [x, y] on the inside of the window.
 
 ## Existing walls
 
-- `map_commit` replaces only the walls this module made before and keeps hand-made walls.
+- `map_commit` replaces only the walls `map_commit` wrote before and keeps hand-made walls.
 - Walls placed by auto walls count as hand-made walls: `map_commit` keeps them and counts them toward the 20.
 - Remove hand-made walls (`removeOtherWalls: true`) only when the user tells you to. Walls that apply to every level (no
   level set, or every level of the scene set) and walls set to several levels are never deleted. On a scene with one

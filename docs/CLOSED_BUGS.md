@@ -1,5 +1,10 @@
 # Closed bugs
 
+- [Wording] Two texts described auto walls as walls this module did not place or did place: the `OTHER_WALLS_ASK`
+  text in `src/commit/commit.js` and the `map_commit` description in `src/tools/mapCommit.js`. `map_commit` treats auto
+  walls as hand-made walls: it counts them toward the ask and keeps them. Fixed: the ask text, the description, the
+  `levelWalls` docstring, the delete reason and the guide skill line say `map_commit` replaces the walls it wrote
+  itself and keeps hand-made and auto walls. Guard: `commit.test.js` pins the ask text and the delete reason.
 - [E2E setup fails on the join screen after the e2e Foundry moved to 14.370] The 14.370 join form names its user
   select `userId` (14.364: `userid`), so `login` in `tests/e2e/fixtures.js` timed out waiting for
   `select[name="userid"]`. Fixed: `login` waits for `select[name="userId"]`; it is the only copy of the selector in
