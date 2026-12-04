@@ -53,12 +53,12 @@ export function cutUtf8(text, maxBytes) {
 }
 
 /**
- * Split the walls of a level into those this module made, the hand-made walls set to this level alone and the hand-made
- * walls that apply to every level (no level, or every level of the scene listed). Those count toward the ask but are
- * never deleted. A wall that auto walls placed (flag source `auto`) is hand-made too. A hand-made wall listing only
- * some of the levels also applies to other levels, so it is neither counted nor deleted. A wall set to one level is
- * "this level alone" only when the scene has more than one level; on
- * a one-level scene it lists every level. A scene has at least one level.
+ * Split the walls of a level into those `map_commit` wrote, the hand-made walls set to this level alone and the
+ * hand-made walls that apply to every level (no level, or every level of the scene listed). Those count toward the
+ * ask but are never deleted. A wall that auto walls placed (flag source `auto`) is hand-made too. A hand-made wall
+ * listing only some of the levels also applies to other levels, so it is neither counted nor deleted. A wall set to
+ * one level is "this level alone" only when the scene has more than one level; on a one-level scene it lists every
+ * level. A scene has at least one level.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
  * @returns {{ own: object[], other: object[], everyLevel: object[] }} The walls carrying this module's flag with
@@ -192,7 +192,7 @@ export async function commitDraft({
    if (handMade > OTHER_WALLS_ASK_LIMIT && !userAsked) {
       throw new MarkupError(
          'OTHER_WALLS_ASK',
-         `The level has ${handMade} walls this module did not make, counting walls that apply to every level `
+         `The level has ${handMade} walls map_commit did not write, counting walls that apply to every level `
             + '(no level set, or all levels of the scene set) but not walls shared by only some levels; '
             + 'ask the user, then call again with userAsked: true.',
       );
@@ -213,9 +213,9 @@ export async function commitDraft({
    const why = (
       reason ??
       (removeOtherWalls
-         ? `Replace ${own.length} walls Wiretap Markup made earlier and remove ${other.length} other walls `
+         ? `Replace ${own.length} walls map_commit wrote earlier and remove ${other.length} other walls `
             + `on ${target.scene.name}, level ${target.level.name}.`
-         : `Replace ${own.length} walls Wiretap Markup made earlier on ${target.scene.name}, `
+         : `Replace ${own.length} walls map_commit wrote earlier on ${target.scene.name}, `
             + `level ${target.level.name}.`)
    ).slice(0, REASON_MAX);
    /** @type {number} The walls deleted so far. */

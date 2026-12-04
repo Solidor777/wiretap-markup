@@ -225,7 +225,7 @@ describe('commitDraft', () => {
       /** @type {object} The delete call. */
       const del = core.calls.find((c) => c.type === 'delete');
       expect(del.input.uuids).toEqual(['Scene.S1.Wall.a']);
-      expect(del.input.reason).toBe('Replace 1 walls Wiretap Markup made earlier on Test Scene, level Ground.');
+      expect(del.input.reason).toBe('Replace 1 walls map_commit wrote earlier on Test Scene, level Ground.');
       expect(result).toMatchObject({
          created: 1,
          deleted: 1,
@@ -373,7 +373,7 @@ describe('commitDraft', () => {
       /** @type {object} The recording fake core. */
       const core = makeCore();
       await expect(commit(makeScene(walls), makeDraft(1), core)).rejects.toThrow(
-         /^OTHER_WALLS_ASK: The level has 21 walls this module did not make, counting walls that apply to every level/,
+         /^OTHER_WALLS_ASK: The level has 21 walls map_commit did not write, counting walls that apply to every level/,
       );
       expect(core.calls).toEqual([]);
    });
@@ -461,7 +461,7 @@ describe('commitDraft', () => {
       });
       expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual(['Scene.S1.Wall.mine']);
       expect(core.calls.find((c) => c.type === 'delete').input.reason).toBe(
-         'Replace 0 walls Wiretap Markup made earlier and remove 1 other walls on Test Scene, level Ground.',
+         'Replace 0 walls map_commit wrote earlier and remove 1 other walls on Test Scene, level Ground.',
       );
       expect(result).toMatchObject({
          deleted: 1,
