@@ -8,12 +8,6 @@ const OUTSIDE_FILL = '#999999';
 /** @type {string} The lattice line colour. */
 const LATTICE_COLOR = 'rgba(255, 0, 255, 0.45)';
 
-/** @type {number[]} The dash pattern of a low-confidence run, in image px. */
-const LOW_CONFIDENCE_DASH = [
-   8,
-   6,
-];
-
 /** @type {number} The line width of a run or a wall, in image px. */
 const RUN_WIDTH = 3;
 
@@ -114,9 +108,7 @@ function drawRuns(pen, runs, toImage) {
    for (const run of runs) {
       pen.strokeStyle = KIND_COLORS[run.kind];
       pen.lineWidth = RUN_WIDTH;
-      pen.setLineDash(run.confidence === 'low' ? LOW_CONFIDENCE_DASH : []);
       strokePolyline(pen, run.points, toImage);
-      pen.setLineDash([]);
       pen.lineWidth = OPENING_WIDTH;
       for (const opening of run.openings) {
          pen.strokeStyle = KIND_COLORS[opening.kind];

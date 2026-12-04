@@ -38,7 +38,6 @@ describe('map_edit', () => {
          runs: 1,
          openings: 0,
       });
-      expect(deps.store.get('S1.L1').source).toBe('trace');
    });
 
    it('keeps a separate draft per scene and level key', async () => {

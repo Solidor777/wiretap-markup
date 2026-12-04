@@ -197,7 +197,6 @@ describe('map_view', () => {
    it('is registered first in the tools list with a read-only DOM definition', () => {
       expect(MARKUP_TOOLS.map((tool) => tool.definition.name)).toEqual([
          'map_view',
-         'map_draft',
          'map_edit',
          'map_check',
          'map_commit',

@@ -73,7 +73,7 @@ export async function mapEditHandler(args, ctx, deps = {
    /** @type {import('~/scene/target.js').MapTarget} The target level. */
    const target = deps.resolve(args);
    /** @type {object} The draft the ops start from. */
-   const current = deps.store.get(target.key) ?? createDraft('trace');
+   const current = deps.store.get(target.key) ?? createDraft();
    /** @type {{ draft: object, created: string[] }} The edited draft and the ids it created. */
    const result = applyEdits(current, args.ops, {
       width: target.canvasSize.width,

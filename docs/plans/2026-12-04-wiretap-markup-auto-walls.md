@@ -196,7 +196,7 @@ export async function detectLevelRuns(
   `[sceneX + 100, sceneY + 100, sceneX + 900, sceneY + 100]`, then `opening` on `r1` from
   `[sceneX + 300, sceneY + 100, sceneX + 340, sceneY + 100]`, kind left unknown); its assertions stay.
 
-- [ ] **Step 1: Write the failing tests** in `tests/unit/detectWalls.test.js` (move the `workSize`, `toSceneRuns` and
+- [x] **Step 1: Write the failing tests** in `tests/unit/detectWalls.test.js` (move the `workSize`, `toSceneRuns` and
   "another aspect" tests from `mapDraft.test.js`, minus `confidence` and `source`), plus:
 
 ```js
@@ -229,15 +229,15 @@ it('detectLevelRuns throws when the signal aborts during detection', ...);      
 
   In `model.test.js`: `createDraft()` equals `{ runs: [], nextRun: 1, nextOpening: 1 }`; delete the
   `createDraft('draft')` assertion. In `mapView.test.js`: the tool-order list is the four names above.
-- [ ] **Step 2:** Run `npx vitest run tests/unit/detectWalls.test.js tests/unit/model.test.js`. Expected: FAIL
+- [x] **Step 2:** Run `npx vitest run tests/unit/detectWalls.test.js tests/unit/model.test.js`. Expected: FAIL
   (`detectWalls.js` does not exist; `createDraft()` still has `source`).
-- [ ] **Step 3:** Create `src/auto/detectWalls.js`; change `model.js`, `render.js`, `src/tools/index.js` and the
+- [x] **Step 3:** Create `src/auto/detectWalls.js`; change `model.js`, `render.js`, `src/tools/index.js` and the
   fixtures named under Files; recycle `src/tools/mapDraft.js` and `tests/unit/mapDraft.test.js` with `trash`.
-- [ ] **Step 4: Verify.** `npm test` passes; `npm run eslint` reports 0 errors and 0 warnings;
+- [x] **Step 4: Verify.** `npm test` passes; `npm run eslint` reports 0 errors and 0 warnings;
   `rg -n "map_draft|mapDraft|summarize|LOW_CONFIDENCE|createDraft\('" src tests` prints nothing. With the shared
   resources free: `npx playwright test tests/e2e/tools.spec.js` passes every test; then `npm run build` and
   `npm run check:release` pass.
-- [ ] **Step 5: Commit** `refactor: remove map_draft and keep its detection in src/auto/detectWalls.js`.
+- [x] **Step 5: Commit** `refactor: remove map_draft and keep its detection in src/auto/detectWalls.js`.
 
 ### Task 2: Guide skill: agents trace by hand
 
