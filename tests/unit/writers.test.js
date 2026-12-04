@@ -14,7 +14,7 @@ describe('foundryWriter', () => {
             calls.push(['delete', ...args]);
          },
       };
-      /** @type {object} The writer. */
+      /** @type {object} The writer over the fake scene. */
       const writer = foundryWriter(scene);
       await writer.create([{ c: [
          0,
@@ -62,7 +62,7 @@ describe('coreWriter', () => {
             calls.push(['delete', input]);
          },
       };
-      /** @type {object} The writer. */
+      /** @type {object} The writer over the fake core. */
       const writer = coreWriter(core, { uuid: 'Scene.S1' }, 'Because.');
       await writer.create([{ c: [
          0,
