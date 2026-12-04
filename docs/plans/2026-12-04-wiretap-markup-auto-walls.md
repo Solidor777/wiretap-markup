@@ -432,7 +432,7 @@ export async function runAutoWalls(options: AutoWallsOptions, deps: AutoWallsDep
   10. Return `{ placed: data.length, replaced: <walls deleted>, doors, windows, gaps }` plus `deleteError` and `note`
       when set.
 
-- [ ] **Step 1: Write the failing tests** (fake deps: `resolve` returns a target over a fake scene with `walls` and
+- [x] **Step 1: Write the failing tests** (fake deps: `resolve` returns a target over a fake scene with `walls` and
   `levels`; `detect` returns a fixed draft; `writer` records calls):
 
 ```js
@@ -468,11 +468,11 @@ it('creates in chunks of 500 and names how far it got when a create fails', ...)
 it('passes the region to detection and replaces only earlier auto walls inside it', ...);
 ```
 
-- [ ] **Step 2:** Run `npx vitest run tests/unit/autoPlan.test.js tests/unit/writers.test.js
+- [x] **Step 2:** Run `npx vitest run tests/unit/autoPlan.test.js tests/unit/writers.test.js
   tests/unit/autoWalls.test.js`. Expected: FAIL (modules missing).
-- [ ] **Step 3:** Implement the three files.
-- [ ] **Step 4: Verify.** `npm test` and `npm run eslint` pass.
-- [ ] **Step 5: Commit** `feat: auto walls finds, confirms, places and replaces only its own walls`.
+- [x] **Step 3:** Implement the three files.
+- [x] **Step 4: Verify.** `npm test` and `npm run eslint` pass.
+- [x] **Step 5: Commit** `feat: auto walls finds, confirms, places and replaces only its own walls`.
 
 ### Task 5: Dialog, Walls button and macro API
 
