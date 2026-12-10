@@ -27,7 +27,8 @@ const FLAG = 'wiretap-markup';
  */
 
 /**
- * Create a prefixed scene and view it, because Foundry deletes placeables only on a drawn canvas.
+ * Create a prefixed scene and view it: the Auto walls button names no scene and works on the viewed one, and the tests
+ * that pause the render loop stop the drawn canvas's ticker.
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @param {string} label - The scene name suffix.
  * @param {number} [extraLevels] - How many levels follow the level a commit writes to.

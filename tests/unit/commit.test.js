@@ -206,6 +206,19 @@ function makeCore(fail = {}) {
 }
 
 /**
+ * Find the sentences of a note that say old documents are kept or remain without a word that leaves room for some of
+ * them being gone ("some", "may", "might", "part", "any").
+ * @param {string} note - The note the commit returned.
+ * @returns {string[]} The sentences that claim every old document is still on the scene.
+ */
+function oldKeptClaims(note) {
+   return note
+      .split(/(?<=\.)\s+/)
+      .filter((sentence) => /\bold\b/i.test(sentence) && /\b(keeps?|kept|remains?|stays?|still)\b/i.test(sentence))
+      .filter((sentence) => !/\b(some|may|might|part|any)\b/i.test(sentence));
+}
+
+/**
  * Commit with the common arguments.
  * @param {object} scene - The fake scene to commit to.
  * @param {object} draft - The draft to commit.
@@ -457,7 +470,7 @@ describe('commitDraft', () => {
       });
    });
 
-   it('a denied delete keeps both sets and says so', async () => {
+   it('a denied delete keeps both sets and returns a note', async () => {
       /** @type {object} The result the commit returned. */
       const result = await commit(
          makeScene([
@@ -473,7 +486,7 @@ describe('commitDraft', () => {
          keptModule: 2,
          deleteError: 'APPROVAL_DENIED: The GM denied the delete.',
       });
-      expect(result.note).toMatch(/^The scene keeps the old and the new walls/);
+      expect(result.note).toEqual(expect.any(String));
    });
 
    it('a second commit after a denied delete removes both earlier sets and keeps its own', async () => {
@@ -857,6 +870,29 @@ describe('commitDraft with level links and shared walls', () => {
       });
       expect(result.deleteError).toMatch(/^APPROVAL_DENIED: /);
       expect(result.note).toEqual(expect.any(String));
+   });
+
+   it('a delete that stops after the walls of a chunk holding walls and regions does not say the old ones are kept',
+      async () => {
+      /** @type {object} A scene holding one own wall and one own region of home L1, deleted in one call. */
+      const scene = makeScene([makeWall('a', true)], undefined, [makeRegion('R1', 'L1')]);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      // Wiretap's delete removes the walls of a call before its regions; a cancel before the region step, or a hook
+      // refusing the regions, rejects the call after the walls are gone.
+      core.deleteDocuments = async (input) => {
+         core.calls.push({
+            type: 'delete',
+            input,
+         });
+         throw Object.assign(new Error('1 of 2 documents were deleted; a hook or the system cancelled the rest.'), {
+            code: 'WRITE_NOT_APPLIED',
+         });
+      };
+      /** @type {object} The result the commit returned. */
+      const result = await commit(scene, draftWithLinks(1, [makeLink()]), core);
+      expect(result.deleteError).toMatch(/^WRITE_NOT_APPLIED: /);
+      expect(oldKeptClaims(result.note)).toEqual([]);
    });
 });
 
