@@ -3,11 +3,12 @@ import { polylineLength, slicePolyline } from '~/draft/geometry.js';
 
 /**
  * @typedef {object} WallOptions
- * @property {string} levelId - The level every wall is written to.
+ * @property {string} levelId - The level a run with no `levels` is written to.
  * @property {number} gridSize - The scene's pixels per space.
  * @property {number} distance - The grid distance units per space.
  * @property {'clear' | 'closeup' | 'mixed'} windowStyle - The Default window style setting.
  * @property {'auto'} [source] - Marks every wall's flag with this source.
+ * @property {string} [home] - The home level named in every wall's flag: the level whose draft owns the wall.
  */
 
 /** @typedef {{ move: number, sight: number, light: number, sound: number }} Restrictions */
@@ -103,18 +104,38 @@ export function commitBlockers(runs, windowStyle) {
 }
 
 /**
- * Build a wall's module flag value; the source, when given, comes first.
+ * List the levels a run's walls are written to. A run marked `all` is written in Foundry's every-level form, no level
+ * set (`FV/common/documents/wall.mjs:57`, a `SceneLevelsSetField`); a run with no levels is on its home level only.
+ * @param {import('~/draft/model.js').Run} run - The draft run, with its optional `levels`.
+ * @param {string} levelId - The home level of the run's draft.
+ * @returns {string[]} The wall `levels` value: empty for `all`, the run's list, else the home level alone.
+ */
+export function wallLevels(run, levelId) {
+   if (run.levels === 'all') {
+      return [];
+   }
+   return run.levels ?? [levelId];
+}
+
+/**
+ * Build a wall's module flag value: the source, then the home level, each only when given, then the run and opening.
  * @param {{ run: string, opening?: string }} flag - The run, and the opening on an opening piece.
- * @param {WallOptions} options - The scene facts; `source` marks the flag.
- * @returns {{ source?: string, run: string, opening?: string }} The flag value.
+ * @param {WallOptions} options - The scene facts; `source` and `home` mark the flag.
+ * @returns {{ source?: string, home?: string, run: string, opening?: string }} The flag value.
  */
 function flagOf(flag, options) {
-   return options.source === undefined
-      ? flag
-      : {
-         source: options.source,
-         ...flag,
-      };
+   /** @type {{ source?: string, home?: string }} The marks that come before the run. */
+   const marks = {};
+   if (options.source !== undefined) {
+      marks.source = options.source;
+   }
+   if (options.home !== undefined) {
+      marks.home = options.home;
+   }
+   return {
+      ...marks,
+      ...flag,
+   };
 }
 
 /**
@@ -122,11 +143,11 @@ function flagOf(flag, options) {
  * @param {number[]} segment - The two end points, `[x1, y1, x2, y2]`.
  * @param {Partial<Restrictions> & { door?: number, dir?: number, threshold?: object }} fields - The restriction,
  * door, direction and threshold values of the wall.
- * @param {{ source?: string, run: string, opening?: string }} flag - The module flag value.
- * @param {string} levelId - The level the wall belongs to.
+ * @param {{ source?: string, home?: string, run: string, opening?: string }} flag - The module flag value.
+ * @param {string[]} levels - The levels the wall belongs to; empty for every level.
  * @returns {object | null} The wall data, or null for a zero-length wall.
  */
-function makeWall(segment, fields, flag, levelId) {
+function makeWall(segment, fields, flag, levels) {
    /** @type {number[]} The ends rounded to integers. */
    const c = segment.map(Math.round);
    if (c[0] === c[2] && c[1] === c[3]) {
@@ -135,7 +156,7 @@ function makeWall(segment, fields, flag, levelId) {
    /** @type {object} The wall document data. */
    const wall = {
       c,
-      levels: [levelId],
+      levels,
       move: fields.move,
       sight: fields.sight,
       light: fields.light,
@@ -247,11 +268,13 @@ function openingWalls(run, opening, options) {
    }
    /** @type {number[]} The opening's points along the run. */
    const points = slicePolyline(run.points, opening.from, opening.to);
-   /** @type {{ source?: string, run: string, opening: string }} The module flag value. */
+   /** @type {{ source?: string, home?: string, run: string, opening: string }} The module flag value. */
    const flag = flagOf({
       run: run.id,
       opening: opening.id,
    }, options);
+   /** @type {string[]} The levels the opening's walls are written to. */
+   const levels = wallLevels(run, options.levelId);
    /** @type {(string | undefined)} The window style, from the opening or the setting. */
    const style = opening.style ?? (options.windowStyle === 'closeup' ? 'closeup' : 'clear');
    /** @type {number} The close-up distance in grid distance units. */
@@ -264,7 +287,7 @@ function openingWalls(run, opening, options) {
        * @param {object} fields - The wall fields.
        * @returns {object | null} The wall data.
        */
-      const make = (fields) => makeWall(segment, fields, flag, options.levelId);
+      const make = (fields) => makeWall(segment, fields, flag, levels);
       if (opening.kind === 'window') {
          walls.push(...windowWalls(segment, opening, style, threshold, make));
       } else {
@@ -278,7 +301,8 @@ function openingWalls(run, opening, options) {
 }
 
 /**
- * Turn draft runs into Foundry wall data: each run is cut at its openings, each piece at its bends.
+ * Turn draft runs into Foundry wall data: each run is cut at its openings, each piece at its bends. A shared run is
+ * written once, each wall listing the run's levels.
  * @param {import('~/draft/model.js').Run[]} runs - The draft runs; no opening is `unknown`.
  * @param {WallOptions} options - The scene facts and the window style setting.
  * @returns {object[]} The wall data, in run order, then along each run.
@@ -291,6 +315,8 @@ export function runsToWallData(runs, options) {
       const length = polylineLength(run.points);
       /** @type {number} The offset the next plain piece starts at. */
       let cursor = 0;
+      /** @type {string[]} The levels the run's walls are written to. */
+      const levels = wallLevels(run, options.levelId);
       /**
        * Add the plain run piece between two offsets.
        * @param {number} from - The start offset.
@@ -306,7 +332,7 @@ export function runsToWallData(runs, options) {
                segment,
                RUN_RESTRICTIONS[run.kind],
                flagOf({ run: run.id }, options),
-               options.levelId,
+               levels,
             ));
          }
       };
