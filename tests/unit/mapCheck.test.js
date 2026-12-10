@@ -121,6 +121,82 @@ describe('map_check', () => {
       expect(far.counts.shared).toBe(0);
    });
 
+   it('checks links against the scene level ids and the committed walls of each level', async () => {
+      /** @type {ReturnType<typeof makeDeps>} Deps whose scene holds wall W1 on level L2 only; run r1 lies apart. */
+      const deps = makeDeps();
+      /** @type {object} The resolved target, kept so its scene can hold a committed wall. */
+      const target = deps.resolve();
+      target.scene.walls = [{
+         id: 'W1',
+         c: [
+            150,
+            50,
+            150,
+            250,
+         ],
+         move: 20,
+         door: 0,
+         levels: new Set(['L2']),
+      }];
+      deps.resolve = () => target;
+      deps.store.set('S1.L1', draftOf([flatWall('r1', 900)], [
+         {
+            id: 'k1',
+            points: [
+               100,
+               100,
+               200,
+               100,
+               200,
+               200,
+               100,
+               200,
+            ],
+            levels: [
+               'L1',
+               'L2',
+            ],
+            kind: 'stairs',
+         },
+         {
+            id: 'k2',
+            points: [
+               600,
+               600,
+               700,
+               600,
+               700,
+               700,
+               600,
+               700,
+            ],
+            levels: [
+               'L1',
+               'LX',
+            ],
+            kind: 'stairs',
+         },
+      ]));
+      /** @type {object} The result: k2 names a level the scene lacks; W1 crosses k1 on L2. */
+      const result = await mapCheckHandler({}, {}, deps);
+      expect(result.issues).toContainEqual([
+         'link-levels',
+         'k2',
+      ]);
+      expect(result.issues).not.toContainEqual([
+         'link-levels',
+         'k1',
+      ]);
+      expect(result.counts['link-levels']).toBe(1);
+      expect(result.issues).toContainEqual([
+         'link-wall',
+         'k1',
+         'L2',
+         'W1',
+      ]);
+      expect(result.counts['link-wall']).toBe(1);
+   });
+
    it('returns the report with the window style', async () => {
       /** @type {ReturnType<typeof makeDeps>} Deps, store filled below. */
       const deps = makeDeps();
