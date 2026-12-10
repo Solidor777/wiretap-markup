@@ -31,7 +31,7 @@ export function openingsAsGaps(draft) {
  * Tell whether a point lies inside a region, edges included.
  * @param {number} x - The point's x in scene px.
  * @param {number} y - The point's y in scene px.
- * @param {import('~/view/plan.js').Region} region - The rectangle the point is tested against.
+ * @param {import('~/scene/target.js').Region} region - The rectangle the point is tested against.
  * @returns {boolean} True when the point is inside or on the edge.
  */
 function inside(x, y, region) {
@@ -42,7 +42,8 @@ function inside(x, y, region) {
  * List the walls auto walls placed earlier on a level.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
- * @param {import('~/view/plan.js').Region} [region] - When given, only walls with both ends inside it, edges included.
+ * @param {import('~/scene/target.js').Region} [region] - When given, only walls with both ends inside it, edges
+ * included.
  * @returns {object[]} The walls placed by an earlier auto walls run that the new run replaces.
  */
 export function earlierAutoWalls(scene, levelId, region) {
@@ -59,7 +60,7 @@ export function earlierAutoWalls(scene, levelId, region) {
  * Plan an auto walls run: the walls to create and the earlier auto walls they replace.
  * @param {import('~/scene/target.js').MapTarget} target - The resolved scene and level.
  * @param {import('~/draft/model.js').Draft} draft - The detected draft.
- * @param {{ windowStyle: string, region?: import('~/view/plan.js').Region }} options - The Default window style
+ * @param {{ windowStyle: string, region?: import('~/scene/target.js').Region }} options - The Default window style
  * setting and, for a region run, the clipped region the detector read.
  * @returns {AutoWallsPlan} The data, the gap count and the walls to replace.
  */

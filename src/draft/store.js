@@ -10,8 +10,9 @@ export function draftKey(sceneId, levelId) {
 
 /**
  * Create a store that keeps one working draft per key.
- * @returns {{ get: (key: string) => (object | undefined), set: (key: string, draft: object) => void }} An object
- * with get and set over an in-memory map.
+ * @returns {{ get: (key: string) => (object | undefined), set: (key: string, draft: object) => void,
+ * forScene: (sceneId: string) => { levelId: string, draft: object }[] }} An object with get, set and forScene over
+ * an in-memory map.
  */
 export function createDraftStore() {
    /** @type {Map<string, object>} The drafts by key. */
@@ -22,6 +23,21 @@ export function createDraftStore() {
       },
       set(key, draft) {
          drafts.set(key, draft);
+      },
+      forScene(sceneId) {
+         /** @type {string} The key prefix of the scene's drafts. */
+         const prefix = `${sceneId}.`;
+         /** @type {{ levelId: string, draft: object }[]} The scene's drafts, in insertion order. */
+         const found = [];
+         for (const [key, draft] of drafts) {
+            if (key.startsWith(prefix)) {
+               found.push({
+                  levelId: key.slice(prefix.length),
+                  draft,
+               });
+            }
+         }
+         return found;
       },
    };
 }

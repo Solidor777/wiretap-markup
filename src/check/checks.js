@@ -1,11 +1,12 @@
 import { pointAtOffset, polylineLength, projectOnPolyline, slicePolyline } from '~/draft/geometry.js';
 import { blockSegment, cellAt, components, createRaster } from '~/check/raster.js';
+import { linkRows, sharedRows } from '~/check/levelChecks.js';
 
 /** @typedef {(string | number)[]} IssueRow */
 /**
  * @typedef {object} CheckReport
  * @property {IssueRow[]} issues - At most `ISSUE_ROWS_MAX` rows, in the order unknown, loose, unhosted, sealed, leak,
- * inside.
+ * inside, link-levels, link-wall, shared.
  * @property {Record<string, number>} counts - The number of rows of each kind found, left-out rows included.
  * @property {number} insideSet - The windows that received an `inside` point.
  * @property {boolean} more - True when rows were left out.
@@ -29,6 +30,9 @@ const ROW_KINDS = [
    'sealed',
    'leak',
    'inside',
+   'link-levels',
+   'link-wall',
+   'shared',
 ];
 /** @type {string[]} The opening kinds that block movement when shut. */
 const SHUT_BLOCKERS = [
@@ -354,13 +358,15 @@ function shutRows(draft, raster) {
 }
 
 /**
- * Check a draft for likely mistakes. Sets `inside` on the windows it can place, so the draft is changed.
+ * Check a draft for likely mistakes, its level links and the runs it shares with other levels' drafts. Sets
+ * `inside` on the windows it can place, so the draft is changed.
  * @param {import('~/draft/model.js').Draft} draft - The draft; windows without `inside` may receive it.
  * @param {import('~/scene/target.js').MapTarget} target - The resolved target: its rectangle and space size.
+ * @param {import('~/check/levelChecks.js').LevelContext} context - The level context of the link and shared rows.
  * @returns {CheckReport} The rows (at most `ISSUE_ROWS_MAX`), the count of each row kind, the number of inside
  * points set and whether rows were left out.
  */
-export function runChecks(draft, target) {
+export function runChecks(draft, target, context) {
    /** @type {number} The weld distance in scene px. */
    const weld = Math.max(WELD_MIN, target.gridSize / WELD_PER_SPACE);
    /** @type {RunEnd[]} The run ends. */
@@ -417,6 +423,11 @@ export function runChecks(draft, target) {
    const shutResult = shutRows(draft, shut);
    rows.leak = shutResult.leaks;
    rows.inside = shutResult.insides;
+   /** @type {{ levels: IssueRow[], walls: IssueRow[] }} The rows of the level links. */
+   const links = linkRows(draft, context);
+   rows['link-levels'] = links.levels;
+   rows['link-wall'] = links.walls;
+   rows.shared = sharedRows(draft, context);
    /** @type {IssueRow[]} Every row, in report order. */
    const all = ROW_KINDS.flatMap((kind) => rows[kind]);
    return {

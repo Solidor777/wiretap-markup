@@ -96,7 +96,7 @@ export async function runAutoWalls(options, deps) {
    });
    /** @type {unknown} The notice handle. */
    const handle = deps.notice.start();
-   /** @type {{ draft: import('~/draft/model.js').Draft, region: import('~/view/plan.js').Region }} The detection. */
+   /** @type {{ draft: import('~/draft/model.js').Draft, region: import('~/scene/target.js').Region }} The detection. */
    let found;
    try {
       await deps.paint();

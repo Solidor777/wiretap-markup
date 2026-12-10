@@ -7,6 +7,10 @@
             "Clear": "Clear",
             "Closeup": "Close-up",
             "Mixed": "Mixed (the agent decides)"
+         },
+         "MergeTolerance": {
+            "Name": "Merge tolerance",
+            "Hint": "In grid spaces: how close runs on two levels must lie for map_check to suggest one shared wall."
          }
       },
       "AutoWalls": {

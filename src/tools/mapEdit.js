@@ -14,7 +14,7 @@ export const mapEditTool = {
    definition: {
       name: 'map_edit',
       version: '1.0.0',
-      description: 'Edit the markup draft by run id. Ops apply in order, all or none.',
+      description: 'Edit draft.',
       requires: 'api',
       mutates: false,
       inputSchema: {
@@ -46,6 +46,11 @@ export const mapEditTool = {
                         maxItems: 2,
                         items: { type: 'number' },
                      },
+                     levels: {
+                        type: 'array',
+                        maxItems: 50,
+                        items: { type: 'string' },
+                     },
                   },
                   required: ['op'],
                },
@@ -63,8 +68,8 @@ export const mapEditTool = {
  * @param {{ scene?: string, level?: string, ops: object[] }} args - The tool arguments.
  * @param {object} ctx - The Wiretap handler context; unused.
  * @param {MapEditDeps} [deps] - The target resolver and the draft store.
- * @returns {Promise<{ applied: number, created: string[], runs: number, openings: number }>} The counts and the ids
- * the ops created.
+ * @returns {Promise<{ applied: number, created: string[], runs: number, openings: number, links: number }>} The
+ * counts and the ids the ops created.
  */
 export async function mapEditHandler(args, ctx, deps = {
    resolve: resolveTarget,
@@ -79,6 +84,8 @@ export async function mapEditHandler(args, ctx, deps = {
       width: target.canvasSize.width,
       height: target.canvasSize.height,
       gridSize: target.gridSize,
+      levelId: target.levelId,
+      levelIds: target.scene.levels.map((level) => level.id),
    });
    deps.store.set(target.key, result.draft);
    return {
@@ -86,6 +93,7 @@ export async function mapEditHandler(args, ctx, deps = {
       created: result.created,
       runs: result.draft.runs.length,
       openings: countOpenings(result.draft),
+      links: result.draft.links.length,
    };
 }
 

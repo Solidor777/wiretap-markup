@@ -90,6 +90,7 @@ test.describe('wiretap-markup tools', () => {
          created: ['r1'],
          runs: 1,
          openings: 0,
+         links: 0,
       });
       /** @type {Awaited<ReturnType<typeof callTool>>} The whole-scene view. */
       const view = await callTool(client, 'wiretap-markup__map_view', { scene: scene.id });
@@ -100,8 +101,7 @@ test.describe('wiretap-markup tools', () => {
             1000,
             800,
          ],
-         overlay: 'draft',
-         shown: 1,
+         overlays: [],
       });
       expect(view.images).toHaveLength(1);
       expect(view.images[0].mimeType).toBe('image/png');

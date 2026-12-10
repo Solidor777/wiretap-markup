@@ -64,8 +64,10 @@ function recordScene(world, id) {
 }
 
 /**
- * Create a scene whose first level has the given image as its background, with valid data only, then check that the
- * level holds the background. The extra levels have no background.
+ * Create an inactive scene whose first level has the given image as its background, with valid data only, then check
+ * that the level holds the background. The scene is created with `active: false` because Foundry activates a created
+ * scene when none is active, and a drawn canvas holds the page past the 1,000 ms waits. The extra levels have no
+ * background unless `backgroundOnEveryLevel` is set.
  * @param {import('@playwright/test').Page} page - The logged-in GM page.
  * @param {object} options - The scene to create.
  * @param {string} options.name - The scene name; it starts with `E2E_SCENE_PREFIX`.
@@ -74,9 +76,11 @@ function recordScene(world, id) {
  * @param {number} [options.height] - The scene height in pixels.
  * @param {number} [options.gridSize] - The grid size in pixels.
  * @param {number} [options.padding] - The scene padding as a fraction of the size.
- * @param {number} [options.extraLevels] - How many levels without a background follow the first level.
- * @returns {Promise<{ id: string, uuid: string, sceneX: number, sceneY: number, levelId: string }>} The scene id and
- * uuid, the canvas position of the scene rectangle and the id of its level.
+ * @param {number} [options.extraLevels] - How many levels follow the first level.
+ * @param {boolean} [options.backgroundOnEveryLevel] - True to give every extra level the first level's background.
+ * @returns {Promise<{ id: string, uuid: string, sceneX: number, sceneY: number, levelId: string, levelIds: string[] }>}
+ * The scene id and uuid, the canvas position of the scene rectangle, the id of its first level and every level id in
+ * creation order.
  */
 export async function createTestScene(
    page,
@@ -88,6 +92,7 @@ export async function createTestScene(
       gridSize = 50,
       padding = 0.25,
       extraLevels = 0,
+      backgroundOnEveryLevel = false,
    },
 ) {
    /** @type {{ id: string, world: string }} The new scene's id and its world. */
@@ -96,6 +101,7 @@ export async function createTestScene(
          /** @type {Scene} The new scene. */
          const scene = await Scene.implementation.create({
             name: data.name,
+            active: false,
             width: data.width,
             height: data.height,
             padding: data.padding,
@@ -110,7 +116,10 @@ export async function createTestScene(
                   name: 'Floor',
                   background: { src: data.background },
                },
-               ...Array.from({ length: data.extraLevels }, (unused, row) => ({ name: `Upper ${row + 1}` })),
+               ...Array.from({ length: data.extraLevels }, (unused, row) => ({
+                  name: `Upper ${row + 1}`,
+                  ...(data.backgroundOnEveryLevel ? { background: { src: data.background } } : {}),
+               })),
             ],
          });
          return {
@@ -126,10 +135,14 @@ export async function createTestScene(
          gridSize,
          padding,
          extraLevels,
+         backgroundOnEveryLevel,
       },
    );
    recordScene(created.world, created.id);
-   /** @type {{ uuid: string, sceneX: number, sceneY: number, levelId: string, src: string | null }} The read-back. */
+   /**
+    * @type {{ uuid: string, sceneX: number, sceneY: number, levelId: string, levelIds: string[], src: string | null }}
+    * The read-back.
+    */
    const found = await page.evaluate((id) => {
       /** @type {Scene} The scene read back. */
       const scene = game.scenes.get(id);
@@ -138,6 +151,9 @@ export async function createTestScene(
          sceneX: scene.dimensions.sceneX,
          sceneY: scene.dimensions.sceneY,
          levelId: scene.initialLevel.id,
+         // The collection keeps creation order; Foundry's firstLevel reads it the same way
+         // (FV/common/documents/scene.mjs:265).
+         levelIds: [...scene.levels.keys()],
          src: scene.initialLevel.background.src ?? null,
       };
    }, created.id);
@@ -150,6 +166,7 @@ export async function createTestScene(
       sceneX: found.sceneX,
       sceneY: found.sceneY,
       levelId: found.levelId,
+      levelIds: found.levelIds,
    };
 }
 
