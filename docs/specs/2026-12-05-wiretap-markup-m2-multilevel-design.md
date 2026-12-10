@@ -92,8 +92,10 @@ Anti-goals: a re-commit that deletes walls or regions the GM made by hand; a sha
 ### 6.4 Merge suggestions
 
 - When drafts exist for two or more levels of the scene, `map_check` adds `shared` rows: pairs of runs on different
-  levels whose points match within half a space (session call; tolerance named in the guide skill), suggesting a
+  levels whose points match within the merge tolerance, suggesting a
   `set` of `levels` on one and a `delete` of the other. Bounded like the other rows.
+- The merge tolerance is a module setting (owner, 2026-12-10): a number of grid spaces, default 0.5, measured with the
+  scene's grid size (gridless scenes keep one). The guide skill names the setting.
 
 ### 6.5 Guide skill and docs
 
@@ -115,7 +117,7 @@ Anti-goals: a re-commit that deletes walls or regions the GM made by hand; a sha
 
 - Region shape details in v14 (polygon shape data), the behaviour's other fields, how ownership of a shared wall is
   flagged.
-- Owner-confirmed calls (2026-12-10): half a space as the merge tolerance; a shared wall is owned by its home level
+- Owner-confirmed calls (2026-12-10): the merge tolerance is a world setting (see 6.4), default 0.5 grid spaces; a shared wall is owned by its home level
   (section 9).
 
 ## 9. Settled after the builder check
