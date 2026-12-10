@@ -37,8 +37,10 @@ describe('createDraft', () => {
    it('starts empty', () => {
       expect(createDraft()).toEqual({
          runs: [],
+         links: [],
          nextRun: 1,
          nextOpening: 1,
+         nextLink: 1,
       });
    });
 

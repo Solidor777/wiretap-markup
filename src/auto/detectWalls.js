@@ -62,7 +62,7 @@ function toSceneOffset(workPoints, scenePoints, offset) {
 /**
  * Map detected runs from working-image pixels onto a scene rectangle (padding offset included).
  * @param {import('~/detect/runs.js').DetectedRun[]} runs - The detector's runs in working pixels.
- * @param {{ rect: import('~/view/plan.js').Region, workWidth: number, workHeight: number }} frame - The scene
+ * @param {{ rect: import('~/scene/target.js').Region, workWidth: number, workHeight: number }} frame - The scene
  * rectangle the working image covers and the working image size.
  * @returns {import('~/draft/model.js').Draft} A draft with run ids counting from r1 and opening ids from o1;
  * openings have the kind `unknown` and points are integers.
@@ -108,9 +108,9 @@ export function toSceneRuns(runs, frame) {
 
 /**
  * Clip a region to the scene rectangle.
- * @param {import('~/view/plan.js').Region} rect - The scene rectangle.
+ * @param {import('~/scene/target.js').Region} rect - The scene rectangle.
  * @param {number[]} [region] - The region as [x, y, width, height] in scene px; the whole rectangle when omitted.
- * @returns {import('~/view/plan.js').Region} The part of the region inside the rectangle, edges rounded to whole px.
+ * @returns {import('~/scene/target.js').Region} The part of the region inside the rectangle, edges rounded to whole px.
  * @throws {MarkupError} REGION_INVALID when no area is left.
  */
 export function clipToScene(rect, region) {
@@ -143,7 +143,7 @@ export function clipToScene(rect, region) {
  * the canvas, the region [x, y, width, height] in scene px (the whole scene rectangle when omitted) and the call's
  * abort signal.
  * @param {DetectDeps} [deps] - The collaborators, injectable for tests.
- * @returns {Promise<{ draft: import('~/draft/model.js').Draft, region: import('~/view/plan.js').Region,
+ * @returns {Promise<{ draft: import('~/draft/model.js').Draft, region: import('~/scene/target.js').Region,
  * work: { width: number, height: number } }>} The detected runs in scene px, the clipped region they cover and the
  * working image size.
  * @throws {MarkupError} A background code, or REGION_INVALID.
@@ -160,7 +160,7 @@ export async function detectLevelRuns(
    const src = requireBackground(target);
    /** @type {HTMLImageElement} The background image. */
    const image = await deps.loadImage(options.document, src);
-   /** @type {import('~/view/plan.js').Region} The scene region the detector reads. */
+   /** @type {import('~/scene/target.js').Region} The scene region the detector reads. */
    const region = clipToScene(target.rect, options.region);
    /** @type {number} The left edge of the crop in image px. */
    const sx = ((region.x - target.rect.x) * image.naturalWidth) / target.rect.width;

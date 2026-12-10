@@ -173,8 +173,10 @@ describe('toSceneRuns', () => {
                kind: 'unknown',
             }],
          }],
+         links: [],
          nextRun: 2,
          nextOpening: 2,
+         nextLink: 1,
       });
    });
 
@@ -312,8 +314,10 @@ describe('detectLevelRuns', () => {
       });
       expect(result.draft).toEqual({
          runs: [],
+         links: [],
          nextRun: 1,
          nextOpening: 1,
+         nextLink: 1,
       });
    });
 

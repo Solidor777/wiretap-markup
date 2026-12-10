@@ -1,5 +1,23 @@
 # Closed bugs
 
+## Closed in multi-level maps (2026-12-10)
+
+- [Registry warning] `map_edit`'s listed definition logged two Wiretap registry warnings (`ops[].levels` had no
+  `maxItems`; 836 bytes listed, over 800). Fixed: `levels` takes at most 50 items and the description is shorter
+  (800 bytes listed). `tests/unit/definitionSize.test.js` now copies Wiretap's listed-size measurement and the
+  `maxItems` rule.
+- [Guide skill] `SKILL.md` was over Wiretap's 8,000-byte result cap, so `read_skill` returned a handle. Fixed by moving
+  detail to `reference.md`.
+- [Guide skill] `reference.md` then went over the same cap. Fixed by shortening it with no fact lost. The size test in
+  `tests/unit/guideSkill.test.js` now covers every registered guide file at the size `read_skill` serves it.
+- [Test] `tests/e2e/tools.spec.js` pinned the `map_edit` result without its `links` count. Fixed in the test.
+- [map_commit result] After a delete that stopped partway through a chunk holding walls and regions, the note said the
+  old walls and regions were all kept. Fixed: the note says a failed delete may have removed some and the counts cover
+  only the finished chunks.
+- [Wording] The `map_commit` description said "stair regions"; it now names stair and ladder regions.
+- [Stale comment] `tests/e2e/walls.js` claimed Foundry deletes placeables only on a drawn canvas; the comment now gives
+  the helper's real reasons for viewing the scene.
+
 - [Wording] Two texts described auto walls as walls this module did not place or did place: the `OTHER_WALLS_ASK`
   text in `src/commit/commit.js` and the `map_commit` description in `src/tools/mapCommit.js`. `map_commit` treats auto
   walls as hand-made walls: it counts them toward the ask and keeps them. Fixed: the ask text, the description, the

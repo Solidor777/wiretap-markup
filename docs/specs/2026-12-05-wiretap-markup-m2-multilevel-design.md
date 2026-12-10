@@ -1,10 +1,10 @@
 # Markup milestone 2 — Multi-level maps: design
 
-Date: 2026-12-05. Status: approved by the owner (2026-12-05; section 8 calls confirmed 2026-12-10). Third of four milestones agreed in the 2026-12-05 Wiretap
-brainstorm. Depends on Wiretap's milestone 1 (`view_scene` and the add-on drawing layer `ctx.core.viewScene`).
-Execution method: parallel (`parallel-subagent-development`) in two phases. Phase 1: agents write every failing test
-of the milestone (unit and e2e), and each test is run and shown to fail. Phase 2: agents do all the work. Then every
-test runs together. Several agents may run at once, but all in the same phase.
+Date: 2026-12-05. Status: approved by the owner (2026-12-05; section 8 calls confirmed 2026-12-10). Third of four
+milestones agreed in the 2026-12-05 Wiretap brainstorm. Depends on Wiretap's milestone 1 (`view_scene` and the add-on
+drawing layer `ctx.core.viewScene`). Execution method: parallel (`parallel-subagent-development`) in two phases. Phase
+1: agents write every failing test of the milestone (unit and e2e), and each test is run and shown to fail. Phase 2:
+agents do all the work. Then every test runs together. Several agents may run at once, but all in the same phase.
 
 ## 1. Intent
 
@@ -117,8 +117,8 @@ Anti-goals: a re-commit that deletes walls or regions the GM made by hand; a sha
 
 - Region shape details in v14 (polygon shape data), the behaviour's other fields, how ownership of a shared wall is
   flagged.
-- Owner-confirmed calls (2026-12-10): the merge tolerance is a world setting (see 6.4), default 0.5 grid spaces; a shared wall is owned by its home level
-  (section 9).
+- Owner-confirmed calls (2026-12-10): the merge tolerance is a module setting (see 6.4), default 0.5 grid spaces; a
+  shared wall is owned by its home level (section 9).
 
 ## 9. Settled after the builder check
 
