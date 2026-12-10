@@ -3,13 +3,20 @@ import { mapEditHandler, mapEditTool } from '~/tools/mapEdit.js';
 import { createDraftStore } from '~/draft/store.js';
 
 /**
- * Build fake deps whose resolver returns the key named by the args.
+ * Build fake deps whose resolver returns the key named by the args, home level L1 of a scene with levels L1 and L2.
  * @returns {{ resolve: Function, store: object }} A resolver stub and an empty draft store.
  */
 function makeDeps() {
    return {
       resolve: (args) => ({
          key: args.scene ?? 'S1.L1',
+         levelId: 'L1',
+         scene: {
+            levels: [
+               { id: 'L1' },
+               { id: 'L2' },
+            ],
+         },
          canvasSize: {
             width: 1500,
             height: 1200,
@@ -37,7 +44,80 @@ describe('map_edit', () => {
          created: ['r1'],
          runs: 1,
          openings: 0,
+         links: 0,
       });
+   });
+
+   it('passes the home level and the scene level ids to the edit', async () => {
+      /** @type {{ resolve: Function, store: object }} The stubbed resolver and a fresh store. */
+      const deps = makeDeps();
+      /** @type {object} The result of a call that adds a run, shares it with L2 and links L1 to L2. */
+      const result = await mapEditHandler({ ops: [
+         {
+            op: 'add',
+            points: [
+               0,
+               0,
+               100,
+               0,
+            ],
+         },
+         {
+            op: 'set',
+            id: 'r1',
+            levels: [
+               'L1',
+               'L2',
+            ],
+         },
+         {
+            op: 'link',
+            points: [
+               10,
+               10,
+               60,
+               10,
+               60,
+               60,
+            ],
+            levels: [
+               'L1',
+               'L2',
+            ],
+         },
+      ] }, {}, deps);
+      expect(result).toEqual({
+         applied: 3,
+         created: [
+            'r1',
+            'k1',
+         ],
+         runs: 1,
+         openings: 0,
+         links: 1,
+      });
+   });
+
+   it('refuses run levels without the home level and stores nothing', async () => {
+      /** @type {{ resolve: Function, store: object }} The stubbed resolver and a fresh store. */
+      const deps = makeDeps();
+      await expect(mapEditHandler({ ops: [
+         {
+            op: 'add',
+            points: [
+               0,
+               0,
+               100,
+               0,
+            ],
+         },
+         {
+            op: 'set',
+            id: 'r1',
+            levels: ['L2'],
+         },
+      ] }, {}, deps)).rejects.toThrow(/^LEVELS_INVALID/);
+      expect(deps.store.get('S1.L1')).toBeUndefined();
    });
 
    it('keeps a separate draft per scene and level key', async () => {

@@ -18,6 +18,29 @@ describe('draft store', () => {
       expect(store.get(draftKey('s2', 'l1'))).toBeUndefined();
    });
 
+   it('forScene lists the drafts of one scene with their level ids, in the order they were stored', () => {
+      const store = createDraftStore();
+      const a = createDraft();
+      const b = createDraft();
+      const c = createDraft();
+      store.set(draftKey('S1', 'L1'), a);
+      store.set(draftKey('S2', 'L1'), c);
+      store.set(draftKey('S1', 'L2'), b);
+      expect(store.forScene('S1')).toEqual([
+         {
+            levelId: 'L1',
+            draft: a,
+         },
+         {
+            levelId: 'L2',
+            draft: b,
+         },
+      ]);
+      expect(store.forScene('S1')[0].draft).toBe(a);
+      expect(store.forScene('S1')[1].draft).toBe(b);
+      expect(store.forScene('S3')).toEqual([]);
+   });
+
    it('exports a module singleton', () => {
       expect(draftStore.get('none.none')).toBeUndefined();
    });
