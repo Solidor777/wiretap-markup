@@ -1,6 +1,6 @@
 # Markup milestone 2 — Multi-level maps: design
 
-Date: 2026-12-05. Status: draft for owner approval. Third of four milestones agreed in the 2026-12-05 Wiretap
+Date: 2026-12-05. Status: approved by the owner (2026-12-05; section 8 calls confirmed 2026-12-10). Third of four milestones agreed in the 2026-12-05 Wiretap
 brainstorm. Depends on Wiretap's milestone 1 (`view_scene` and the add-on drawing layer `ctx.core.viewScene`).
 Execution method: parallel (`parallel-subagent-development`) in two phases. Phase 1: agents write every failing test
 of the milestone (unit and e2e), and each test is run and shown to fail. Phase 2: agents do all the work. Then every
@@ -115,8 +115,8 @@ Anti-goals: a re-commit that deletes walls or regions the GM made by hand; a sha
 
 - Region shape details in v14 (polygon shape data), the behaviour's other fields, how ownership of a shared wall is
   flagged.
-- Session calls the owner should check: half a space as the merge tolerance; a shared wall is owned by the draft that
-  last committed it.
+- Owner-confirmed calls (2026-12-10): half a space as the merge tolerance; a shared wall is owned by its home level
+  (section 9).
 
 ## 9. Settled after the builder check
 
