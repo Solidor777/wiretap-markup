@@ -122,13 +122,16 @@ Wiretap numbers this milestone M25. Design: `specs/2026-12-05-wiretap-markup-m2-
   `plan.js`, `encode.js`) are removed; `src/view/walls.js` keeps the draft colours and `wallsOnLevel`.
 - The guide skill covers stairs, ladders, shared walls and the order of work across levels; its two files fit
   Wiretap's 8,000-byte `read_skill` cap, guarded by a test over every guide file.
-- Four bugs the full runs found are fixed and listed in `CLOSED_BUGS.md`: `map_edit`'s listed definition over
+- Seven bugs are fixed and listed in `CLOSED_BUGS.md`. Four the full runs found: `map_edit`'s listed definition over
   Wiretap's 800-byte guideline with an uncapped `levels` list, the guide `SKILL.md` and then `reference.md` over the
-  result cap, and an e2e test that pinned the `map_edit` result without `links`.
+  result cap, and an e2e test that pinned the `map_edit` result without `links`. Three the review found: the note after
+  a delete that stopped partway said the old walls and regions were all kept (it now says a failed delete may have
+  removed some and the counts cover only the delete chunks that finished), the `map_commit` description named only
+  stair regions, and a stale comment in `tests/e2e/walls.js`.
 
 ### Tests (fresh run, 2026-12-10)
 
-- Unit: `npm test`, 44 test files, 349 tests, all pass. `npm run eslint`: no findings.
+- Unit: `npm test`, 44 test files, 350 tests, all pass. `npm run eslint`: no findings.
 - e2e: `npx playwright test`, 24 tests, all pass, the four of `multilevel.spec.js` included.
 - Wiretap's own `npm test`: 221 test files, 4,260 passed and 3 skipped.
 - `npm run build` and `npm run check:release` pass in both repositories.
@@ -136,4 +139,14 @@ Wiretap numbers this milestone M25. Design: `specs/2026-12-05-wiretap-markup-m2-
 ### Known problems
 
 None open in `OPEN_BUGS.md`. Deferred work is in `TODO.md` (walls committed before this milestone carry no home
-level and are not replaced; a failed mixed delete chunk miscounts; the guide `SKILL.md` is near the cap).
+level and are not replaced; after a delete stops partway through a chunk holding walls and regions, the kept counts
+report deleted walls as kept; the guide `SKILL.md` is near the cap).
+
+### Commits
+
+On `m25-multilevel` (`git log main..m25-multilevel`): `df9e5b1`, `118906c` (plan); `66d4f32`, `40f5254`, `4cd8aa9`,
+`ef707f5`, `0acb6ca`, `4d51b26`, `6a2f559`, `bad3481` (failing tests first); `0ceb7bb`, `d9ac53c`, `701d175`,
+`35659c0`, `979c48e`, `b147b54` (features and guide skill); `2dd7fcc`, `57851bc`, `81c1bd7`, `6c07b9b`, `b597c0e`,
+`a32e6c2`, `c65c261`, `620d926`, `1f4321f` (the bugs the full runs found); `603cb09` (README, progress and TODO);
+`cc44dea`, `3fa4e6b`, `b7abc6a`, `f6665cb` (the review bugs); and the docs commit that brings this file, `TODO.md`
+and the guide reference up to date after the final review.

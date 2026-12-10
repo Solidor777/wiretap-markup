@@ -87,7 +87,8 @@ region carries `flags['wiretap-markup']` `{ home: <home level id>, link: <link i
 Arguments: `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters, shown to the user with the delete approval).
 Result: `{ created, deleted, keptModule, keptOther, regionsCreated, regionsDeleted, keptRegions, progress }`; the first
 four count walls, the region fields count regions. When the delete was refused or failed it adds `deleteError` and
-`note`, and the scene holds the old and the new walls and regions; `deleteError` starts with Wiretap's code, such as
+`note`: a failed delete may already have removed some old walls and regions, and the counts cover only the delete
+chunks that finished. `deleteError` starts with Wiretap's code, such as
 `APPROVAL_DENIED` (the user said no) or `GATE_DENIED` (Always deny is set), and is cut to 160 bytes.
 
 A commit replaces the walls and regions whose flag names its level as home, on whatever levels they stand; those of
