@@ -1,7 +1,8 @@
 # Wiretap Markup
 
 A Foundry VTT v14 add-on for [Wiretap](https://github.com/Solidor777/wiretap). It gives an AI agent five tools to mark
-up a scene map with walls, doors and windows: the agent traces the map with the tools. Auto walls gives a GM a rough
+up a scene map with walls, doors, windows, and the stairs and ladders between its levels: the agent traces the map
+with the tools. Auto walls gives a GM a rough
 start by hand: a button, a macro and an agent tool find the long straight walls in the level background and, after a
 confirmation dialog, place them for the GM to finish.
 
@@ -30,15 +31,19 @@ tool takes optional `scene` (a scene id; default the viewed scene) and `level` (
 initial level). One level is worked per call, and auto walls reads only that level's background image.
 
 - `map_view`: arguments `area` (`whole`, `nw`, `ne`, `sw` or `se`) or `region` (`[x, y, width, height]` in scene
-  pixels), not both; `overlay` (`draft` by default, `walls` or `none`). Result: One PNG of the map with a labelled
-  lattice, and `{ scene, level, region, scale, step, overlay, shown }`.
+  pixels), not both; `overlay` (`draft` by default, `walls` or `none`). It draws through Wiretap's core scene view
+  (the renderer of Wiretap's `view_scene`), so its result is core's: one PNG of the level background with a labelled
+  lattice, and core's text `{ scene, level, region, scale, overlays, legend }`. The `draft` overlay paints the level's
+  runs, openings and links with their ids; `walls` is core's numbered walls overlay, with the legend mapping each
+  number to its wall id. Tiles are not drawn.
 - `map_edit`: arguments `ops`: 1 to 100 edit operations, applied in order, all or none (the guide skill lists them).
-  Result: `{ applied, created, runs, openings }`.
+  Result: `{ applied, created, runs, openings, links }`.
 - `map_check`: arguments `scene` and `level` (both optional). Result: `{ issues, counts, insideSet, more, windowStyle
-  }`: likely mistakes by id. Sets the inside side of windows it can place.
-- `map_commit`: arguments `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters). Result: `{ created, deleted,
-  keptModule, keptOther, progress }`, plus `deleteError` (starting with Wiretap's code, such as `APPROVAL_DENIED` or
-  `GATE_DENIED`) and `note` when the old walls could not be deleted.
+  }`: likely mistakes by id, and the level rows below. Sets the inside side of windows it can place.
+- `map_commit`: arguments `userAsked`, `removeOtherWalls`, `reason` (1 to 500 characters). Writes the draft as walls
+  and its links as regions. Result: `{ created, deleted, keptModule, keptOther, regionsCreated, regionsDeleted,
+  keptRegions, progress }` (the first four count walls), plus `deleteError` (starting with Wiretap's code, such as
+  `APPROVAL_DENIED` or `GATE_DENIED`) and `note` when the old walls and regions could not be deleted.
 - `map_auto_walls`: arguments `region` (`[x, y, width, height]` in scene pixels; the whole scene rectangle by
   default) and `timeoutMs` (1,000 to 600,000: the time the GM has to answer the dialog). Result: `{ placed, replaced,
   gaps }` plus `deleteError` and `note`, or `{ cancelled: true }` when the GM cancels. Call it only when the user
@@ -46,6 +51,27 @@ initial level). One level is worked per call, and auto walls reads only that lev
 
 Every refusal is an error whose text starts with a code, such as `NO_BACKGROUND: The level has no background image.`.
 Positions are Foundry scene pixels: the canvas including its padding, the numbers wall documents store.
+
+## Several levels
+
+There is one draft per level of a scene, held in the GM's browser. The level a draft belongs to is the home level of
+everything in it.
+
+- **Stairs and ladders:** the `map_edit` op `link` marks an area where tokens change level: `points` (the outline,
+  three or more points), `levels` (the two or more level ids it joins) and `kind` (`stairs`, walked, the default;
+  or `ladder`, climbed). Each link has an id `k1`, `k2`. `map_commit` writes each link as one Foundry region named
+  `Stairs k<n>` or `Ladder k<n>`: one polygon shape, the link's levels and one `changeLevel` behaviour that acts on the
+  `walk` movement for stairs and `climb` for ladders.
+- **Walls on several levels:** `levels` on an `add` or `set` op lists the levels a run stands on (it must hold the
+  home level), or `["all"]` for every level. Without it a run stands on its home level only. A shared run is written
+  once, as one wall per piece that lists the run's levels (no level set for `["all"]`), never copied per level. Only
+  its home level's commit writes, replaces or removes it.
+- **`map_check` level rows:** `link-levels` (a link joins fewer than two levels or names a level the scene lacks; the
+  commit refuses it), `link-wall` (on one of its levels the link's outline crosses a wall that blocks movement there,
+  committed or drafted) and `shared` (a run of another level's draft held in memory has the same kind and lies on
+  this run, every point of each within the Merge tolerance of the other). For a `shared` row, keep one run, set its
+  `levels` to hold both levels and delete the other: committing both makes two walls. Only drafts held in the GM's
+  browser are compared, not walls already committed.
 
 ## Auto walls
 
@@ -78,7 +104,8 @@ A rough first set of walls for when you want to finish the map by hand but want 
 
 The module registers the skill `wiretap-markup__markup`. An agent reads it with Wiretap's `read_skill` tool, and a
 `claude` started from Wiretap's terminal finds it in the skill folder. It covers what counts as a wall, door or
-window, the order of work, the `map_edit` operations, the window rules and the existing-wall rules.
+window, the order of work, the `map_edit` operations, the window rules, the existing-wall rules, and the work across
+levels: stairs, ladders and shared walls.
 
 ## Settings
 
@@ -91,6 +118,10 @@ window, the order of work, the `map_edit` operations, the window rules and the e
 
 What you tell the agent always wins over the setting.
 
+**Merge tolerance** (world setting, GM only): in grid spaces, 0 to 5, default 0.5. How close two runs on different
+levels must lie for `map_check` to suggest one shared wall (a `shared` row). It is measured with the scene's grid
+size in pixels.
+
 ## Permissions
 
 The agent tools write through Wiretap, so Wiretap's permission settings apply to them:
@@ -98,19 +129,23 @@ The agent tools write through Wiretap, so Wiretap's permission settings apply to
 - The Auto walls button and the macro are the exception: they write as the GM directly, with Foundry's own scene
   calls. The agent tool `map_auto_walls` writes through Wiretap: it always shows the dialog, and replacing earlier
   auto walls falls under **Map deletes**, like the other deletes below.
-- Creating walls never asks: Wiretap's write permissions never ask for a create (other gates such as
+- Creating walls and regions never asks: Wiretap's write permissions never ask for a create (other gates such as
   `allowUserWrites`, `allowFileUpload` and `allowMacroExecution` can still refuse), and **Map changes** covers
-  updates and replaces only, so neither setting stops `map_commit` from creating walls. Deleting the old walls
-  falls under **Map deletes** (Ask by default). `map_commit` passes a `reason` that the approval window shows.
-- Every wall `map_commit` writes carries `flags['wiretap-markup'] = { run: <run id> }`, plus `opening: <opening id>` on
-  door and window walls. A later commit replaces only walls with that flag that auto walls did not place and keeps
-  hand-made walls, unless the user asked to remove them.
+  updates and replaces only, so neither setting stops `map_commit` from creating walls or regions. Deleting the old
+  walls and regions falls under **Map deletes** (Ask by default). `map_commit` passes a `reason` that the approval
+  window shows.
+- Every wall `map_commit` writes carries `flags['wiretap-markup'] = { home: <home level id>, run: <run id> }`, plus
+  `opening: <opening id>` on door and window walls; every region it writes carries `{ home: <home level id>, link:
+  <link id> }`. A later commit of a level replaces only the walls and regions whose flag names that level as home, on
+  whatever levels they stand. Walls and regions of another home level stay. Hand-made walls (auto walls included) and
+  hand-made regions are never deleted, except hand-made walls the user asked to remove (`removeOtherWalls`, below).
+  Walls committed before multi-level support carry no home level: a commit leaves them, so delete them by hand.
 - With more than 20 hand-made walls on the level, the commit refuses until the user has been asked. Walls set to that
   one level and walls that apply to every level (no level set, or every level of the scene set) count; walls set to
   only some of the levels do not. Walls that apply to every level and walls set to several levels are never deleted
   by `removeOtherWalls`; on a scene with one level, a wall set to that level applies to every level.
-- Under **Always deny** for Map deletes the commit creates the new walls and keeps the old ones; change the setting and
-  commit again.
+- Under **Always deny** for Map deletes the commit creates the new walls and regions and keeps the old ones; change the
+  setting and commit again.
 
 ## Limits
 

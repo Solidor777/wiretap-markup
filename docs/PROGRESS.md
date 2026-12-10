@@ -86,3 +86,54 @@ something to start with.
 
 - Unit: `npm test`, 42 test files, 297 tests, all pass.
 - e2e: `npx playwright test`, 20 tests, all pass.
+
+## M2: multi-level maps
+
+Wiretap numbers this milestone M25. Design: `specs/2026-12-05-wiretap-markup-m2-multilevel-design.md`; plan:
+`plans/2026-12-10-wiretap-markup-m2-multilevel.md`. The owner's words are in
+`C:/Users/emper/.claude/work/markup-m25/user-words.md`.
+
+### The owner's rulings
+
+- 2026-12-05 design (approved that day): stairs (walked) and ladders (climbed) between levels, committed as Foundry
+  regions with the v14 `changeLevel` behaviour, marked and replaced like the tool's own walls, drawn in `map_view`, no
+  automatic stair detection; shared walls both ways: the agent marks a run's levels (one wall with several levels or
+  every level), and `map_check` suggests matches across level drafts within a tolerance; `map_view` moves onto
+  Wiretap's core view; size rules warn and never refuse; the plan runs in two phases, failing tests first, then the
+  work.
+- 2026-12-10: half a grid space as the merge tolerance, and a shared wall owned by the level whose draft it was drawn
+  on (its home level): "Approved". Then: "Make the merge tolerance a setting default to 0.5 grid spaces".
+
+### What shipped
+
+- The draft holds `links` (`k<n>`: an outline of three or more points, two or more level ids, kind `stairs` or
+  `ladder`) and an optional `levels` on runs (a list holding the home level, or `all`). The `map_edit` op `link`;
+  `delete`, `move`, `insert` and `set` work on links; `add` and `set` take `levels`. The store lists every draft
+  of a scene (`forScene`). New files: `src/draft/links.js`, `src/draft/opInput.js`.
+- `map_check` adds the rows `link-levels`, `link-wall` and `shared` (`src/check/levelChecks.js`), comparing the
+  drafts of the scene held in memory within the Merge tolerance.
+- The Merge tolerance world setting (`mergeTolerance`, GM only, grid spaces 0 to 5, default 0.5).
+- `map_commit` writes each run piece once with the run's levels, one region per link (`src/commit/regionData.js`),
+  and replaces only the walls and regions whose flag names the committed level as home. Hand-made walls and regions
+  stay. New refusals `LEVELS_INVALID` and `LINK_LEVELS_INVALID`; new result fields `regionsCreated`,
+  `regionsDeleted` and `keptRegions`.
+- `map_view` calls Wiretap's `ctx.core.viewScene`; the draft is painted by its `draw` hook
+  (`src/view/draftLayer.js`). Markup's own renderer, lattice planner and PNG encoder (`src/view/render.js`,
+  `plan.js`, `encode.js`) are removed; `src/view/walls.js` keeps the draft colours and `wallsOnLevel`.
+- The guide skill covers stairs, ladders, shared walls and the order of work across levels; its two files fit
+  Wiretap's 8,000-byte `read_skill` cap, guarded by a test over every guide file.
+- Four bugs the full runs found are fixed and listed in `CLOSED_BUGS.md`: `map_edit`'s listed definition over
+  Wiretap's 800-byte guideline with an uncapped `levels` list, the guide `SKILL.md` and then `reference.md` over the
+  result cap, and an e2e test that pinned the `map_edit` result without `links`.
+
+### Tests (fresh run, 2026-12-10)
+
+- Unit: `npm test`, 44 test files, 349 tests, all pass. `npm run eslint`: no findings.
+- e2e: `npx playwright test`, 24 tests, all pass, the four of `multilevel.spec.js` included.
+- Wiretap's own `npm test`: 221 test files, 4,260 passed and 3 skipped.
+- `npm run build` and `npm run check:release` pass in both repositories.
+
+### Known problems
+
+None open in `OPEN_BUGS.md`. Deferred work is in `TODO.md` (walls committed before this milestone carry no home
+level and are not replaced; a failed mixed delete chunk miscounts; the guide `SKILL.md` is near the cap).
