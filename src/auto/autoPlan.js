@@ -42,7 +42,8 @@ function inside(x, y, region) {
  * List the walls auto walls placed earlier on a level.
  * @param {{ walls: Iterable<object> }} scene - The scene document.
  * @param {string} levelId - The level whose walls are listed.
- * @param {import('~/scene/target.js').Region} [region] - When given, only walls with both ends inside it, edges included.
+ * @param {import('~/scene/target.js').Region} [region] - When given, only walls with both ends inside it, edges
+ * included.
  * @returns {object[]} The walls placed by an earlier auto walls run that the new run replaces.
  */
 export function earlierAutoWalls(scene, levelId, region) {
