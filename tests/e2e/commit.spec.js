@@ -4,7 +4,14 @@ import { callTool, connectMcp } from './mcp.js';
 import { startWiretapSidecar, stopWiretapSidecar } from './sidecar.js';
 import { deleteRecordedScenes } from './scenes.js';
 import { createHandMadeWalls, readWalls, setMapDeletes, viewedScene } from './walls.js';
-import { enableModules, recordWorldState, restoreWorldState, setSetting, useAgentEndpoint } from './worldState.js';
+import {
+   enableModules,
+   recordWorldState,
+   restoreWorldState,
+   setSetting,
+   useAgentEndpoint,
+   useHumanEndpoint,
+} from './worldState.js';
 
 /** @type {number} The longest wait inside an already-loaded page or on the loopback sidecar, in milliseconds. */
 const POLL_MS = 1000;
@@ -265,6 +272,9 @@ test.describe('wiretap-markup map_commit', () => {
       /** @type {string[]} The ids of the walls the first commit wrote. */
       const firstIds = (await readWalls(page, scene.id)).map((wall) => wall.id);
       await setMapDeletes(page, 'ask');
+      // An agent endpoint asks the MCP client, which answers no approval question; the approval window opens only on
+      // a human endpoint, and map_commit does not need the DOM, so it routes there.
+      await useHumanEndpoint(page);
       // A drawn canvas renders often enough to hold the page's main thread for over 1,000 ms per click; the window
       // and the deletes do not use the render loop, so it is paused and the afterEach restarts it.
       await page.evaluate(() => canvas.app.ticker.stop());

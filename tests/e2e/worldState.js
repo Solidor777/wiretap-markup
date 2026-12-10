@@ -223,7 +223,29 @@ export async function enableModules(page) {
  * @returns {Promise<void>} Resolves once the endpoint is identified as an agent.
  */
 export async function useAgentEndpoint(page) {
-   await setSetting(page, 'wiretap', 'endpointKind', 'agent');
+   await useEndpointKind(page, 'agent');
+}
+
+/**
+ * Make the page's bridge endpoint a human endpoint again. Wiretap picks the approval route from the same
+ * `wiretap.endpointKind` setting at each request: an agent client asks the MCP client through the sidecar, and only
+ * a human client opens the approval window. A tool that does not need the DOM still routes to a human endpoint.
+ * @param {import('@playwright/test').Page} page - The logged-in GM page, with Wiretap active.
+ * @returns {Promise<void>} Resolves once the endpoint is identified as a human endpoint.
+ */
+export async function useHumanEndpoint(page) {
+   await useEndpointKind(page, 'human');
+}
+
+/**
+ * Set the page's client-scope `wiretap.endpointKind` setting and wait until Wiretap's bridge has identified again
+ * with that kind (the setting's change handler re-sends the identify).
+ * @param {import('@playwright/test').Page} page - The logged-in GM page, with Wiretap active.
+ * @param {'agent' | 'human'} kind - Which endpoint the page identifies as: an agent runner's or a person's tab.
+ * @returns {Promise<void>} Resolves once the endpoint is identified.
+ */
+async function useEndpointKind(page, kind) {
+   await setSetting(page, 'wiretap', 'endpointKind', kind);
    await expect
       .poll(() => page.evaluate(() => game.modules.get('wiretap').api.bridge.identified), {
          timeout: SETTING_POLL_MS,
