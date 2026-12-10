@@ -1,4 +1,5 @@
 # Closed bugs
+
 ## Closed in multi-level maps (2026-12-10)
 
 - [Registry warning] `map_edit`'s listed definition logged two Wiretap registry warnings (`ops[].levels` had no
