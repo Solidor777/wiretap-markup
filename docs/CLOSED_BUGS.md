@@ -11,6 +11,12 @@
 - [Guide skill] `reference.md` then went over the same cap. Fixed by shortening it with no fact lost. The size test in
   `tests/unit/guideSkill.test.js` now covers every registered guide file at the size `read_skill` serves it.
 - [Test] `tests/e2e/tools.spec.js` pinned the `map_edit` result without its `links` count. Fixed in the test.
+- [map_commit result] After a delete that stopped partway through a chunk holding walls and regions, the note said the
+  old walls and regions were all kept. Fixed: the note says a failed delete may have removed some and the counts cover
+  only the finished chunks.
+- [Wording] The `map_commit` description said "stair regions"; it now names stair and ladder regions.
+- [Stale comment] `tests/e2e/walls.js` claimed Foundry deletes placeables only on a drawn canvas; the comment now gives
+  the helper's real reasons for viewing the scene.
 
 - [Wording] Two texts described auto walls as walls this module did not place or did place: the `OTHER_WALLS_ASK`
   text in `src/commit/commit.js` and the `map_commit` description in `src/tools/mapCommit.js`. `map_commit` treats auto
