@@ -16,6 +16,8 @@ import { draftKey } from '~/draft/store.js';
  * @property {string} units - The grid distance unit label.
  */
 
+/** @typedef {{ x: number, y: number, width: number, height: number }} Region - A rectangle in scene px. */
+
 /** @type {Readonly<Record<string, number | string>>} The only background placement the tools can map pixels onto. */
 const DEFAULT_PLACEMENT = Object.freeze({
    anchorX: 0.5,
