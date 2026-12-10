@@ -23,9 +23,6 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 
 - Walls `map_commit` wrote before multi-level support carry no home level in their flag, so no commit replaces them: a
   commit adds a new set beside them, and the GM deletes the old ones by hand. They are not migrated.
-- When one delete chunk that holds both walls and regions fails, the result counts the deleted walls as kept, and the
-  note says the old walls and regions are kept although some are gone.
-- The `map_commit` description says "stair regions"; ladders are regions too.
 - The guide `SKILL.md` has about 122 bytes of room under Wiretap's 8,000-byte `read_skill` cap; the size served
   depends on the checkout's line endings (CRLF), so a small addition or a CRLF checkout can push it over.
 
@@ -53,7 +50,5 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
   carries every old wall; the approve-for-turn and deny buttons are not e2e tested.
 - `zlib.crc32` in the PNG helper needs Node 22.2 or later.
 - No test that a refused `map_edit` leaves the stored draft unchanged, or that a second call extends it.
-- `tests/e2e/walls.js` `viewedScene` comment says Foundry deletes placeables only on a drawn canvas; on 14.370
-  `multilevel.spec.js` deletes walls and regions on a scene that is not drawn. Correct the comment.
 - `tests/unit/definitionSize.test.js` names its 160-character constant `DESCRIPTION_MAX_CHARS`; in Wiretap that 160 is
   `DESCRIPTION_TARGET_CHARS` (the first description warning) and `DESCRIPTION_MAX_CHARS` is 240 (`shared/budgets.js`).
