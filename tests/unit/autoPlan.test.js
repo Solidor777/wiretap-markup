@@ -138,6 +138,40 @@ describe('earlierAutoWalls', () => {
          }).map((w) => w.id),
       ).toEqual(['in']);
    });
+
+   it('earlierAutoWalls never lists a map_commit wall, shared or not', () => {
+      /** @type {object} A scene with an auto wall and map_commit walls of home L1 on two levels and on every level. */
+      const scene = makeTarget([
+         makeWall('auto', { source: 'auto', run: 'r1' }, [
+            10,
+            10,
+            50,
+            50,
+         ]),
+         makeWall('shared', {
+            home: 'L1',
+            run: 'r1',
+         }, [
+            10,
+            10,
+            50,
+            50,
+         ], [
+            'L1',
+            'L2',
+         ]),
+         makeWall('every', {
+            home: 'L1',
+            run: 'r1',
+         }, [
+            10,
+            10,
+            50,
+            50,
+         ], []),
+      ]).scene;
+      expect(earlierAutoWalls(scene, 'L1').map((w) => w.id)).toEqual(['auto']);
+   });
 });
 
 describe('planAutoWalls', () => {
