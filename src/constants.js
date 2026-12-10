@@ -20,5 +20,14 @@ export const WINDOW_STYLES = [
 /** @type {string} The Default window style when none is stored. */
 export const WINDOW_STYLE_DEFAULT = 'mixed';
 
+/** @type {string} The key of the Merge tolerance world setting. */
+export const SETTING_MERGE_TOLERANCE = 'mergeTolerance';
+
+/** @type {number} The Merge tolerance in grid spaces when none, or a value out of range, is stored. */
+export const MERGE_TOLERANCE_DEFAULT = 0.5;
+
+/** @type {number} The largest Merge tolerance in grid spaces. */
+export const MERGE_TOLERANCE_MAX = 5;
+
 /** @type {number} The Wiretap plugin API version this module supports. */
 export const SUPPORTED_API_VERSION = 1;
