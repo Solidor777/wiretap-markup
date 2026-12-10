@@ -1,5 +1,9 @@
 import { MarkupError } from '~/errors.js';
 import { pointAtOffset, polylineLength, projectOnPolyline } from '~/draft/geometry.js';
+import { findLink, moveOrInsertLinkPoint, opLink, setLink } from '~/draft/links.js';
+import { fail, isNumber, readIndex, readLevelList, readPoints } from '~/draft/opInput.js';
+
+export { LINK_KINDS } from '~/draft/links.js';
 
 /** @typedef {'wall' | 'fence' | 'curtain'} RunKind */
 /** @typedef {'unknown' | 'door' | 'secret' | 'window' | 'gap'} OpeningKind */
@@ -19,13 +23,23 @@ import { pointAtOffset, polylineLength, projectOnPolyline } from '~/draft/geomet
  * @property {RunKind} kind - What the run is.
  * @property {number[]} points - Integer scene coordinates, at least two points.
  * @property {Opening[]} openings - Sorted by `from`, never overlapping.
+ * @property {string[] | 'all'} [levels] - The levels the run's walls stand on: absent for the home level alone, a list
+ * that holds the home level, or `all` for every level.
  */
-/** @typedef {{ runs: Run[], nextRun: number, nextOpening: number }} Draft */
+/** @typedef {import('~/draft/links.js').Link} Link */
+/**
+ * @typedef {object} Draft
+ * @property {Run[]} runs - The runs, in the order they were made.
+ * @property {Link[]} links - The level links, in the order they were made.
+ * @property {number} nextRun - The number of the next run id.
+ * @property {number} nextOpening - The number of the next opening id.
+ * @property {number} nextLink - The number of the next link id.
+ */
 /**
  * @typedef {{ op: string, id?: string, with?: string, at?: number, points?: number[], kind?: string,
- * style?: string, spaces?: number, inside?: number[] }} EditOp
+ * style?: string, spaces?: number, inside?: number[], levels?: string[] }} EditOp
  */
-/** @typedef {{ width: number, height: number, gridSize: number }} EditBounds - Canvas size incl. padding, space px. */
+/** @typedef {import('~/draft/opInput.js').EditBounds} EditBounds */
 
 /** @type {Record<RunKind, OpeningKind[]>} The opening kinds each run kind accepts. */
 export const OPENING_KINDS_BY_RUN = {
@@ -58,6 +72,7 @@ const OP_FIELDS = [
    'style',
    'spaces',
    'inside',
+   'levels',
 ];
 
 /** @type {string[]} The window styles. */
@@ -75,17 +90,6 @@ const OPENING_MIN_LENGTH = 1;
 const JOIN_GAP_MIN = 1;
 
 /**
- * Refuse an edit.
- * @param {string} code - The refusal code.
- * @param {string} text - The short explanation.
- * @returns {never} Never returns.
- * @throws {MarkupError} Always.
- */
-function fail(code, text) {
-   throw new MarkupError(code, text);
-}
-
-/**
  * Round an offset to 0.1 px.
  * @param {number} value - The offset.
  * @returns {number} The rounded offset.
@@ -95,23 +99,16 @@ function round1(value) {
 }
 
 /**
- * Tell whether a value is a finite number.
- * @param {unknown} value - The value to test.
- * @returns {boolean} True for a finite number.
- */
-function isNumber(value) {
-   return typeof value === 'number' && Number.isFinite(value);
-}
-
-/**
  * Create an empty draft.
  * @returns {Draft} The empty draft.
  */
 export function createDraft() {
    return {
       runs: [],
+      links: [],
       nextRun: 1,
       nextOpening: 1,
+      nextLink: 1,
    };
 }
 
@@ -122,35 +119,6 @@ export function createDraft() {
  */
 export function countOpenings(draft) {
    return draft.runs.reduce((sum, run) => sum + run.openings.length, 0);
-}
-
-/**
- * Check and round a flat point list.
- * @param {unknown} points - The point list from an op.
- * @param {number} minLength - The fewest numbers allowed.
- * @param {EditBounds} bounds - The canvas bounds.
- * @param {number} [exact] - The exact number count, when fixed.
- * @returns {number[]} The rounded points.
- * @throws {MarkupError} POINTS_INVALID or POINT_OUTSIDE.
- */
-function readPoints(points, minLength, bounds, exact) {
-   if (
-      !Array.isArray(points) ||
-      points.length % 2 !== 0 ||
-      points.length < minLength ||
-      (exact !== undefined && points.length !== exact) ||
-      !points.every(isNumber)
-   ) {
-      fail('POINTS_INVALID', `points must be ${exact ?? 'an even count of at least ' + minLength} finite numbers`);
-   }
-   /** @type {number[]} The rounded points. */
-   const rounded = points.map(Math.round);
-   for (let i = 0; i < rounded.length; i += 2) {
-      if (rounded[i] < 0 || rounded[i] > bounds.width || rounded[i + 1] < 0 || rounded[i + 1] > bounds.height) {
-         fail('POINT_OUTSIDE', `point (${rounded[i]}, ${rounded[i + 1]}) is outside the canvas`);
-      }
-   }
-   return rounded;
 }
 
 /**
@@ -190,18 +158,36 @@ function findOpening(draft, id) {
 }
 
 /**
- * Read a run's point index.
- * @param {unknown} at - The index from an op.
- * @param {number} min - The smallest allowed index.
- * @param {number} max - The largest allowed index.
- * @returns {number} The validated index.
- * @throws {MarkupError} INDEX_INVALID.
+ * Read the levels of a run. `['all']` means every level; a list must hold the home level and only levels of the scene.
+ * @param {unknown} levels - The level list from an op.
+ * @param {EditBounds} bounds - The bounds that carry the home level and the scene's level ids.
+ * @returns {string[] | 'all' | undefined} `all`, the list, or undefined for the home level alone.
+ * @throws {MarkupError} LEVELS_INVALID.
  */
-function readIndex(at, min, max) {
-   if (!Number.isInteger(at) || at < min || at > max) {
-      fail('INDEX_INVALID', `at must be an integer from ${min} to ${max}`);
+function readRunLevels(levels, bounds) {
+   if (Array.isArray(levels) && levels.length === 1 && levels[0] === 'all') {
+      return 'all';
    }
-   return at;
+   /** @type {string[]} The level ids. */
+   const list = readLevelList(levels);
+   if (!list.includes(bounds.levelId) || !list.every((id) => bounds.levelIds.includes(id))) {
+      fail('LEVELS_INVALID', `levels must be ['all'] or scene levels that include the home level ${bounds.levelId}`);
+   }
+   return list.length === 1 ? undefined : list;
+}
+
+/**
+ * Store the levels of a run, removing the key for the home level alone.
+ * @param {Run} run - The run to change.
+ * @param {string[] | 'all' | undefined} levels - The levels from `readRunLevels`.
+ * @returns {void}
+ */
+function putRunLevels(run, levels) {
+   if (levels === undefined) {
+      delete run.levels;
+   } else {
+      run.levels = levels;
+   }
 }
 
 /**
@@ -261,9 +247,10 @@ function reprojectOpenings(run, oldPoints, gridSize) {
  * @param {RunKind} kind - The kind of the new run.
  * @param {number[]} points - The integer points.
  * @param {Opening[]} openings - The openings the run starts with.
+ * @param {string[] | 'all' | undefined} levels - The run's levels, undefined for the home level alone.
  * @returns {Run} The new run, already in the draft.
  */
-function addRun(draft, kind, points, openings) {
+function addRun(draft, kind, points, openings, levels) {
    /** @type {Run} The run being added. */
    const run = {
       id: `r${draft.nextRun}`,
@@ -271,6 +258,7 @@ function addRun(draft, kind, points, openings) {
       points,
       openings,
    };
+   putRunLevels(run, levels);
    draft.nextRun += 1;
    draft.runs.push(run);
    return run;
@@ -289,7 +277,11 @@ function opAdd(draft, op, bounds) {
    if (!Object.hasOwn(OPENING_KINDS_BY_RUN, kind)) {
       fail('KIND_INVALID', 'kind must be wall, fence or curtain');
    }
-   return [addRun(draft, kind, readPoints(op.points, 4, bounds), []).id];
+   /** @type {number[]} The rounded points. */
+   const points = readPoints(op.points, 4, bounds);
+   /** @type {string[] | 'all' | undefined} The run's levels. */
+   const levels = op.levels === undefined ? undefined : readRunLevels(op.levels, bounds);
+   return [addRun(draft, kind, points, [], levels).id];
 }
 
 /**
@@ -307,10 +299,16 @@ function opDelete(draft, op) {
    }
    /** @type {{ run: Run, opening: Opening } | undefined} The opening and its run. */
    const found = findOpening(draft, op.id);
-   if (!found) {
-      fail('ID_UNKNOWN', `no run or opening ${String(op.id)}`);
+   if (found) {
+      found.run.openings.splice(found.run.openings.indexOf(found.opening), 1);
+      return [];
    }
-   found.run.openings.splice(found.run.openings.indexOf(found.opening), 1);
+   /** @type {Link | undefined} The link with this id. */
+   const link = findLink(draft, op.id);
+   if (!link) {
+      fail('ID_UNKNOWN', `no run, opening or link ${String(op.id)}`);
+   }
+   draft.links.splice(draft.links.indexOf(link), 1);
    return [];
 }
 
@@ -323,8 +321,16 @@ function opDelete(draft, op) {
  * @returns {string[]} The created ids, none.
  */
 function opMoveOrInsert(draft, op, bounds, insert) {
-   /** @type {Run} The run the op changes. */
-   const run = getRun(draft, op.id);
+   /** @type {Run | undefined} The run the op changes, if the id names a run. */
+   const run = draft.runs.find((candidate) => candidate.id === op.id);
+   if (!run) {
+      /** @type {Link | undefined} The link the op changes. */
+      const link = findLink(draft, op.id);
+      if (!link) {
+         fail('ID_UNKNOWN', `no run or link ${String(op.id)}`);
+      }
+      return moveOrInsertLinkPoint(link, op, bounds, insert);
+   }
    /** @type {number} The point count. */
    const count = run.points.length / 2;
    /** @type {number} The index. */
@@ -371,7 +377,7 @@ function opSplit(draft, op) {
    run.openings = run.openings.filter((opening) => opening.to <= cut);
    run.points = keptPoints;
    /** @type {Run} The new run. */
-   const added = addRun(draft, run.kind, newPoints, moved);
+   const added = addRun(draft, run.kind, newPoints, moved, run.levels);
    draft.runs.splice(draft.runs.indexOf(added), 1);
    draft.runs.splice(draft.runs.indexOf(run) + 1, 0, added);
    return [added.id];
@@ -531,25 +537,43 @@ function opSet(draft, op, bounds) {
    /** @type {Run | undefined} The run with this id. */
    const run = draft.runs.find((candidate) => candidate.id === op.id);
    if (run) {
-      if (op.style !== undefined || op.spaces !== undefined || op.inside !== undefined || op.kind === undefined) {
-         fail('FIELD_INVALID', 'a run takes only kind');
+      if (
+         op.style !== undefined ||
+         op.spaces !== undefined ||
+         op.inside !== undefined ||
+         (op.kind === undefined && op.levels === undefined)
+      ) {
+         fail('FIELD_INVALID', 'a run takes only kind and levels');
       }
-      if (!Object.hasOwn(OPENING_KINDS_BY_RUN, op.kind)) {
-         fail('KIND_INVALID', 'kind must be wall, fence or curtain');
+      if (op.kind !== undefined) {
+         if (!Object.hasOwn(OPENING_KINDS_BY_RUN, op.kind)) {
+            fail('KIND_INVALID', 'kind must be wall, fence or curtain');
+         }
+         for (const opening of run.openings) {
+            checkOpeningKind(op.kind, opening.kind);
+         }
+         run.kind = op.kind;
       }
-      for (const opening of run.openings) {
-         checkOpeningKind(op.kind, opening.kind);
+      if (op.levels !== undefined) {
+         putRunLevels(run, readRunLevels(op.levels, bounds));
       }
-      run.kind = op.kind;
       return [];
    }
    /** @type {{ run: Run, opening: Opening } | undefined} The opening and its run. */
    const found = findOpening(draft, op.id);
    if (!found) {
-      fail('ID_UNKNOWN', `no run or opening ${String(op.id)}`);
+      /** @type {Link | undefined} The link with this id. */
+      const link = findLink(draft, op.id);
+      if (!link) {
+         fail('ID_UNKNOWN', `no run, opening or link ${String(op.id)}`);
+      }
+      return setLink(link, op);
    }
    /** @type {Opening} The existing opening that the op changes. */
    const opening = found.opening;
+   if (op.levels !== undefined) {
+      fail('FIELD_INVALID', 'an opening has no levels');
+   }
    if (op.kind === undefined && op.style === undefined && op.spaces === undefined && op.inside === undefined) {
       fail('FIELD_INVALID', 'set needs kind, style, spaces or inside');
    }
@@ -657,6 +681,9 @@ export function applyEdits(draft, ops, bounds) {
                break;
             case 'opening':
                created.push(...opOpening(next, op, bounds));
+               break;
+            case 'link':
+               created.push(...opLink(next, op, bounds));
                break;
             default:
                fail('OP_INVALID', `unknown op ${String(op.op)}`);
