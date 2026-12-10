@@ -112,6 +112,6 @@ too, except that `removeOtherWalls` removes the hand-made walls set to this leve
 level); walls with no level, with every level of the scene or with several levels apply to other levels too and stay.
 The ask counts the hand-made walls set to this level alone plus the walls that apply to every level (no level set, or
 every level of the scene set; on a one-level scene that is every wall set to the level), not walls set to only some of
-the levels. Refusal codes: `DRAFT_EMPTY`, `OPENING_UNCLASSIFIED`, `WINDOW_STYLE_NEEDED`, `LEVELS_INVALID` (a run names a
-level the scene does not have), `LINK_LEVELS_INVALID` (a link joins fewer than two levels of the scene),
-`OTHER_WALLS_ASK`, `COMMIT_FAILED`.
+the levels. Walls placed by auto walls count as hand-made walls, in the ask and for `removeOtherWalls`. Refusal codes:
+`DRAFT_EMPTY`, `OPENING_UNCLASSIFIED`, `WINDOW_STYLE_NEEDED`, `LEVELS_INVALID` (a run names a level the scene does not
+have), `LINK_LEVELS_INVALID` (a link joins fewer than two levels of the scene), `OTHER_WALLS_ASK`, `COMMIT_FAILED`.
