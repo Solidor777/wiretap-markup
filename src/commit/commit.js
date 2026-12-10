@@ -31,9 +31,9 @@ export const FAILURE_TEXT_MAX = 160;
 const ENCODER = new TextEncoder();
 /** @type {number} The most characters of a delete reason. */
 export const REASON_MAX = 500;
-/** @type {string} What the agent does after a delete was refused. */
-const DELETE_NOTE = 'The scene keeps the old and the new walls and regions until the old ones are deleted. '
-   + 'Call map_commit again once the user allows it.';
+/** @type {string} What the agent reads after a delete failed; a failed call may have removed part of its chunk. */
+const DELETE_NOTE = 'A failed delete may already have removed some of the old walls and regions; the deleted and kept '
+   + 'counts cover only the delete chunks that finished. Call map_commit again once the user allows it.';
 
 /**
  * Cut a text to a UTF-8 byte limit without splitting a character.

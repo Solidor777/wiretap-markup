@@ -17,8 +17,8 @@ export const mapCommitTool = {
    definition: {
       name: 'map_commit',
       version: '1.0.0',
-      description: 'Write the draft as walls and stair regions, replacing what map_commit wrote from this level. '
-         + 'Hand-made and auto walls stay unless removeOtherWalls.',
+      description: 'Write the draft as walls and stair and ladder regions, replacing what map_commit wrote from this '
+         + 'level. Hand-made and auto walls stay unless removeOtherWalls.',
       requires: 'api',
       mutates: true,
       inputSchema: {
