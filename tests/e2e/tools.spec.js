@@ -100,8 +100,7 @@ test.describe('wiretap-markup tools', () => {
             1000,
             800,
          ],
-         overlay: 'draft',
-         shown: 1,
+         overlays: [],
       });
       expect(view.images).toHaveLength(1);
       expect(view.images[0].mimeType).toBe('image/png');

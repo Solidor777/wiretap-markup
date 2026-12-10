@@ -13,8 +13,9 @@ const FLAG = 'wiretap-markup';
  * @property {number} door - The door type.
  * @property {number} dir - The edge direction.
  * @property {number | null} sightRange - The sight proximity threshold; null when the wall has none.
- * @property {{ run?: string, opening?: string, source?: string } | undefined} flag - This module's flag, when the
- * wall carries it.
+ * @property {string[]} levels - The wall's level ids, sorted; empty for a wall on every level.
+ * @property {{ home?: string, run?: string, opening?: string, source?: string } | undefined} flag - This module's
+ * flag, when the wall carries it.
  */
 
 /**
@@ -90,6 +91,7 @@ export async function readWalls(page, sceneId) {
             door: wall.door,
             dir: wall.dir,
             sightRange: wall.threshold?.sight ?? null,
+            levels: [...wall.levels].sort(),
             flag: wall.flags?.[scope],
          })),
       {
@@ -107,4 +109,78 @@ export async function readWalls(page, sceneId) {
  */
 export async function setMapDeletes(page, value) {
    await setSetting(page, 'wiretap', 'mapDeletes', value);
+}
+
+/**
+ * @typedef {object} RegionRow
+ * @property {string} id - The region id.
+ * @property {string} name - The region name.
+ * @property {string[]} levels - The region's level ids, sorted; empty for a region on every level.
+ * @property {object[]} shapes - The region's shape data.
+ * @property {{ type: string, movementActions: string[] }[]} behaviors - Each behaviour's type and, for a change-level
+ * behaviour, the movement actions that trigger it (empty for other types).
+ * @property {{ home?: string, link?: string } | undefined} flag - This module's flag, when the region carries it.
+ */
+
+/**
+ * Read the regions of a scene.
+ * @param {import('@playwright/test').Page} page - The logged-in GM page.
+ * @param {string} sceneId - The id of the scene whose regions are read.
+ * @returns {Promise<RegionRow[]>} Every region with the fields the tests compare.
+ */
+export async function readRegions(page, sceneId) {
+   return page.evaluate(
+      ({ id, scope }) =>
+         game.scenes.get(id).regions.map((region) => ({
+            id: region.id,
+            name: region.name,
+            levels: [...region.levels].sort(),
+            shapes: region.shapes.map((shape) => shape.toObject()),
+            behaviors: region.behaviors.map((behavior) => ({
+               type: behavior.type,
+               movementActions: [...(behavior.system.movementActions ?? [])],
+            })),
+            flag: region.flags?.[scope],
+         })),
+      {
+         id: sceneId,
+         scope: FLAG,
+      },
+   );
+}
+
+/**
+ * Create a hand-made region (no module flag, no behaviour): one rectangle inside the scene rectangle.
+ * @param {import('@playwright/test').Page} page - The logged-in GM page.
+ * @param {string} sceneId - The id of the scene that receives the region.
+ * @param {string[]} levels - The level ids the region is set to.
+ * @returns {Promise<string>} The id of the created region.
+ */
+export async function createHandMadeRegion(page, sceneId, levels) {
+   return page.evaluate(
+      async ({ id, name, levelIds }) => {
+         /** @type {RegionDocument[]} The created region. */
+         const created = await game.scenes.get(id).createEmbeddedDocuments('Region', [
+            {
+               name,
+               levels: levelIds,
+               shapes: [
+                  {
+                     type: 'rectangle',
+                     x: 300,
+                     y: 600,
+                     width: 100,
+                     height: 100,
+                  },
+               ],
+            },
+         ]);
+         return created[0].id;
+      },
+      {
+         id: sceneId,
+         name: E2E_SCENE_PREFIX + 'Hand Region',
+         levelIds: levels,
+      },
+   );
 }
