@@ -5,6 +5,8 @@ import { MARKUP_TOOLS } from '~/tools/index.js';
 
 /** @type {string} The guide skill file, as text. */
 const SKILL = readFileSync(new URL('../../skills/wiretap-markup/SKILL.md', import.meta.url), 'utf8');
+/** @type {number} Wiretap's default result cap in UTF-8 bytes (`RESULT_HARD_CAP_DEFAULT_BYTES`). */
+const RESULT_CAP_BYTES = 8000;
 /** @type {string} The guide skill's reference file, as text. */
 const REFERENCE = readFileSync(new URL('../../skills/wiretap-markup/reference.md', import.meta.url), 'utf8');
 /** @type {string[]} The lines of SKILL.md. */
@@ -48,6 +50,12 @@ describe('the guide skill', () => {
       expect(FRONT[1]).toMatch(
          /^description: Use when the user wants walls, doors or windows marked up on a Foundry VTT scene map through /,
       );
+   });
+
+   it('fits within Wiretap\'s default result cap, so read_skill returns its text', () => {
+      // read_skill returns a handle instead of the text when the skill is over `RESULT_HARD_CAP_DEFAULT_BYTES` of
+      // Wiretap's `shared/budgets.js` (line 130).
+      expect(Buffer.byteLength(SKILL, 'utf8')).toBeLessThanOrEqual(RESULT_CAP_BYTES);
    });
 
    it('holds nothing Wiretap treats as a power', () => {
