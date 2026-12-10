@@ -23,9 +23,9 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 
 - Walls `map_commit` wrote before multi-level support carry no home level in their flag, so no commit replaces them: a
   commit adds a new set beside them, and the GM deletes the old ones by hand. They are not migrated.
-- After a delete stops partway through a chunk holding walls and regions, `map_commit`'s kept counts still report the
-  walls Wiretap did delete as kept (`src/commit/commit.js`, the count lines after the delete loop); the note says the
-  counts cover only finished chunks.
+- Exact counts after a partial delete: `map_commit`'s deleted and kept counts cover only the delete chunks that finished
+  (the note says so), so walls Wiretap deleted inside a chunk that then stopped are counted as kept
+  (`src/commit/commit.js`, the count lines after the delete loop). Count them exactly.
 - The guide `SKILL.md` has about 122 bytes of room under Wiretap's 8,000-byte `read_skill` cap; the size served
   depends on the checkout's line endings (CRLF), so a small addition or a CRLF checkout can push it over.
 
