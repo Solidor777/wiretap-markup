@@ -25,6 +25,7 @@ const OPS = [
    'join',
    'set',
    'opening',
+   'link',
 ];
 /** @type {string[]} The check row kinds of map_check. */
 const ROW_KINDS = [
@@ -34,6 +35,9 @@ const ROW_KINDS = [
    'sealed',
    'leak',
    'inside',
+   'link-levels',
+   'link-wall',
+   'shared',
 ];
 
 describe('the guide skill', () => {
@@ -111,5 +115,54 @@ describe('the guide skill, auto walls', () => {
       expect(SKILL).toMatch(/Never the start of your own markup/);
       expect(SKILL).toContain('timeoutMs: 300000');
       expect(SKILL).toMatch(/auto walls count as hand-made walls/);
+   });
+});
+
+describe('the guide skill, several levels', () => {
+   it('names the link kinds, the levels field and the merge tolerance setting', () => {
+      for (const text of [
+         '`stairs`',
+         '`ladder`',
+         '`levels`',
+         '["all"]',
+         'Merge tolerance',
+      ]) {
+         expect(SKILL).toContain(text);
+      }
+   });
+
+   it('gives the order of work across levels', () => {
+      /** @type {number} Where the several-levels section starts in SKILL.md, or -1. */
+      const start = SKILL.indexOf('## Several levels');
+      expect(start).toBeGreaterThan(-1);
+      /** @type {number} Where the next section starts, or -1 when the section runs to the end. */
+      const next = SKILL.indexOf('\n## ', start + 1);
+      /** @type {string} The several-levels section. */
+      const section = SKILL.slice(start, next === -1 ? SKILL.length : next);
+      /** @type {number} Where the step before the current one was found in the section. */
+      let after = -1;
+      for (const step of [
+         'map_edit',
+         'map_check',
+         '`shared`',
+         '`link`',
+         'map_commit',
+      ]) {
+         /** @type {number} Where this step is first found after the one before. */
+         const at = section.indexOf(step, after + 1);
+         expect(at, step).toBeGreaterThan(after);
+         after = at;
+      }
+   });
+
+   it('states the home-level rule and the change-level regions', () => {
+      expect(SKILL).toMatch(/home level/);
+      for (const text of [
+         'changeLevel',
+         '`walk`',
+         '`climb`',
+      ]) {
+         expect(REFERENCE).toContain(text);
+      }
    });
 });
