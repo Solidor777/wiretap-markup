@@ -14,7 +14,7 @@ export const mapEditTool = {
    definition: {
       name: 'map_edit',
       version: '1.0.0',
-      description: 'Edit the markup draft by id. Ops apply in order, all or none.',
+      description: 'Edit draft.',
       requires: 'api',
       mutates: false,
       inputSchema: {
@@ -48,6 +48,7 @@ export const mapEditTool = {
                      },
                      levels: {
                         type: 'array',
+                        maxItems: 50,
                         items: { type: 'string' },
                      },
                   },
