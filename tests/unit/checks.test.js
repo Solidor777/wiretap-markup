@@ -12,6 +12,18 @@ const target = {
    gridSize: 50,
 };
 
+/** @type {import('~/check/levelChecks.js').LevelContext} A check of level L1 in a scene of levels L1 and L2, alone. */
+const context = {
+   levelId: 'L1',
+   levelIds: [
+      'L1',
+      'L2',
+   ],
+   others: [],
+   walls: () => [],
+   tolerance: 25,
+};
+
 /**
  * Build a draft from runs.
  * @param {import('~/draft/model.js').Run[]} runs - The runs, in id order, that the draft holds.
@@ -20,8 +32,10 @@ const target = {
 function draftOf(runs) {
    return {
       runs,
+      links: [],
       nextRun: runs.length + 1,
       nextOpening: 10,
+      nextLink: 1,
    };
 }
 
@@ -91,7 +105,7 @@ function room(options = {}) {
 describe('runChecks', () => {
    it('a closed room with a door has no loose end, no sealed room and no leak', () => {
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(room({ door: true }), target);
+      const report = runChecks(room({ door: true }), target, context);
       expect(report.issues).toEqual([]);
       expect(report.counts).toEqual({
          unknown: 0,
@@ -100,6 +114,9 @@ describe('runChecks', () => {
          sealed: 0,
          leak: 0,
          inside: 0,
+         'link-levels': 0,
+         'link-wall': 0,
+         shared: 0,
       });
       expect(report.more).toBe(false);
    });
@@ -109,7 +126,7 @@ describe('runChecks', () => {
       const report = runChecks(room({
          door: true,
          gap: 30,
-      }), target);
+      }), target, context);
       expect(report.issues).toEqual([
          [
             'loose',
@@ -146,7 +163,7 @@ describe('runChecks', () => {
          250,
       ]));
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draft, target);
+      const report = runChecks(draft, target, context);
       expect(report.counts.sealed).toBe(1);
       /** @type {(string | number)[]} The sealed row. */
       const row = report.issues.find((issue) => issue[0] === 'sealed');
@@ -173,7 +190,7 @@ describe('runChecks', () => {
          kind: 'door',
       }])]);
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draft, target);
+      const report = runChecks(draft, target, context);
       expect(report.issues).toContainEqual([
          'unhosted',
          'o1',
@@ -187,7 +204,7 @@ describe('runChecks', () => {
       const draft = room({ door: true });
       draft.runs[0].openings[0].kind = 'unknown';
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draft, target);
+      const report = runChecks(draft, target, context);
       expect(report.issues[0]).toEqual([
          'unknown',
          'o1',
@@ -202,7 +219,7 @@ describe('runChecks', () => {
          window: true,
       });
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draft, target);
+      const report = runChecks(draft, target, context);
       expect(report.insideSet).toBe(1);
       expect(report.issues).toHaveLength(1);
       expect(report.issues[0][0]).toBe('inside');
@@ -228,7 +245,7 @@ describe('runChecks', () => {
          300,
       ];
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draft, target);
+      const report = runChecks(draft, target, context);
       expect(report.insideSet).toBe(0);
       expect(draft.runs[1].openings[0].inside).toEqual([
          380,
@@ -238,7 +255,7 @@ describe('runChecks', () => {
 
    it('a closed room with solid walls and no door is sealed', () => {
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(room(), target);
+      const report = runChecks(room(), target, context);
       expect(report.counts.sealed).toBe(1);
    });
 
@@ -247,7 +264,7 @@ describe('runChecks', () => {
       const draft = room();
       draft.runs[1].kind = 'curtain';
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draft, target);
+      const report = runChecks(draft, target, context);
       expect(report.counts.sealed).toBe(0);
    });
 
@@ -261,7 +278,7 @@ describe('runChecks', () => {
          kind: 'gap',
       });
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draft, target);
+      const report = runChecks(draft, target, context);
       expect(report.counts.sealed).toBe(0);
    });
 
@@ -277,7 +294,7 @@ describe('runChecks', () => {
          ]));
       }
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
-      const report = runChecks(draftOf(runs), target);
+      const report = runChecks(draftOf(runs), target, context);
       expect(report.issues).toHaveLength(ISSUE_ROWS_MAX);
       expect(report.counts.loose).toBe(100);
       expect(report.more).toBe(true);
@@ -296,7 +313,7 @@ describe('runChecks', () => {
          400,
          300,
          200,
-      ])]), target);
+      ])]), target, context);
       expect(report.issues.filter((issue) => issue[0] === 'loose')).toEqual([[
          'loose',
          'r1',
@@ -314,7 +331,7 @@ describe('runChecks', () => {
          to: 105,
          kind: 'door',
       });
-      expect(runChecks(draft, target).counts.sealed).toBe(0);
+      expect(runChecks(draft, target, context).counts.sealed).toBe(0);
    });
 
    it('a door narrower than two raster cells reports a leak when the room is open elsewhere', () => {
@@ -326,7 +343,7 @@ describe('runChecks', () => {
          to: 105,
          kind: 'door',
       });
-      expect(runChecks(draft, target).issues).toContainEqual([
+      expect(runChecks(draft, target, context).issues).toContainEqual([
          'leak',
          'o1',
       ]);
@@ -339,7 +356,85 @@ describe('runChecks', () => {
          500,
          1000,
          500,
-      ])]), target);
+      ])]), target, context);
       expect(report.counts.loose).toBe(0);
+   });
+
+   it('puts link and shared rows after the other rows, in the order link-levels, link-wall, shared', () => {
+      /** @type {import('~/draft/model.js').Draft} A lone run with two loose ends and a one-level link it crosses. */
+      const draft = draftOf([wall('r1', [
+         150,
+         50,
+         150,
+         250,
+      ])]);
+      draft.links.push({
+         id: 'k1',
+         points: [
+            100,
+            100,
+            200,
+            100,
+            200,
+            200,
+            100,
+            200,
+         ],
+         levels: ['L1'],
+         kind: 'stairs',
+      });
+      /** @type {import('~/check/levelChecks.js').LevelContext} The context with an L2 draft holding the same run. */
+      const withOther = {
+         ...context,
+         others: [{
+            levelId: 'L2',
+            draft: draftOf([wall('r7', [
+               150,
+               50,
+               150,
+               250,
+            ])]),
+         }],
+      };
+      /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
+      const report = runChecks(draft, target, withOther);
+      expect(report.issues.map((issue) => issue[0])).toEqual([
+         'loose',
+         'loose',
+         'link-levels',
+         'link-wall',
+         'shared',
+      ]);
+   });
+
+   it('keeps the 40-row cap and counts every row of the new kinds', () => {
+      /** @type {import('~/draft/model.js').Run[]} Forty-five runs on L2, each the same as the checked run. */
+      const copies = [];
+      for (let i = 0; i < 45; i += 1) {
+         copies.push(wall('r' + (i + 1), [
+            0,
+            500,
+            1000,
+            500,
+         ]));
+      }
+      /** @type {import('~/check/levelChecks.js').LevelContext} The context with the L2 draft of the copies. */
+      const withOther = {
+         ...context,
+         others: [{
+            levelId: 'L2',
+            draft: draftOf(copies),
+         }],
+      };
+      /** @type {import('~/check/checks.js').CheckReport} The report of one edge-to-edge run with no loose end. */
+      const report = runChecks(draftOf([wall('r1', [
+         0,
+         500,
+         1000,
+         500,
+      ])]), target, withOther);
+      expect(report.issues).toHaveLength(ISSUE_ROWS_MAX);
+      expect(report.counts.shared).toBe(45);
+      expect(report.more).toBe(true);
    });
 });
