@@ -1,39 +1,111 @@
 import { describe, it, expect } from 'vitest';
-import { COMMIT_CHUNK, commitDraft, levelWalls } from '~/commit/commit.js';
+import { COMMIT_CHUNK, commitDraft, levelRegions, levelWalls } from '~/commit/commit.js';
 import { mapCommitHandler } from '~/tools/mapCommit.js';
 
 /**
  * Build a fake scene.
  * @param {object[]} walls - The wall documents the scene holds.
  * @param {string[]} [levelIds] - The ids of the scene's levels.
- * @returns {object} A scene with a uuid, a name, its levels and the walls.
+ * @param {object[]} [regions] - The region documents the scene holds.
+ * @returns {object} A scene with a uuid, a name, its levels, the walls and the regions.
  */
 function makeScene(walls, levelIds = [
    'L1',
    'L2',
    'L3',
-]) {
+], regions = []) {
    return {
       uuid: 'Scene.S1',
       name: 'Test Scene',
       levels: levelIds.map((id) => ({ id })),
       walls,
+      regions,
    };
 }
 
 /**
  * Build a fake wall document.
  * @param {string} id - The wall id, also the end of its uuid.
- * @param {boolean} own - Whether this module made it.
+ * @param {boolean} own - Whether map_commit made it.
  * @param {string[]} [levels] - The levels the wall holds.
+ * @param {string} [home] - The home level the module flag names; the first of the levels by default.
  * @returns {object} A wall with a uuid, levels and flags.
  */
-function makeWall(id, own, levels = ['L1']) {
+function makeWall(id, own, levels = ['L1'], home = levels[0]) {
    return {
       id,
       uuid: `Scene.S1.Wall.${id}`,
       levels: new Set(levels),
-      flags: own ? { 'wiretap-markup': { run: 'r0' } } : {},
+      flags: own
+         ? { 'wiretap-markup': {
+            home,
+            run: 'r0',
+         } }
+         : {},
+   };
+}
+
+/**
+ * Build a fake wall document carrying the given module flag value.
+ * @param {string} id - The wall id, also the end of its uuid.
+ * @param {object} flag - The `wiretap-markup` flag value.
+ * @param {string[]} levels - The levels the wall holds.
+ * @returns {object} A wall with a uuid, levels and flags.
+ */
+function flaggedWall(id, flag, levels) {
+   return {
+      id,
+      uuid: `Scene.S1.Wall.${id}`,
+      levels: new Set(levels),
+      flags: { 'wiretap-markup': flag },
+   };
+}
+
+/**
+ * Build a fake region document.
+ * @param {string} id - The region id, also the end of its uuid.
+ * @param {string | undefined} home - The home level its module flag names, or undefined for a region the GM made.
+ * @param {string[]} [levels] - The levels the region holds.
+ * @returns {object} A region with a uuid, levels and flags.
+ */
+function makeRegion(id, home, levels = [
+   'L1',
+   'L2',
+]) {
+   return {
+      id,
+      uuid: `Scene.S1.Region.${id}`,
+      levels: new Set(levels),
+      flags: home === undefined
+         ? {}
+         : { 'wiretap-markup': {
+            home,
+            link: 'k1',
+         } },
+   };
+}
+
+/**
+ * Build a stairs link of the draft.
+ * @param {string[]} [levels] - The levels the link joins.
+ * @returns {object} A triangle stairs link with id k1.
+ */
+function makeLink(levels = [
+   'L1',
+   'L2',
+]) {
+   return {
+      id: 'k1',
+      points: [
+         0,
+         0,
+         100,
+         0,
+         100,
+         100,
+      ],
+      levels,
+      kind: 'stairs',
    };
 }
 
@@ -76,8 +148,24 @@ function makeDraft(count) {
    }
    return {
       runs,
+      links: [],
       nextRun: count + 1,
       nextOpening: 1,
+      nextLink: 1,
+   };
+}
+
+/**
+ * Build a draft of one-segment wall runs and the given links.
+ * @param {number} count - The run count.
+ * @param {object[]} links - The stairs and ladders the draft holds.
+ * @returns {object} A draft holding the runs and the links.
+ */
+function draftWithLinks(count, links) {
+   return {
+      ...makeDraft(count),
+      links,
+      nextLink: links.length + 1,
    };
 }
 
@@ -180,6 +268,61 @@ describe('levelWalls', () => {
       const split = levelWalls(makeScene([makeWall('a', false)], ['L1']), 'L1');
       expect(split.everyLevel.map((w) => w.id)).toEqual(['a']);
       expect(split.other).toEqual([]);
+   });
+});
+
+describe('levelWalls and levelRegions', () => {
+   it('own walls are the walls whose flag home is the level, whatever their levels', () => {
+      /** @type {object} A scene with three map_commit walls of home L1 and one of home L2 on L1 and L2. */
+      const scene = makeScene([
+         makeWall('one', true, ['L1']),
+         makeWall('two', true, [
+            'L1',
+            'L2',
+         ]),
+         makeWall('all', true, [], 'L1'),
+         makeWall('upper', true, [
+            'L1',
+            'L2',
+         ], 'L2'),
+      ]);
+      expect(levelWalls(scene, 'L1').own.map((w) => w.id)).toEqual([
+         'one',
+         'two',
+         'all',
+      ]);
+   });
+
+   it('a tool wall with another home or no home is neither own nor counted as hand-made', () => {
+      /** @type {object} A two-level scene with a shared wall of home L2 and a map_commit wall with no home. */
+      const scene = makeScene([
+         flaggedWall('upper', {
+            home: 'L2',
+            run: 'r0',
+         }, [
+            'L1',
+            'L2',
+         ]),
+         flaggedWall('homeless', { run: 'r0' }, ['L1']),
+      ], [
+         'L1',
+         'L2',
+      ]);
+      /** @type {{ own: object[], other: object[], everyLevel: object[] }} The walls split by kind. */
+      const split = levelWalls(scene, 'L1');
+      expect(split.own).toEqual([]);
+      expect(split.other).toEqual([]);
+      expect(split.everyLevel).toEqual([]);
+   });
+
+   it('own regions are the regions whose flag home is the level', () => {
+      /** @type {object} A scene with a region of home L1, a hand-made region and a region of home L2. */
+      const scene = makeScene([], undefined, [
+         makeRegion('R1', 'L1'),
+         makeRegion('hand', undefined),
+         makeRegion('R2', 'L2'),
+      ]);
+      expect(levelRegions(scene, 'L1').map((r) => r.id)).toEqual(['R1']);
    });
 });
 
@@ -540,6 +683,183 @@ describe('commitDraft', () => {
    });
 });
 
+describe('commitDraft with level links and shared walls', () => {
+   it('creates walls, then one region per link, then deletes own walls and own regions in one delete list',
+      async () => {
+      /** @type {object} A scene holding one own wall and one own region of home L1. */
+      const scene = makeScene([makeWall('a', true)], undefined, [makeRegion('R1', 'L1')]);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result the commit returned. */
+      const result = await commit(scene, draftWithLinks(1, [makeLink()]), core);
+      expect(core.calls.map((c) => c.type)).toEqual([
+         'create',
+         'create',
+         'delete',
+      ]);
+      expect(core.calls[0].input).toMatchObject({
+         documentName: 'Wall',
+         parentUuid: 'Scene.S1',
+      });
+      expect(core.calls[1].input).toMatchObject({
+         documentName: 'Region',
+         parentUuid: 'Scene.S1',
+      });
+      expect(core.calls[1].input.data).toHaveLength(1);
+      expect(core.calls[2].input.uuids).toEqual([
+         'Scene.S1.Wall.a',
+         'Scene.S1.Region.R1',
+      ]);
+      expect(core.calls[2].input.reason)
+         .toBe('Replace 1 walls and 1 level links map_commit wrote earlier on Test Scene, level Ground.');
+      expect(result).toMatchObject({
+         created: 1,
+         deleted: 1,
+         regionsCreated: 1,
+         regionsDeleted: 1,
+         keptModule: 0,
+         keptRegions: 0,
+      });
+      expect(result.progress).toEqual([
+         'create 1/1',
+         'create regions 1/1',
+         'delete 2/2',
+      ]);
+   });
+
+   it('a commit of another level leaves a shared wall and the regions of another home alone and uncounted',
+      async () => {
+      /** @type {object[]} Twenty-one walls the upper level committed for both levels. */
+      const walls = Array.from({ length: 21 }, (_, i) => makeWall(`u${i}`, true, [
+         'L1',
+         'L2',
+      ], 'L2'));
+      /** @type {object} A two-level scene: the shared walls list every level, and one region of home L2. */
+      const scene = makeScene(walls, [
+         'L1',
+         'L2',
+      ], [makeRegion('R2', 'L2')]);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result the commit of level L1 returned. */
+      const result = await commit(scene, makeDraft(1), core);
+      expect(core.calls.some((c) => c.type === 'delete')).toBe(false);
+      expect(result).toMatchObject({
+         keptModule: 0,
+         keptOther: 0,
+         keptRegions: 0,
+      });
+      /** @type {object} The recording fake core of a second commit that removes the other walls too. */
+      const removing = makeCore();
+      await commit(scene, makeDraft(1), removing, { removeOtherWalls: true });
+      expect(removing.calls.some((c) => c.type === 'delete')).toBe(false);
+   });
+
+   it('never deletes a hand-made shared wall or a hand-made region, even with removeOtherWalls', async () => {
+      /** @type {object} Hand-made walls (two levels, every level, L1 alone), an own wall and two regions. */
+      const scene = makeScene([
+         makeWall('shared', false, [
+            'L1',
+            'L2',
+         ]),
+         makeWall('every', false, []),
+         makeWall('mine', false),
+         makeWall('a', true),
+      ], undefined, [
+         makeRegion('hand', undefined),
+         makeRegion('R1', 'L1'),
+      ]);
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await commit(scene, draftWithLinks(1, [makeLink()]), core, {
+         removeOtherWalls: true,
+         userAsked: true,
+      });
+      /** @type {string[]} Every uuid any delete call named. */
+      const deleted = core.calls.filter((c) => c.type === 'delete').flatMap((c) => c.input.uuids);
+      expect(deleted).toEqual([
+         'Scene.S1.Wall.a',
+         'Scene.S1.Wall.mine',
+         'Scene.S1.Region.R1',
+      ]);
+      expect(deleted).not.toContain('Scene.S1.Wall.shared');
+      expect(deleted).not.toContain('Scene.S1.Wall.every');
+      expect(deleted).not.toContain('Scene.S1.Region.hand');
+   });
+
+   it('a draft with links and no runs commits; a draft with neither is DRAFT_EMPTY', async () => {
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      /** @type {object} The result of committing a draft that holds only a link. */
+      const result = await commit(makeScene([]), draftWithLinks(0, [makeLink()]), core);
+      expect(core.calls.map((c) => c.input.documentName)).toEqual(['Region']);
+      expect(result).toMatchObject({
+         created: 0,
+         regionsCreated: 1,
+      });
+      await expect(commit(makeScene([]), draftWithLinks(0, []), makeCore())).rejects.toThrow(/^DRAFT_EMPTY/);
+   });
+
+   it('a link with fewer than two levels or a level the scene lacks refuses LINK_LEVELS_INVALID before any write',
+      async () => {
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await expect(commit(makeScene([makeWall('a', true)]), draftWithLinks(1, [makeLink(['L1'])]), core))
+         .rejects.toThrow(/^LINK_LEVELS_INVALID/);
+      await expect(commit(makeScene([makeWall('a', true)]), draftWithLinks(1, [makeLink([
+         'L1',
+         'LX',
+      ])]), core)).rejects.toThrow(/^LINK_LEVELS_INVALID/);
+      expect(core.calls).toEqual([]);
+   });
+
+   it('a run whose levels name a level the scene lacks refuses LEVELS_INVALID before any write', async () => {
+      /** @type {object} A draft whose one run is shared with a level the scene does not have. */
+      const draft = makeDraft(1);
+      draft.runs[0].levels = [
+         'L1',
+         'LX',
+      ];
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await expect(commit(makeScene([makeWall('a', true)]), draft, core)).rejects.toThrow(/^LEVELS_INVALID/);
+      expect(core.calls).toEqual([]);
+   });
+
+   it('a region create failure is COMMIT_FAILED and deletes nothing', async () => {
+      /** @type {object} The core, refusing the second create call: the region create. */
+      const core = makeCore({ failCreateAt: 1 });
+      /** @type {object} A scene with an own wall and an own region that a finished commit would delete. */
+      const scene = makeScene([makeWall('a', true)], undefined, [makeRegion('R1', 'L1')]);
+      await expect(commit(scene, draftWithLinks(1, [makeLink()]), core)).rejects.toThrow(/^COMMIT_FAILED/);
+      expect(core.calls.map((c) => c.type)).toEqual(['create']);
+   });
+
+   it('a refused delete keeps old walls and regions and reports deleteError, keptModule and keptRegions',
+      async () => {
+      /** @type {object} A scene holding one own wall and one own region of home L1. */
+      const scene = makeScene([makeWall('a', true)], undefined, [makeRegion('R1', 'L1')]);
+      /** @type {object} The core, refusing the delete. */
+      const core = makeCore({ failDelete: true });
+      /** @type {object} The result the commit returned. */
+      const result = await commit(scene, draftWithLinks(1, [makeLink()]), core);
+      expect(core.calls.map((c) => c.input.documentName)).toEqual([
+         'Wall',
+         'Region',
+      ]);
+      expect(result).toMatchObject({
+         created: 1,
+         regionsCreated: 1,
+         deleted: 0,
+         regionsDeleted: 0,
+         keptModule: 1,
+         keptRegions: 1,
+      });
+      expect(result.deleteError).toMatch(/^APPROVAL_DENIED: /);
+      expect(result.note).toEqual(expect.any(String));
+   });
+});
+
 describe('map_commit', () => {
    it('reads the draft under the target key and the window style setting', async () => {
       /** @type {object[]} The commit inputs seen. */
@@ -564,5 +884,21 @@ describe('map_commit', () => {
          windowStyle: 'closeup',
          userAsked: true,
       });
+   });
+   it('map_commit passes the home level, so every created wall flag has home', async () => {
+      /** @type {object} The target level L1 of an empty scene. */
+      const target = makeTarget(makeScene([]));
+      /** @type {object} The recording fake core. */
+      const core = makeCore();
+      await mapCommitHandler({}, { core }, {
+         resolve: () => target,
+         store: { get: () => makeDraft(2) },
+         readWindowStyle: () => 'clear',
+         commit: commitDraft,
+      });
+      /** @type {object[]} The wall data of every create call. */
+      const created = core.calls.filter((c) => c.type === 'create').flatMap((c) => c.input.data);
+      expect(created).toHaveLength(2);
+      expect(created.every((wall) => wall.flags['wiretap-markup'].home === 'L1')).toBe(true);
    });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { commitBlockers, outsideDirection, runsToWallData, windowSpaces } from '~/commit/wallData.js';
+import { commitBlockers, outsideDirection, runsToWallData, wallLevels, windowSpaces } from '~/commit/wallData.js';
 
 /** @type {object} The options of a clear-window scene with 5-unit spaces of 50 px. */
 const options = {
@@ -96,8 +96,11 @@ describe('runsToWallData', () => {
          to: 140,
          kind: 'door',
       }]);
-      /** @type {object[]} The wall data the run becomes. */
-      const walls = runsToWallData([run], options);
+      /** @type {object[]} The wall data the run becomes, written as map_commit writes it. */
+      const walls = runsToWallData([run], {
+         ...options,
+         home: 'L1',
+      });
       expect(walls.map((w) => [
          w.c,
          w.door,
@@ -138,8 +141,12 @@ describe('runsToWallData', () => {
             20,
          ],
       ]);
-      expect(walls[0].flags).toEqual({ 'wiretap-markup': { run: 'r1' } });
+      expect(walls[0].flags).toEqual({ 'wiretap-markup': {
+         home: 'L1',
+         run: 'r1',
+      } });
       expect(walls[1].flags).toEqual({ 'wiretap-markup': {
+         home: 'L1',
          run: 'r1',
          opening: 'o1',
       } });
@@ -303,8 +310,11 @@ describe('runsToWallData', () => {
             50,
          ],
       };
-      /** @type {object[]} The wall data the run becomes. */
-      const walls = runsToWallData([straightRun([opening])], options);
+      /** @type {object[]} The wall data the run becomes, written as map_commit writes it. */
+      const walls = runsToWallData([straightRun([opening])], {
+         ...options,
+         home: 'L1',
+      });
       expect(walls).toHaveLength(4);
       expect(fieldsOf(walls[1])).toEqual([
          20,
@@ -353,6 +363,7 @@ describe('runsToWallData', () => {
          attenuation: false,
       });
       expect(walls[2].flags).toEqual({ 'wiretap-markup': {
+         home: 'L1',
          run: 'r1',
          opening: 'o1',
       } });
@@ -440,6 +451,138 @@ describe('runsToWallData', () => {
       /** @type {object[]} The wall data the run becomes. */
       const walls = runsToWallData([straightRun([opening])], options);
       expect(walls[1].threshold.sight).toBe(10);
+   });
+});
+
+describe('levels and the home level', () => {
+   /** @type {object} The options map_commit passes for level L1. */
+   const commitOptions = {
+      ...options,
+      home: 'L1',
+   };
+
+   /**
+    * Build a one-segment wall run with the given levels.
+    * @param {'all' | string[] | undefined} levels - The run's levels, absent for the home level only.
+    * @returns {object} A run from (0, 0) to (100, 0) with no openings.
+    */
+   function levelRun(levels) {
+      /** @type {object} The run without levels. */
+      const run = {
+         id: 'r1',
+         kind: 'wall',
+         points: [
+            0,
+            0,
+            100,
+            0,
+         ],
+         openings: [],
+      };
+      return levels === undefined
+         ? run
+         : {
+            ...run,
+            levels,
+         };
+   }
+
+   it('map_commit walls carry the home level in the flag', () => {
+      /** @type {object[]} The walls of a run with a door, written for home level L1. */
+      const walls = runsToWallData([straightRun([{
+         id: 'o1',
+         from: 100,
+         to: 140,
+         kind: 'door',
+      }])], commitOptions);
+      expect(walls.map((wall) => wall.flags['wiretap-markup'])).toEqual([
+         {
+            home: 'L1',
+            run: 'r1',
+         },
+         {
+            home: 'L1',
+            run: 'r1',
+            opening: 'o1',
+         },
+         {
+            home: 'L1',
+            run: 'r1',
+         },
+      ]);
+   });
+
+   it('a run with no levels writes walls on its home level only', () => {
+      /** @type {object[]} The walls of a run with a door and no levels. */
+      const walls = runsToWallData([straightRun([{
+         id: 'o1',
+         from: 100,
+         to: 140,
+         kind: 'door',
+      }])], commitOptions);
+      expect(walls).toHaveLength(3);
+      expect(walls.map((wall) => wall.levels)).toEqual([
+         ['L1'],
+         ['L1'],
+         ['L1'],
+      ]);
+   });
+
+   it('a run with a level list writes one wall per piece with those levels', () => {
+      /** @type {object[]} The walls of a one-segment run shared by L1 and L2. */
+      const walls = runsToWallData([levelRun([
+         'L1',
+         'L2',
+      ])], commitOptions);
+      expect(walls).toHaveLength(1);
+      expect(walls[0].levels).toEqual([
+         'L1',
+         'L2',
+      ]);
+      expect(walls[0].flags).toEqual({ 'wiretap-markup': {
+         home: 'L1',
+         run: 'r1',
+      } });
+   });
+
+   it('a run marked all writes walls with no level set', () => {
+      /** @type {object[]} The walls of a one-segment run on every level. */
+      const walls = runsToWallData([levelRun('all')], commitOptions);
+      expect(walls).toHaveLength(1);
+      expect(walls[0].levels).toEqual([]);
+      expect(walls[0].flags).toEqual({ 'wiretap-markup': {
+         home: 'L1',
+         run: 'r1',
+      } });
+   });
+
+   it('auto walls data has no home: source auto, then run', () => {
+      /** @type {object[]} The walls of a run written as auto walls writes them: a source and no home. */
+      const walls = runsToWallData([levelRun(undefined)], {
+         ...options,
+         source: 'auto',
+      });
+      expect(walls).toHaveLength(1);
+      expect(Object.keys(walls[0].flags['wiretap-markup'])).toEqual([
+         'source',
+         'run',
+      ]);
+      expect(walls[0].flags['wiretap-markup']).toEqual({
+         source: 'auto',
+         run: 'r1',
+      });
+   });
+
+   it('wallLevels gives [] for all, the list, or the home level', () => {
+      expect(wallLevels(levelRun('all'), 'L1')).toEqual([]);
+      expect(wallLevels(levelRun([
+         'L1',
+         'L3',
+      ]), 'L1')).toEqual([
+         'L1',
+         'L3',
+      ]);
+      expect(wallLevels(levelRun(undefined), 'L1')).toEqual(['L1']);
    });
 });
 
