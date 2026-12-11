@@ -14,8 +14,8 @@ export const mapEditTool = {
    definition: {
       name: 'map_edit',
       version: '1.0.0',
-      description: "Apply small ops by id to the level's draft: add, move, split or join wall runs, place openings, "
-         + 'set kinds and levels, add stair and ladder links.',
+      description: "Apply small ops by id to the level's draft: add, delete, move, insert, split or join runs, place "
+         + 'openings, set kinds and levels, add stair and ladder links.',
       requires: 'api',
       mutates: false,
       inputSchema: {
