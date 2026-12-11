@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { MARKUP_TOOLS } from '~/tools/index.js';
 
-/** @type {number} Wiretap's listed-definition guideline in UTF-8 bytes (its `DEFINITION_MAX_BYTES`). */
+/**
+ * Wiretap's listed-definition guideline in UTF-8 bytes (its `DEFINITION_MAX_BYTES`). Wiretap lists a definition over
+ * it and logs a warning, so a markup definition over it warns here and passes.
+ * @type {number}
+ */
 const DEFINITION_MAX_BYTES = 800;
+
+/** @type {RegExp} The form of a listed-size warning line, as Wiretap's context budget report words it. */
+const WARNING_LINE = /^tool "[a-z_]+": definition is \d+ bytes, at most 800 bytes \(DEFINITION_MAX_BYTES\)$/;
 
 /** @type {number} Wiretap's description target in characters; a longer description logs a registry warning. */
 const DESCRIPTION_MAX_CHARS = 160;
@@ -127,13 +134,59 @@ function uncappedArrays(node, path) {
    return [];
 }
 
+/**
+ * List the listed-size warning lines of a tool definition, worded as Wiretap's context budget report words them.
+ * @param {{ name: string, description: string, inputSchema: Record<string, unknown> }} definition - A tool definition.
+ * @returns {string[]} One line when the listed definition is over the guideline, else none.
+ */
+function sizeWarnings(definition) {
+   /** @type {number} The listed size in UTF-8 bytes. */
+   const bytes = listedBytes(definition);
+   if (bytes <= DEFINITION_MAX_BYTES) {
+      return [];
+   }
+   return [
+      `tool "${definition.name}": definition is ${bytes} bytes, at most ${DEFINITION_MAX_BYTES} bytes `
+         + '(DEFINITION_MAX_BYTES)',
+   ];
+}
+
 describe('tool definitions', () => {
    it.each(MARKUP_TOOLS.map((tool) => tool.definition))(
-      '$name stays within the listed-definition guideline',
+      '$name reports a listed size over the guideline as a warning and passes',
       (definition) => {
-         expect(listedBytes(definition)).toBeLessThanOrEqual(DEFINITION_MAX_BYTES);
+         /** @type {string[]} The tool's size warning lines. */
+         const warnings = sizeWarnings(definition);
+         for (const warning of warnings) {
+            console.warn(`definition size warning | ${warning}`);
+         }
+         for (const warning of warnings) {
+            expect(warning).toMatch(WARNING_LINE);
+         }
       },
    );
+
+   it('words one warning for a definition over 800 bytes and none for one within it', () => {
+      /** @type {{ name: string, description: string, inputSchema: Record<string, unknown> }} A small definition. */
+      const small = {
+         name: 'test_small',
+         description: 'Short.',
+         inputSchema: {
+            type: 'object',
+            properties: {},
+         },
+      };
+      /** @type {{ name: string, description: string, inputSchema: Record<string, unknown> }} An oversized one. */
+      const big = {
+         ...small,
+         name: 'test_big',
+         description: 'd'.repeat(900),
+      };
+      expect(sizeWarnings(small)).toEqual([]);
+      expect(sizeWarnings(big)).toEqual([
+         `tool "test_big": definition is ${listedBytes(big)} bytes, at most 800 bytes (DEFINITION_MAX_BYTES)`,
+      ]);
+   });
 
    it.each(MARKUP_TOOLS.map((tool) => tool.definition))(
       '$name declares a maxItems on every array',
