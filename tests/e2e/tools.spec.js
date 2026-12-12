@@ -54,7 +54,7 @@ test.describe('wiretap-markup tools', () => {
       }
    });
 
-   test('registers the markup tools through the hook with no registry warning', async () => {
+   test('registers the markup tools through the hook with only the size warning of map_edit', async () => {
       /** @type {string[]} The tool names the session lists. */
       const names = (await client.listTools()).tools.map((tool) => tool.name);
       expect(names).toEqual(expect.arrayContaining([
@@ -64,7 +64,14 @@ test.describe('wiretap-markup tools', () => {
          'wiretap-markup__map_auto_walls',
       ]));
       expect(names).not.toContain('wiretap-markup__map_draft');
-      expect(consoleLines.filter((line) => line.includes('registry warning for "wiretap-markup__'))).toEqual([]);
+      /** @type {string[]} The registry's warning lines about this module's tools. */
+      const warnings = consoleLines.filter((line) => line.includes('registry warning for "wiretap-markup__'));
+      // The map_edit description names every operation, which takes the definition past the size guideline.
+      expect(warnings).toEqual([
+         expect.stringMatching(
+            /"wiretap-markup__map_edit": listed definition is \d+ bytes, over the 800-byte guideline/,
+         ),
+      ]);
    });
 
    test('map_edit adds a run and map_view returns one lattice PNG of the padded scene', async ({ page }) => {

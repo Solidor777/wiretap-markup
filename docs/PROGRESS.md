@@ -136,6 +136,13 @@ Wiretap numbers this milestone M25. Design: `specs/2026-12-05-wiretap-markup-m2-
 - Wiretap's own `npm test`: 221 test files, 4,260 passed and 3 skipped.
 - `npm run build` and `npm run check:release` pass in both repositories.
 
+### Owner answers after the milestone (2026-12-12)
+
+- The `map_edit` description names every operation; the listed definition is 945 bytes, over Wiretap's 800-byte guideline.
+- The size and description-length checks warn instead of failing, as Wiretap's do. The e2e registry test expects that one
+  warning.
+- `npm test` 352 passed. e2e: 23 of 24 passed, then `tools.spec.js` passed once its check was corrected.
+
 ### Known problems
 
 None open in `OPEN_BUGS.md`. Deferred work is in `TODO.md` (walls committed before this milestone carry no home
