@@ -31,9 +31,9 @@ export const FAILURE_TEXT_MAX = 160;
 const ENCODER = new TextEncoder();
 /** @type {number} The most characters of a delete reason. */
 export const REASON_MAX = 500;
-/** @type {string} What the agent reads after a delete failed; a failed call may have removed part of its chunk. */
-const DELETE_NOTE = 'A failed delete may already have removed some of the old walls and regions; the deleted and kept '
-   + 'counts cover only the delete chunks that finished. Call map_commit again once the user allows it.';
+/** @type {string} What the agent reads after a delete failed; the counts beside it come from the scene. */
+const DELETE_NOTE = 'A failed delete may already have removed some of the old walls and regions; the counts are read '
+   + 'from the scene after the failure. Call map_commit again once the user allows it.';
 
 /**
  * Cut a text to a UTF-8 byte limit without splitting a character.
@@ -110,6 +110,16 @@ export function levelWalls(scene, levelId) {
  */
 export function levelRegions(scene, levelId) {
    return [...scene.regions].filter((region) => region.flags[FLAG_SCOPE]?.home === levelId);
+}
+
+/**
+ * Count the documents of a list that are still on the scene.
+ * @param {{ id: string }[]} documents - The documents listed before the delete.
+ * @param {Set<string>} presentIds - The ids of the scene's walls and regions after the delete.
+ * @returns {number} The number of documents whose id is in presentIds.
+ */
+function countRemaining(documents, presentIds) {
+   return documents.filter((document) => presentIds.has(document.id)).length;
 }
 
 /**
@@ -313,8 +323,8 @@ export async function commitDraft({
    const why = (
       reason ?? defaultReason(target, own.length, ownRegions.length, removeOtherWalls ? other.length : null)
    ).slice(0, REASON_MAX);
-   /** @type {number} The documents deleted so far, walls first. */
-   let deleted = 0;
+   /** @type {number} The documents of the finished delete chunks, for the progress lines. */
+   let done = 0;
    /** @type {CommitResult} The counts and notes handed back to the agent. */
    const result = {
       created: data.length,
@@ -332,19 +342,30 @@ export async function commitDraft({
             uuids: chunk.map((document) => document.uuid),
             reason: why,
          });
-         deleted += chunk.length;
-         progress.push(`delete ${deleted}/${doomed.length}`);
+         done += chunk.length;
+         progress.push(`delete ${done}/${doomed.length}`);
       }
    } catch (error) {
       result.deleteError = (error?.code ? `${error.code}: ` : '') + cutUtf8(String(error?.message), FAILURE_TEXT_MAX);
       result.note = DELETE_NOTE;
    }
-   /** @type {number} The walls among the deleted documents. */
-   const wallsDeleted = Math.min(deleted, doomedWalls.length);
-   result.deleted = wallsDeleted;
-   result.keptModule = own.length - Math.min(wallsDeleted, own.length);
-   result.keptOther = other.length - Math.max(0, wallsDeleted - own.length);
-   result.regionsDeleted = deleted - wallsDeleted;
-   result.keptRegions = ownRegions.length - result.regionsDeleted;
+   // Foundry's client removes each deleted document from the scene's embedded collection before the delete call
+   // resolves (FV/client/data/client-backend.mjs), so the scene after the loop, finished or failed, tells which of the
+   // listed documents are gone, even when one failed call removed its walls and then threw on its regions.
+   /** @type {Set<string>} The ids of the scene's walls and regions after the delete. */
+   const presentIds = new Set([
+      ...[...target.scene.walls].map((wall) => wall.id),
+      ...[...target.scene.regions].map((region) => region.id),
+   ]);
+   /** @type {number} The commit's own walls still on the scene. */
+   const ownRemaining = countRemaining(own, presentIds);
+   /** @type {number} The hand-made walls of this level alone still on the scene. */
+   const otherRemaining = countRemaining(other, presentIds);
+   result.keptModule = ownRemaining;
+   // Without removeOtherWalls the hand-made walls are not the commit's to report: one the GM removed meanwhile counts.
+   result.keptOther = removeOtherWalls ? otherRemaining : other.length;
+   result.deleted = own.length - ownRemaining + (removeOtherWalls ? other.length - otherRemaining : 0);
+   result.keptRegions = countRemaining(ownRegions, presentIds);
+   result.regionsDeleted = ownRegions.length - result.keptRegions;
    return result;
 }

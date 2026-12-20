@@ -172,7 +172,9 @@ function draftWithLinks(count, links) {
 /**
  * Build a recording core.
  * @param {{ failCreateAt?: number, failDelete?: boolean, createMessage?: string, deleteMessage?: string,
- * deleteCode?: string }} [fail] - What to refuse and with which text.
+ * deleteCode?: string, removeFrom?: { walls: object[], regions: object[] } }} [fail] - What to refuse and with which
+ * text; a successful delete splices the deleted documents out of `removeFrom`'s walls and regions before it resolves,
+ * as Foundry's client does.
  * @returns {{ createDocuments: Function, deleteDocuments: Function, calls: object[] }} The core and its calls.
  */
 function makeCore(fail = {}) {
@@ -200,6 +202,18 @@ function makeCore(fail = {}) {
             type: 'delete',
             input,
          });
+         if (fail.removeFrom) {
+            for (const list of [
+               fail.removeFrom.walls,
+               fail.removeFrom.regions,
+            ]) {
+               for (let i = list.length - 1; i >= 0; i--) {
+                  if (input.uuids.includes(list[i].uuid)) {
+                     list.splice(i, 1);
+                  }
+               }
+            }
+         }
          return [];
       },
    };
@@ -375,7 +389,7 @@ describe('commitDraft', () => {
          makeWall('c', true, ['L2']),
       ]);
       /** @type {object} The recording fake core. */
-      const core = makeCore();
+      const core = makeCore({ removeFrom: scene });
       /** @type {object} The result the commit returned. */
       const result = await commit(scene, makeDraft(1), core);
       /** @type {object} The delete call. */
@@ -447,18 +461,15 @@ describe('commitDraft', () => {
    });
 
    it('removeOtherWalls deletes the other walls of the level too', async () => {
+      /** @type {object} A scene with one own and one hand-made wall. */
+      const scene = makeScene([
+         makeWall('a', true),
+         makeWall('b', false),
+      ]);
       /** @type {object} The recording fake core. */
-      const core = makeCore();
+      const core = makeCore({ removeFrom: scene });
       /** @type {object} The result the commit returned. */
-      const result = await commit(
-         makeScene([
-            makeWall('a', true),
-            makeWall('b', false),
-         ]),
-         makeDraft(1),
-         core,
-         { removeOtherWalls: true },
-      );
+      const result = await commit(scene, makeDraft(1), core, { removeOtherWalls: true });
       expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual([
          'Scene.S1.Wall.a',
          'Scene.S1.Wall.b',
@@ -496,7 +507,7 @@ describe('commitDraft', () => {
          makeWall('first', true),
       ]);
       /** @type {object} The recording fake core. */
-      const core = makeCore();
+      const core = makeCore({ removeFrom: scene });
       /** @type {object} The result the commit returned. */
       const result = await commit(scene, makeDraft(1), core);
       expect(core.calls.find((c) => c.type === 'delete').input.uuids).toEqual([
@@ -608,10 +619,12 @@ describe('commitDraft', () => {
          ]),
          makeWall('mine', false),
       ];
+      /** @type {object} The scene holding the walls. */
+      const scene = makeScene(walls);
       /** @type {object} The recording fake core. */
-      const core = makeCore();
+      const core = makeCore({ removeFrom: scene });
       /** @type {object} The result the commit returned. */
-      const result = await commit(makeScene(walls), makeDraft(1), core, {
+      const result = await commit(scene, makeDraft(1), core, {
          removeOtherWalls: true,
          userAsked: true,
       });
@@ -702,7 +715,7 @@ describe('commitDraft with level links and shared walls', () => {
       /** @type {object} A scene holding one own wall and one own region of home L1. */
       const scene = makeScene([makeWall('a', true)], undefined, [makeRegion('R1', 'L1')]);
       /** @type {object} The recording fake core. */
-      const core = makeCore();
+      const core = makeCore({ removeFrom: scene });
       /** @type {object} The result the commit returned. */
       const result = await commit(scene, draftWithLinks(1, [makeLink()]), core);
       expect(core.calls.map((c) => c.type)).toEqual([
