@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import zlib from 'node:zlib';
 import { pngSize } from '../e2e/mcp.js';
-import { encodePng } from '../helpers/png.js';
+import { crc32, encodePng } from '../helpers/png.js';
 import { addNoise, blankImage } from '../helpers/syntheticImage.js';
 
 /**
@@ -94,6 +94,11 @@ describe('encodePng', () => {
          Buffer.from('IDAT'),
          chunks[1].data,
       ]))).toBe(chunks[1].crc);
+   });
+
+   it('the helper CRC-32 gives the standard check value and 0 for no bytes', () => {
+      expect(crc32(Buffer.from('123456789'))).toBe(0xcbf43926);
+      expect(crc32(Buffer.alloc(0))).toBe(0);
    });
 
    it('pngSize reads the width and height of a base64 PNG', () => {

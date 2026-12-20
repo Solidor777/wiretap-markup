@@ -149,6 +149,62 @@ describe('map_edit', () => {
       expect(deps.store.get('S1.L1')).not.toBe(deps.store.get('S2.L1'));
    });
 
+   it('leaves the stored draft unchanged when a later op of the call is invalid', async () => {
+      /** @type {{ resolve: Function, store: object }} The stubbed resolver and a fresh store. */
+      const deps = makeDeps();
+      await mapEditHandler({ ops: [{
+         op: 'add',
+         points: [
+            300,
+            300,
+            600,
+            300,
+         ],
+      }] }, {}, deps);
+      /** @type {object} A deep copy of the stored draft before the failing call. */
+      const before = structuredClone(deps.store.get('S1.L1'));
+      await expect(mapEditHandler({ ops: [
+         {
+            op: 'add',
+            points: [
+               100,
+               100,
+               200,
+               100,
+            ],
+         },
+         { op: 'bogus' },
+      ] }, {}, deps)).rejects.toThrow(/ops\[1\]/);
+      expect(deps.store.get('S1.L1')).toEqual(before);
+   });
+
+   it('extends the stored draft on a second call and continues the ids', async () => {
+      /** @type {{ resolve: Function, store: object }} The stubbed resolver and a fresh store. */
+      const deps = makeDeps();
+      await mapEditHandler({ ops: [{
+         op: 'add',
+         points: [
+            300,
+            300,
+            600,
+            300,
+         ],
+      }] }, {}, deps);
+      /** @type {object} The result of the second call, which adds one more run. */
+      const second = await mapEditHandler({ ops: [{
+         op: 'add',
+         points: [
+            100,
+            100,
+            200,
+            100,
+         ],
+      }] }, {}, deps);
+      expect(second.created).toEqual(['r2']);
+      expect(second.runs).toBe(2);
+      expect(deps.store.get('S1.L1').runs).toHaveLength(2);
+   });
+
    it('is the registered handler of the definition', () => {
       expect(mapEditTool.handler).toBe(mapEditHandler);
       expect(mapEditTool.definition.name).toBe('map_edit');
