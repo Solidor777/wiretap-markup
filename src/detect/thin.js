@@ -191,8 +191,8 @@ export function unpadMask(padded, width, height) {
 
 /**
  * Delete the simple points of a skeleton, leaving a minimal 8-connected skeleton. The input lines must be one pixel
- * wide, as `thin` leaves them: on a thicker stroke the scan-order deletion keeps a path along one edge of the stroke,
- * not its centre line, so a traced wall would sit off the drawn line.
+ * wide, as `thin` leaves them: on a stroke wider than one pixel the scan-order deletion can erase whole runs and
+ * arms, depending on their direction, so a traced wall would lose part of the drawn line.
  * @param {Uint8Array} skeleton - The skeleton mask.
  * @param {number} width - The number of pixel columns.
  * @param {number} height - The number of pixel rows.

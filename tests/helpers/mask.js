@@ -38,8 +38,7 @@ export function isConnected(mask, width, height) {
    const stack = [pixels[0]];
    while (stack.length > 0) {
       /** @type {number[]} The pixel to expand, as [x, y]. */
-      const pixel = stack.pop();
-      const [x, y] = pixel;
+      const [x, y] = stack.pop();
       for (let dy = -1; dy <= 1; dy++) {
          for (let dx = -1; dx <= 1; dx++) {
             /** @type {number} The neighbour index. */
