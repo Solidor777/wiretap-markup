@@ -11,38 +11,6 @@ export const AUTO_WALLS_TIMEOUT_MAX_MS = 600000;
  * @property {typeof foundryDeps} base - Builds the collaborators of a run in the GM's browser.
  */
 
-/** @type {{ definition: object, handler: Function }} The `map_auto_walls` tool; its handler is set below. */
-export const mapAutoWallsTool = {
-   definition: {
-      name: 'map_auto_walls',
-      version: '1.0.0',
-      description: 'Only when the user asks for auto walls: finds walls in the level background, the GM confirms, '
-         + 'rough walls follow. Never the start of your own markup.',
-      requires: 'api',
-      mutates: true,
-      inputSchema: {
-         type: 'object',
-         properties: {
-            scene: SCENE_ARG,
-            level: LEVEL_ARG,
-            region: {
-               type: 'array',
-               minItems: 4,
-               maxItems: 4,
-               items: { type: 'number' },
-            },
-            timeoutMs: {
-               type: 'integer',
-               minimum: 1000,
-               maximum: AUTO_WALLS_TIMEOUT_MAX_MS,
-            },
-         },
-         additionalProperties: false,
-      },
-   },
-   handler: null,
-};
-
 /**
  * Run auto walls for an agent: the GM always sees the confirmation dialog, and the walls go through Wiretap's core.
  * @param {{ scene?: string, level?: string, region?: number[], timeoutMs?: number }} args - The tool arguments.
@@ -74,4 +42,34 @@ export async function mapAutoWallsHandler(
    return result ?? { cancelled: true };
 }
 
-mapAutoWallsTool.handler = mapAutoWallsHandler;
+/** @type {{ definition: object, handler: Function }} The `map_auto_walls` tool and its handler. */
+export const mapAutoWallsTool = {
+   definition: {
+      name: 'map_auto_walls',
+      version: '1.0.0',
+      description: 'Only when the user asks for auto walls: finds walls in the level background, the GM confirms, '
+         + 'rough walls follow. Never the start of your own markup.',
+      requires: 'api',
+      mutates: true,
+      inputSchema: {
+         type: 'object',
+         properties: {
+            scene: SCENE_ARG,
+            level: LEVEL_ARG,
+            region: {
+               type: 'array',
+               minItems: 4,
+               maxItems: 4,
+               items: { type: 'number' },
+            },
+            timeoutMs: {
+               type: 'integer',
+               minimum: 1000,
+               maximum: AUTO_WALLS_TIMEOUT_MAX_MS,
+            },
+         },
+         additionalProperties: false,
+      },
+   },
+   handler: mapAutoWallsHandler,
+};

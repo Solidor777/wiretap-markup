@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { MARKUP_TOOLS } from '~/tools/index.js';
 import { registerMarkup } from '~/tools/register.js';
 
 /** @type {object} The skill input the module registers. */
@@ -34,6 +35,12 @@ afterEach(() => {
 });
 
 describe('registerMarkup', () => {
+   it('every shipped tool carries its handler function', () => {
+      for (const tool of MARKUP_TOOLS) {
+         expect(typeof tool.handler).toBe('function');
+      }
+   });
+
    it('registers every tool with the module id and its handler', async () => {
       /** @type {object[]} The registered inputs. */
       const seen = [];

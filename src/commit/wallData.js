@@ -56,7 +56,7 @@ const RUN_RESTRICTIONS = Object.freeze({
  * @param {{ x: number, y: number }} inside - A scene point on the inside of the window.
  * @returns {1 | 2 | null} The `dir` value, or null when the inside point lies on the wall's line.
  */
-export function outsideDirection(a, b, inside) {
+export function closeupDirection(a, b, inside) {
    /** @type {number} Foundry's orientation of the inside point against the wall. */
    const orientation = (a.y - inside.y) * (b.x - inside.x) - (a.x - inside.x) * (b.y - inside.y);
    if (orientation === 0) {
@@ -213,7 +213,7 @@ function windowWalls(segment, opening, style, threshold, make) {
    };
    /** @type {1 | 2 | null} The one-sided direction, when the window has an inside side. */
    const dir = opening.inside
-      ? outsideDirection(
+      ? closeupDirection(
          {
             x: segment[0],
             y: segment[1],
