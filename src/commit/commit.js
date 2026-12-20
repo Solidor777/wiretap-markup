@@ -325,17 +325,8 @@ export async function commitDraft({
    ).slice(0, REASON_MAX);
    /** @type {number} The documents of the finished delete chunks, for the progress lines. */
    let done = 0;
-   /** @type {CommitResult} The counts and notes handed back to the agent. */
-   const result = {
-      created: data.length,
-      deleted: 0,
-      keptModule: 0,
-      keptOther: 0,
-      regionsCreated: regionData.length,
-      regionsDeleted: 0,
-      keptRegions: 0,
-      progress,
-   };
+   /** @type {string | undefined} The refused delete's code and cut text, when a delete call failed. */
+   let deleteError;
    try {
       for (const chunk of chunksOf(doomed, COMMIT_CHUNK)) {
          await core.deleteDocuments({
@@ -346,8 +337,7 @@ export async function commitDraft({
          progress.push(`delete ${done}/${doomed.length}`);
       }
    } catch (error) {
-      result.deleteError = (error?.code ? `${error.code}: ` : '') + cutUtf8(String(error?.message), FAILURE_TEXT_MAX);
-      result.note = DELETE_NOTE;
+      deleteError = (error?.code ? `${error.code}: ` : '') + cutUtf8(String(error?.message), FAILURE_TEXT_MAX);
    }
    // Foundry's client removes each deleted document from the scene's embedded collection before the delete call
    // resolves (FV/client/data/client-backend.mjs), so the scene after the loop, finished or failed, tells which of the
@@ -361,11 +351,24 @@ export async function commitDraft({
    const ownRemaining = countRemaining(own, presentIds);
    /** @type {number} The hand-made walls of this level alone still on the scene. */
    const otherRemaining = countRemaining(other, presentIds);
-   result.keptModule = ownRemaining;
-   // Without removeOtherWalls the hand-made walls are not the commit's to report: one the GM removed meanwhile counts.
-   result.keptOther = removeOtherWalls ? otherRemaining : other.length;
-   result.deleted = own.length - ownRemaining + (removeOtherWalls ? other.length - otherRemaining : 0);
-   result.keptRegions = countRemaining(ownRegions, presentIds);
-   result.regionsDeleted = ownRegions.length - result.keptRegions;
+   /** @type {number} The commit's own regions still on the scene. */
+   const keptRegions = countRemaining(ownRegions, presentIds);
+   /** @type {CommitResult} The counts and notes handed back to the agent. */
+   const result = {
+      created: data.length,
+      deleted: own.length - ownRemaining + (removeOtherWalls ? other.length - otherRemaining : 0),
+      keptModule: ownRemaining,
+      // Without removeOtherWalls the hand-made walls are not the commit's to report: one the GM removed meanwhile
+      // counts.
+      keptOther: removeOtherWalls ? otherRemaining : other.length,
+      regionsCreated: regionData.length,
+      regionsDeleted: ownRegions.length - keptRegions,
+      keptRegions,
+      progress,
+   };
+   if (deleteError !== undefined) {
+      result.deleteError = deleteError;
+      result.note = DELETE_NOTE;
+   }
    return result;
 }
