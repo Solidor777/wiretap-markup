@@ -722,7 +722,23 @@ describe('runChecks', () => {
       expect(runChecks(seamLoop, target100, context).counts.sealed).toBe(0);
    });
 
-   it('a gap narrower than one raster cell that starts at a room corner still opens the room', () => {
+   /** @type {number[][]} Narrow gaps on the top wall of the room from 200 to 600, as [from, to] in px. */
+   const narrowGaps = [
+      [
+         5,
+         15,
+      ],
+      [
+         0,
+         20,
+      ],
+      [
+         5,
+         30,
+      ],
+   ];
+
+   it.each(narrowGaps)('a %i-%i px gap that starts at the corner of a one-run room opens the room', (from, to) => {
       const cornerLoop = draftOf([wall('r1', [
          200,
          200,
@@ -736,13 +752,60 @@ describe('runChecks', () => {
          200,
       ], [{
          id: 'o1',
-         from: 5,
-         to: 15,
+         from,
+         to,
          kind: 'gap',
       }])]);
       expect(runChecks(cornerLoop, target100, context).counts.sealed).toBe(0);
    });
 
+   it.each(narrowGaps)('a %i-%i px gap that starts at the corner of a four-run room opens the room', (from, to) => {
+      const fourRuns = draftOf([
+         wall('r1', [
+            200,
+            200,
+            600,
+            200,
+         ], [{
+            id: 'o1',
+            from,
+            to,
+            kind: 'gap',
+         }]),
+         ...roomSides().slice(1),
+         wall('r5', [
+            200,
+            600,
+            200,
+            200,
+         ]),
+      ]);
+      expect(runChecks(fourRuns, target100, context).counts.sealed).toBe(0);
+   });
+
+   it.each(narrowGaps)('a gap as wide as %i-%i px in the middle of a four-run room wall opens the room', (from, to) => {
+      const midWall = draftOf([
+         wall('r1', [
+            200,
+            200,
+            600,
+            200,
+         ], [{
+            id: 'o1',
+            from: 200 + from,
+            to: 200 + to,
+            kind: 'gap',
+         }]),
+         ...roomSides().slice(1),
+         wall('r5', [
+            200,
+            600,
+            200,
+            200,
+         ]),
+      ]);
+      expect(runChecks(midWall, target100, context).counts.sealed).toBe(0);
+   });
    it('an opening whose middle lies off the scene rectangle neither throws nor changes a row', () => {
       expect(runChecks(offRectRoom(true), target100, context).issues)
          .toEqual(runChecks(offRectRoom(false), target100, context).issues);
