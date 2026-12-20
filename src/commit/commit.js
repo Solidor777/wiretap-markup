@@ -356,7 +356,7 @@ export async function commitDraft({
       created: data.length,
       deleted: own.length - ownRemaining + (removeOtherWalls ? other.length - otherRemaining : 0),
       keptModule: ownRemaining,
-      // Without removeOtherWalls, keptOther is every listed hand-made wall, whether or not the GM removed some meanwhile.
+      // Without removeOtherWalls, keptOther is every listed hand-made wall, even one the GM removed meanwhile.
       keptOther: removeOtherWalls ? otherRemaining : other.length,
       regionsCreated: regionData.length,
       regionsDeleted: ownRegions.length - keptRegions,
