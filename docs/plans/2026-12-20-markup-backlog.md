@@ -230,14 +230,19 @@ chunks that finished"). Keep the rest of the paragraph.
 
 - [ ] **Step 4: Verify**
 
-Run: `npx vitest run tests/unit/commit.test.js tests/unit/guideSkill.test.js tests/unit/mapAutoWalls.test.js tests/unit/autoWalls.test.js`
+Run:
+```bash
+npx vitest run tests/unit/commit.test.js tests/unit/guideSkill.test.js tests/unit/mapAutoWalls.test.js \
+  tests/unit/autoWalls.test.js
+```
 Expected: every test passes. Run: `npx eslint src tests scripts`. Expected: exit 0.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add src/commit/commit.js tests/unit/commit.test.js skills/wiretap-markup/reference.md
-git commit -m "fix: read map_commit's deleted and kept counts from the scene" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "fix: read map_commit's deleted and kept counts from the scene" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -297,7 +302,11 @@ that names `keepOpen`.
 
 - [ ] **Step 3: Verify**
 
-Run: `npx vitest run tests/unit/checks.test.js tests/unit/raster.test.js tests/unit/mapCheck.test.js tests/unit/levelChecks.test.js`
+Run:
+```bash
+npx vitest run tests/unit/checks.test.js tests/unit/raster.test.js tests/unit/mapCheck.test.js \
+  tests/unit/levelChecks.test.js
+```
 Expected: every test passes with no test changed (the two "a door narrower than two raster cells" tests pin that the
 near case still leaves a gap). Run: `npx eslint src tests scripts`. Expected: exit 0.
 
@@ -305,7 +314,8 @@ near case still leaves a gap). Run: `npx eslint src tests scripts`. Expected: ex
 
 ```bash
 git add src/check/raster.js src/check/checks.js
-git commit -m "fix: limit a left-open opening's exemption to its own run near it" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "fix: limit a left-open opening's exemption to its own run near it" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -347,7 +357,8 @@ Expected: every test passes. Run: `npx eslint src tests scripts`. Expected: exit
 
 ```bash
 git add src/scene/background.js
-git commit -m "feat: say whether a background image is missing or undecodable" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "feat: say whether a background image is missing or undecodable" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -519,9 +530,11 @@ Expected: PASS. Then, in Git Bash:
 
 ```bash
 BASE=$(git log --format=%H -1 --grep="^fix: read map_commit's deleted and kept counts")~1
-git restore --source="$BASE" --worktree -- src/commit/commit.js src/check/checks.js src/check/raster.js src/scene/background.js
+git restore --source="$BASE" --worktree -- src/commit/commit.js src/check/checks.js src/check/raster.js \
+  src/scene/background.js
 npx vitest run tests/unit/commit.test.js tests/unit/checks.test.js tests/unit/background.test.js
-git restore --source=HEAD --worktree -- src/commit/commit.js src/check/checks.js src/check/raster.js src/scene/background.js
+git restore --source=HEAD --worktree -- src/commit/commit.js src/check/checks.js src/check/raster.js \
+  src/scene/background.js
 git status --short src
 ```
 
@@ -537,7 +550,8 @@ Run: `npx eslint src tests scripts`. Expected: exit 0.
 
 ```bash
 git add tests/unit/commit.test.js tests/unit/checks.test.js tests/unit/background.test.js
-git commit -m "test: cover the scene counts, the opening band and the background texts" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "test: cover the scene counts, the opening band and the background texts" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -616,14 +630,19 @@ here is a finding about current behaviour: stop and report it, do not change pro
 
 - [ ] **Step 5: Verify**
 
-Run: `npx vitest run tests/unit/checks.test.js tests/unit/raster.test.js tests/unit/mapCheck.test.js tests/unit/levelChecks.test.js`
+Run:
+```bash
+npx vitest run tests/unit/checks.test.js tests/unit/raster.test.js tests/unit/mapCheck.test.js \
+  tests/unit/levelChecks.test.js
+```
 Expected: PASS, with no test changed after Step 3. Run: `npx eslint src tests scripts`. Expected: exit 0.
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add tests/unit/checks.test.js tests/unit/raster.test.js src/check/checks.js src/check/raster.js
-git commit -m "refactor: speed up the map_check scans behind oracle tests" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "refactor: speed up the map_check scans behind oracle tests" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -692,7 +711,11 @@ it('dilate and erode with radius 0 or -1 return an equal new array', () => {
 
 - [ ] **Step 2: Run them**
 
-Run: `npx vitest run tests/unit/thin.test.js tests/unit/trace.test.js tests/unit/ink.test.js tests/unit/morphology.test.js`
+Run:
+```bash
+npx vitest run tests/unit/thin.test.js tests/unit/trace.test.js tests/unit/ink.test.js \
+  tests/unit/morphology.test.js
+```
 Expected: every test passes except the two `padMask` / `unpadMask` ones, which fail on the missing exports. Any other
 failure is a finding about current behaviour: report it.
 
@@ -706,14 +729,20 @@ the next odd size.
 
 - [ ] **Step 4: Verify**
 
-Run: `npx vitest run tests/unit/thin.test.js tests/unit/trace.test.js tests/unit/ink.test.js tests/unit/morphology.test.js tests/unit/detect.test.js tests/unit/detectWalls.test.js`
+Run:
+```bash
+npx vitest run tests/unit/thin.test.js tests/unit/trace.test.js tests/unit/ink.test.js \
+  tests/unit/morphology.test.js tests/unit/detect.test.js tests/unit/detectWalls.test.js
+```
 Expected: PASS. Run: `npx eslint src tests scripts`. Expected: exit 0.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/detect/thin.js src/detect/trace.js src/detect/ink.js tests/helpers/mask.js tests/unit/thin.test.js tests/unit/trace.test.js tests/unit/ink.test.js tests/unit/morphology.test.js
-git commit -m "refactor: share the thin.js pad helpers and test the detector options" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git add src/detect/thin.js src/detect/trace.js src/detect/ink.js tests/helpers/mask.js tests/unit/thin.test.js \
+  tests/unit/trace.test.js tests/unit/ink.test.js tests/unit/morphology.test.js
+git commit -m "refactor: share the thin.js pad helpers and test the detector options" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -761,7 +790,12 @@ calls, `describe` name). The doc comment keeps the sight rule.
 
 - [ ] **Step 4: Verify**
 
-Run: `npx vitest run tests/unit/register.test.js tests/unit/wallData.test.js tests/unit/mapAutoWalls.test.js tests/unit/mapCheck.test.js tests/unit/mapEdit.test.js tests/unit/mapView.test.js tests/unit/commit.test.js tests/unit/definitionSize.test.js`
+Run:
+```bash
+npx vitest run tests/unit/register.test.js tests/unit/wallData.test.js tests/unit/mapAutoWalls.test.js \
+  tests/unit/mapCheck.test.js tests/unit/mapEdit.test.js tests/unit/mapView.test.js tests/unit/commit.test.js \
+  tests/unit/definitionSize.test.js
+```
 Expected: PASS. Use the Grep tool for `outsideDirection` and `handler: null` under `src` and `tests`. Expected: no
 match. Run: `npx eslint src tests scripts`. Expected: exit 0.
 
@@ -769,7 +803,8 @@ match. Run: `npx eslint src tests scripts`. Expected: exit 0.
 
 ```bash
 git add src/tools src/commit/wallData.js tests/unit/wallData.test.js tests/unit/register.test.js
-git commit -m "refactor: write tool handlers in their literals and name closeupDirection" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "refactor: write tool handlers in their literals and name closeupDirection" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -836,7 +871,8 @@ Expected: PASS. Run: `npm install --package-lock-only` only if `npm` reports the
 
 ```bash
 git add package.json README.md tests/helpers/png.js tests/unit/png.test.js tests/unit/mapEdit.test.js
-git commit -m "chore: state the Node floor and test the CRC helper and map_edit store" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "chore: state the Node floor and test the CRC helper and map_edit store" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
@@ -930,7 +966,8 @@ Run: `npx vitest run tests/unit/guideSkill.test.js`. Expected: FAIL on this chec
 
 ```bash
 git add .gitattributes tests/unit/guideSkill.test.js
-git commit -m "chore: keep LF line endings in the repository and the checkout" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+git commit -m "chore: keep LF line endings in the repository and the checkout" \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01GuTjnWMoGZ1pmZto7TwRum"
 ```
 
