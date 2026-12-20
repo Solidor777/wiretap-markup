@@ -249,8 +249,8 @@ function openingCells(raster, run, middle, half) {
  * the weld distance of that end gets a band over its own stretch within the same overshoot of its welded end: a room
  * built from separate welded runs has the other leg of the corner on another run. Leaving those cells open can open a
  * closed room by a cell, which is the safe side. The unit tests show gaps 1 to 30 px wide opening a square room whose
- * walls lie on cell lines, built as one run or four welded runs in either direction, near every corner and along every
- * wall; other room shapes and wall positions are not swept.
+ * walls lie on cell lines, built as one run or four welded runs in either direction, near every corner, with mid-wall
+ * gaps sampled; other room shapes and wall positions are not swept.
  * @param {import('~/check/raster.js').Raster} raster - The raster that is changed.
  * @param {import('~/draft/model.js').Draft} draft - The draft whose runs and openings are drawn into the raster.
  * @param {string[]} blockingKinds - The opening kinds that block in this pass.
