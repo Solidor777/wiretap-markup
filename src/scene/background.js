@@ -1,11 +1,15 @@
 import { MarkupError } from '~/errors.js';
 
 /**
- * Load a level background image. Foundry serves the stored path from the page's own origin.
- * @param {Document} document - The DOM document that owns the image.
+ * Load a level background image. Foundry serves the stored path from the page's own origin. When the image does not
+ * decode, one HEAD request to the same path tells a missing file from a file the browser cannot decode, so the text
+ * tells the GM which one to fix.
+ * @param {Document} document - The DOM document that owns the image; its window supplies `Image` and `fetch`.
  * @param {string} src - The background path as the level stores it.
  * @returns {Promise<HTMLImageElement>} The decoded image.
- * @throws {MarkupError} BACKGROUND_UNREADABLE when the image fails to load or decode.
+ * @throws {MarkupError} BACKGROUND_UNREADABLE when the image does not decode: the text says the file is missing (the
+ * HEAD response is not ok, with its HTTP status), cannot be decoded (the HEAD response is ok) or could not be loaded
+ * (the HEAD request itself fails).
  */
 export async function loadImage(document, src) {
    /** @type {HTMLImageElement} The image element. */
@@ -14,9 +18,29 @@ export async function loadImage(document, src) {
    try {
       await image.decode();
    } catch {
-      throw new MarkupError('BACKGROUND_UNREADABLE', `The background image could not be loaded: ${src}`);
+      throw new MarkupError('BACKGROUND_UNREADABLE', await describeDecodeFailure(document.defaultView, src));
    }
    return image;
+}
+
+/**
+ * Say why a background image failed to decode, from one HEAD request to its path.
+ * @param {Window} view - The window whose `fetch` sends the request.
+ * @param {string} src - The background path as the level stores it.
+ * @returns {Promise<string>} The refusal text: missing (with the HTTP status), undecodable, or not loaded.
+ */
+async function describeDecodeFailure(view, src) {
+   /** @type {Response} The HEAD response for the background path. */
+   let response;
+   try {
+      response = await view.fetch(src, { method: 'HEAD' });
+   } catch {
+      return `The background image could not be loaded: ${src}`;
+   }
+   if (!response.ok) {
+      return `The background image is missing (HTTP ${response.status}): ${src}`;
+   }
+   return `The background image could not be decoded: ${src}`;
 }
 
 /**
