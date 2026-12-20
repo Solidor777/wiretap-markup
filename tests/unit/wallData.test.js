@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { commitBlockers, outsideDirection, runsToWallData, wallLevels, windowSpaces } from '~/commit/wallData.js';
+import { commitBlockers, closeupDirection, runsToWallData, wallLevels, windowSpaces } from '~/commit/wallData.js';
 
 /** @type {object} The options of a clear-window scene with 5-unit spaces of 50 px. */
 const options = {
@@ -337,7 +337,7 @@ describe('runsToWallData', () => {
          0,
       ]);
       /** @type {number | null} The direction the formula gives for an inside point below the wall. */
-      const dir = outsideDirection({
+      const dir = closeupDirection({
          x: 100,
          y: 0,
       }, {
@@ -604,7 +604,7 @@ describe('windowSpaces', () => {
    });
 });
 
-describe('outsideDirection', () => {
+describe('closeupDirection', () => {
    it('matches Foundry orient2dFast on both sides and is null on the line', () => {
       /** @type {{ x: number, y: number }} The wall start. */
       const a = {
@@ -618,16 +618,16 @@ describe('outsideDirection', () => {
       };
       // orient2dFast(a, b, c) = (a.y - c.y) * (b.x - c.x) - (a.x - c.x) * (b.y - c.y).
       // c = (50, 50): (0 - 50) * (100 - 50) - (0 - 50) * (0 - 50) = -2500 - 2500 = -5000, so c is on the left.
-      expect(outsideDirection(a, b, {
+      expect(closeupDirection(a, b, {
          x: 50,
          y: 50,
       })).toBe(1);
       // c = (50, -50): (0 + 50) * 50 - (0 - 50) * (0 + 50) = 2500 + 2500 = 5000, so c is on the right.
-      expect(outsideDirection(a, b, {
+      expect(closeupDirection(a, b, {
          x: 50,
          y: -50,
       })).toBe(2);
-      expect(outsideDirection(a, b, {
+      expect(closeupDirection(a, b, {
          x: 50,
          y: 0,
       })).toBeNull();

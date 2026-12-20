@@ -14,28 +14,6 @@ import { wallsOnLevel } from '~/view/walls.js';
  * @property {typeof readMergeTolerance} readMergeTolerance - Reads the Merge tolerance setting, in grid spaces.
  */
 
-/** @type {{ definition: object, handler: Function }} The `map_check` tool; its handler is set below. */
-export const mapCheckTool = {
-   definition: {
-      name: 'map_check',
-      version: '1.0.0',
-      description: 'Check the draft by id: unknown openings, loose ends, unhosted doors, sealed rooms, leaks, links, '
-         + 'shared walls across levels. Sets window inside sides.',
-      requires: 'api',
-      mutates: false,
-      result: { budgetBytes: 4000 },
-      inputSchema: {
-         type: 'object',
-         properties: {
-            scene: SCENE_ARG,
-            level: LEVEL_ARG,
-         },
-         additionalProperties: false,
-      },
-   },
-   handler: null,
-};
-
 /**
  * Check the draft of the target level against the scene's levels, committed walls and other drafts held in memory,
  * and store it back with any inside points the check set.
@@ -78,4 +56,24 @@ export async function mapCheckHandler(
    };
 }
 
-mapCheckTool.handler = mapCheckHandler;
+/** @type {{ definition: object, handler: Function }} The `map_check` tool and its handler. */
+export const mapCheckTool = {
+   definition: {
+      name: 'map_check',
+      version: '1.0.0',
+      description: 'Check the draft by id: unknown openings, loose ends, unhosted doors, sealed rooms, leaks, links, '
+         + 'shared walls across levels. Sets window inside sides.',
+      requires: 'api',
+      mutates: false,
+      result: { budgetBytes: 4000 },
+      inputSchema: {
+         type: 'object',
+         properties: {
+            scene: SCENE_ARG,
+            level: LEVEL_ARG,
+         },
+         additionalProperties: false,
+      },
+   },
+   handler: mapCheckHandler,
+};

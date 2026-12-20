@@ -12,34 +12,6 @@ import { LEVEL_ARG, SCENE_ARG } from '~/tools/args.js';
  * @property {typeof commitDraft} commit - Writes the draft to the scene.
  */
 
-/** @type {{ definition: object, handler: Function }} The `map_commit` tool; its handler is set below. */
-export const mapCommitTool = {
-   definition: {
-      name: 'map_commit',
-      version: '1.0.0',
-      description: 'Write the draft as walls and stair and ladder regions, replacing what map_commit wrote from this '
-         + 'level. Hand-made and auto walls stay unless removeOtherWalls.',
-      requires: 'api',
-      mutates: true,
-      inputSchema: {
-         type: 'object',
-         properties: {
-            scene: SCENE_ARG,
-            level: LEVEL_ARG,
-            userAsked: { type: 'boolean' },
-            removeOtherWalls: { type: 'boolean' },
-            reason: {
-               type: 'string',
-               minLength: 1,
-               maxLength: 500,
-            },
-         },
-         additionalProperties: false,
-      },
-   },
-   handler: null,
-};
-
 /**
  * Write the draft of the target level to the scene as walls and level-link regions.
  * @param {{ scene?: string, level?: string, userAsked?: boolean, removeOtherWalls?: boolean, reason?: string }} args -
@@ -71,4 +43,30 @@ export async function mapCommitHandler(
    });
 }
 
-mapCommitTool.handler = mapCommitHandler;
+/** @type {{ definition: object, handler: Function }} The `map_commit` tool and its handler. */
+export const mapCommitTool = {
+   definition: {
+      name: 'map_commit',
+      version: '1.0.0',
+      description: 'Write the draft as walls and stair and ladder regions, replacing what map_commit wrote from this '
+         + 'level. Hand-made and auto walls stay unless removeOtherWalls.',
+      requires: 'api',
+      mutates: true,
+      inputSchema: {
+         type: 'object',
+         properties: {
+            scene: SCENE_ARG,
+            level: LEVEL_ARG,
+            userAsked: { type: 'boolean' },
+            removeOtherWalls: { type: 'boolean' },
+            reason: {
+               type: 'string',
+               minLength: 1,
+               maxLength: 500,
+            },
+         },
+         additionalProperties: false,
+      },
+   },
+   handler: mapCommitHandler,
+};

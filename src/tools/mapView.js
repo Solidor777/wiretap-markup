@@ -9,51 +9,6 @@ import { drawDraft } from '~/view/draftLayer.js';
  * @property {{ get: Function }} store - The draft store.
  */
 
-/** @type {{ definition: object, handler: Function }} The `map_view` tool; its handler is set below. */
-export const mapViewTool = {
-   definition: {
-      name: 'map_view',
-      version: '1.0.0',
-      description: "One PNG view of a scene level, drawn by Wiretap's view_scene: area whole|nw|ne|sw|se or region "
-         + '[x,y,w,h]; overlay draft|walls|none.',
-      requires: 'dom',
-      mutates: false,
-      inputSchema: {
-         type: 'object',
-         properties: {
-            scene: SCENE_ARG,
-            level: LEVEL_ARG,
-            area: {
-               type: 'string',
-               enum: [
-                  'whole',
-                  'nw',
-                  'ne',
-                  'sw',
-                  'se',
-               ],
-            },
-            region: {
-               type: 'array',
-               minItems: 4,
-               maxItems: 4,
-               items: { type: 'number' },
-            },
-            overlay: {
-               type: 'string',
-               enum: [
-                  'draft',
-                  'walls',
-                  'none',
-               ],
-            },
-         },
-         additionalProperties: false,
-      },
-   },
-   handler: null,
-};
-
 /**
  * Render one view of the level map through Wiretap's core view. The `draft` overlay paints the level's stored draft
  * through the core view's `draw` hook; the `walls` overlay is the core view's own walls overlay. Tiles are left out,
@@ -95,4 +50,47 @@ export async function mapViewHandler(
    return ctx.core.viewScene(viewArgs, { draw: (context2d, transform) => drawDraft(context2d, transform, draft) });
 }
 
-mapViewTool.handler = mapViewHandler;
+/** @type {{ definition: object, handler: Function }} The `map_view` tool and its handler. */
+export const mapViewTool = {
+   definition: {
+      name: 'map_view',
+      version: '1.0.0',
+      description: "One PNG view of a scene level, drawn by Wiretap's view_scene: area whole|nw|ne|sw|se or region "
+         + '[x,y,w,h]; overlay draft|walls|none.',
+      requires: 'dom',
+      mutates: false,
+      inputSchema: {
+         type: 'object',
+         properties: {
+            scene: SCENE_ARG,
+            level: LEVEL_ARG,
+            area: {
+               type: 'string',
+               enum: [
+                  'whole',
+                  'nw',
+                  'ne',
+                  'sw',
+                  'se',
+               ],
+            },
+            region: {
+               type: 'array',
+               minItems: 4,
+               maxItems: 4,
+               items: { type: 'number' },
+            },
+            overlay: {
+               type: 'string',
+               enum: [
+                  'draft',
+                  'walls',
+                  'none',
+               ],
+            },
+         },
+         additionalProperties: false,
+      },
+   },
+   handler: mapViewHandler,
+};

@@ -8,12 +8,6 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 - Lights, as a separate module.
 - Answer keys and automatic scoring from walls the owner corrected.
 
-## map_commit and the draft model
-
-- `outsideDirection` in `src/commit/wallData.js` returns the side of the inside point; a name such as
-  `closeupDirection` would fit.
-- The `handler: null` placeholder in each tool file, set after the object: write `handler` in the literal.
-
 ## The background
 
 - An unreadable background image gives `BACKGROUND_UNREADABLE` for any decode failure; there is no code for a missing
