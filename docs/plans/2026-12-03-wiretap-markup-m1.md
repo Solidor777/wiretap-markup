@@ -20,15 +20,15 @@ eslint-plugin-jsdoc. No runtime dependency.
 **Spec:**
 `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap-markup/docs/specs/2026-12-02-wiretap-markup-m1-design.md`
 (its "Builder-check answers" section settles the open questions). Owner's words:
-`C:/Users/emper/.claude/work/map-markup/user-words.md` (section "Walkthrough, 2026-12-02"). Evidence:
-`C:/Users/emper/.claude/corpora/map-markup/design-evidence.md` and
-`C:/Users/emper/.claude/corpora/map-markup/foundry-v14-wall-facts.md`.
+`~/.claude/work/map-markup/user-words.md` (section "Walkthrough, 2026-12-02"). Evidence:
+`~/.claude/corpora/map-markup/design-evidence.md` and
+`~/.claude/corpora/map-markup/foundry-v14-wall-facts.md`.
 
 **Roots used below:**
 - `R` = `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap-markup` (this repository; branch `m1-map-markup`).
 - `W` = `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap` (Wiretap; read only, never edited by this plan).
 - `FV` = `C:/FoundryVTT/V14/foundry` (Foundry v14 source; read only).
-- `CMP` = `C:/Users/emper/.claude/work/map-markup/comparison` (comparison run output, outside every repository).
+- `CMP` = `~/.claude/work/map-markup/comparison` (comparison run output, outside every repository).
 
 Every path in a task is relative to `R` unless it starts with `W/`, `FV/`, `CMP/` or a drive letter.
 
@@ -63,7 +63,7 @@ Include this whole section in every task's dispatch; every task's requirements i
   Distances in wall thresholds use the scene's grid distance unit.
 - One level per call: every tool takes optional `scene` (default `game.scenes.viewed`) and `level` (default
   `scene.initialLevel`). The draft reads only the chosen level's background image (no tiles, no foreground).
-- Clean room: never open anything under `C:/Users/emper/.claude/corpora/map-markup/src/GMAP` or `.../src/HUJI`; use only
+- Clean room: never open anything under `~/.claude/corpora/map-markup/src/GMAP` or `.../src/HUJI`; use only
   the evidence file's restatements of their ideas. MIT sources `.../src/FAW` and `.../src/AUTOWALL` may be read and
   adapted; adapted code cites its source file and points to `NOTICE.md`. Algorithms cite their paper (named per task).
   Source files never mention proprietary software.
@@ -1076,8 +1076,8 @@ The user asked for a cheap code-made first draft that saves the agent's context,
 in the GM's browser. This task delivers the first stage of that detector: which pixels are wall ink, cleaned of
 speckles and small blobs. Pure functions over pixel buffers, no DOM.
 
-**Read first:** `C:/Users/emper/.claude/corpora/map-markup/design-evidence.md` section 2 ("First draft"). You may read
-the MIT source `C:/Users/emper/.claude/corpora/map-markup/src/FAW/scripts/detect-core.js` (functions `erode`,
+**Read first:** `~/.claude/corpora/map-markup/design-evidence.md` section 2 ("First draft"). You may read
+the MIT source `~/.claude/corpora/map-markup/src/FAW/scripts/detect-core.js` (functions `erode`,
 `dilate`, `removeSmallComponents`, `applyEdgeMargin`) and adapt from it; never open `.../src/GMAP` or `.../src/HUJI`.
 
 **Files:**
@@ -1153,7 +1153,7 @@ This task delivers the second stage of the draft detector the user asked for: th
 them.
 
 **Read first:** design-evidence section 2 (centreline over outline). You may read and adapt
-`C:/Users/emper/.claude/corpora/map-markup/src/FAW/scripts/detect-core.js` (`thin`, `pruneSkeletonSpurs`,
+`~/.claude/corpora/map-markup/src/FAW/scripts/detect-core.js` (`thin`, `pruneSkeletonSpurs`,
 `traceSkeleton`, `simplify`); never open `.../src/GMAP` or `.../src/HUJI`. Append any adapted file to `NOTICE.md`.
 
 **Files:**
@@ -1210,7 +1210,7 @@ unlabelled openings, with a confidence per run, and the whole detector pipeline.
 the agent decides door, window, archway or gap, and a secret door is never guessed.
 
 **Read first:** design-evidence sections 2, 3 and 5 (thresholds, gap rules, the junction confidence rule, segment
-volumes). You may read and adapt `C:/Users/emper/.claude/corpora/map-markup/src/FAW/scripts/wallgen.js`
+volumes). You may read and adapt `~/.claude/corpora/map-markup/src/FAW/scripts/wallgen.js`
 (`weldEndpoints`, `mergeCollinear`); never open `.../src/GMAP` or `.../src/HUJI`.
 
 **Files:**
@@ -1473,7 +1473,7 @@ including the owner's window and existing-wall rules. This task writes the guide
 once the GM lists this module in `allowedPluginModules`.
 
 **Read first:** `W/examples/spell-text-plugin/skills/wiretap-example-spells/SKILL.md` (form),
-`C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-addon-skills/references/rules-and-texts.md`
+`~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-addon-skills/references/rules-and-texts.md`
 (entry rules: frontmatter subset, sizes, what makes a skill "risky"), the spec's sections "The guide skill", "Windows",
 "Existing walls", and the tool definitions in `src/tools/*.js`.
 
@@ -1658,14 +1658,14 @@ own files are unchanged by this plan, so Wiretap's `docs/PLAN.md` is not edited.
 
 **Read first:** every file under `R/src/`, `R/skills/`, `R/tests/e2e/` (for current state), `R/NOTICE.md`,
 `CMP/summary.md` (numbers only),
-`C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-plugin-api/SKILL.md` (skill form and
+`~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-plugin-api/SKILL.md` (skill form and
 frontmatter).
 
 **Files:**
 - Create: `README.md`, `docs/PROGRESS.md`, `docs/TODO.md`,
-  `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup/SKILL.md` (plus
+  `~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup/SKILL.md` (plus
   `references/*.md` in that folder if the SKILL.md would pass 20,000 characters)
-- Modify: `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-codebase-core/SKILL.md` (one
+- Modify: `~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-codebase-core/SKILL.md` (one
   line under the subsystem map: "Add-on module wiretap-markup (separate repository, `Data/modules/wiretap-markup`):
   `wiretap:wiretap-markup`.")
 

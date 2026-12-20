@@ -182,4 +182,4 @@ the weaker model failed at doors because it never zoomed). The window rules and 
 - The view's resolution per mode within the 1,280 px best practice and the Socket.IO bound.
 - The module manifest, release packaging, and README.
 
-Evidence: `C:/Users/emper/.claude/corpora/map-markup/design-evidence.md` (outside this repository).
+Evidence: `~/.claude/corpora/map-markup/design-evidence.md` (outside this repository).
