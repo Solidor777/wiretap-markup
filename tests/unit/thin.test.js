@@ -393,6 +393,7 @@ describe('thin', () => {
          ],
       ]);
       const once = pruneSpurs(skeleton, 50, 20, 5);
+      expect(once).not.toEqual(skeleton);
       expect(pruneSpurs(once, 50, 20, 5)).toEqual(once);
    });
 });
