@@ -115,10 +115,6 @@ const target100 = {
    gridSize: 100,
 };
 
-/**
- * Build the three runs of a room from 200 to 600 other than its left wall: top, right and bottom.
- * @returns {import('~/draft/model.js').Run[]} The runs r2, r3 and r4.
- */
 /** @type {number[][]} The corners of the room from 200 to 600, clockwise from the top left. */
 const ROOM_CORNERS = [
    [
