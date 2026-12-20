@@ -161,6 +161,10 @@ and the guide reference up to date after the final review.
 
 ## Markup backlog
 
+### Commits
+
+`a85794c`..`ae11caa` on branch `markup-backlog` (19 commits).
+
 Design: `specs/2026-12-20-markup-backlog-design.md`; plan: `plans/2026-12-20-markup-backlog.md`. The owner asked for
 the backlog closed and the module release ready.
 
@@ -193,7 +197,7 @@ the backlog closed and the module release ready.
   read `sealed` 1; auto walls on a missing background returned "The background image is missing (HTTP 404)" and
   on a file that is not an image "The background image could not be decoded".
 
-### Tests (fresh run, 2026-12-20)
+### Tests (2026-12-20)
 
 - Unit: `npm test`, 46 test files, 391 tests, all pass. `npx eslint src tests scripts`: no findings.
 - e2e: `npx playwright test tests/e2e/commit.spec.js` after its last change, 10 tests, all pass (the one e2e file the
