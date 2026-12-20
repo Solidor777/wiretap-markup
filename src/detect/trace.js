@@ -25,8 +25,9 @@ import { dropSimplePixels } from './thin.js';
  */
 export function traceSkeleton(rawSkeleton, width, height) {
    // A no-op on `thin` output, whose last pass (`dropSimplePoints`) repeats until it deletes nothing; it keeps the
-   // exported tracer correct for a skeleton from any other caller whose lines are one pixel wide; a thicker stroke
-   // needs `thin` first (see `dropSimplePixels`).
+   // exported tracer correct for a skeleton from any other caller whose lines are one pixel wide. A stroke wider than
+   // one pixel needs `thin` first: on it `dropSimplePixels` can erase whole runs and arms, depending on their
+   // direction.
    /** @type {Uint8Array} The minimal 8-connected skeleton. */
    const skeleton = dropSimplePixels(rawSkeleton, width, height);
    /** @type {number} The pixel count. */
