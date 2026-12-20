@@ -17,7 +17,7 @@ is local: one HEAD request after a failed decode, tool literals that carry their
 alias `~/` to `src/`), Playwright 1.60 headless e2e against the live Foundry v14 and Wiretap's e2e sidecar; Vite 8.
 
 **Spec:** `docs/specs/2026-12-20-markup-backlog-design.md` (approved). The owner's own words for this run:
-`C:/Users/emper/.claude/work/dispatcher-mode/user-words.md` (reviewers receive both). The owner is away and delegated
+`~/.claude/work/dispatcher-mode/user-words.md` (reviewers receive both). The owner is away and delegated
 design, plans and the calls on technical questions ("pick the best long term solution").
 
 **Test order (project testing rule).** New behaviour is run once end to end before its tests are written, and the
@@ -103,7 +103,7 @@ task named.
   `guideSkill.test.js` (all under `tests/unit/`), `tests/helpers/png.js`, `tests/e2e/commit.spec.js`.
 - Modify `package.json` (`engines`), `README.md`, `skills/wiretap-markup/reference.md`, `docs/TODO.md`,
   `docs/PROGRESS.md`, `docs/CLOSED_BUGS.md`; skill files under
-  `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup/` (outside the repository).
+  `~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup/` (outside the repository).
 - Scratch (gitignored, recycled by the task that made it): `debug/dumps/detector-cost.mjs`,
   `debug/dumps/backlog-live/`. Kept dumps: `debug/dumps/markup-backlog-readings.md`,
   `debug/dumps/markup-backlog-live.json`.
@@ -997,7 +997,7 @@ The owner asked for the backlog closed and the module release ready; the project
 
 **Files:**
 - Modify: `docs/TODO.md`, `docs/PROGRESS.md`, `docs/CLOSED_BUGS.md` (this repository has no `docs/PLAN.md`)
-- Modify (outside the repository): `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup/`
+- Modify (outside the repository): `~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup/`
   `SKILL.md`, `references/commit.md`, `references/checks.md`, `references/detector.md`, `references/tests.md`,
   `references/tools.md`, `references/auto-walls.md`
 

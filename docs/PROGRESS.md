@@ -38,7 +38,7 @@ eye (see "The comparison").
 24 Opus sessions: 6 maps with 2 variants each (12 map-variants), each run once without the draft ("trace") and once
 with it ("draft"). All 24 finished; none timed out or failed. No trace run called `map_draft`; every draft run did. The
 owner judges the views by eye.
-The output is outside both repositories: `C:/Users/emper/.claude/work/map-markup/comparison/report.html` and
+The output is outside both repositories: `~/.claude/work/map-markup/comparison/report.html` and
 `summary.md`. The owner decides whether to keep `map_draft`.
 
 Totals as reported by Claude Code:
@@ -61,7 +61,7 @@ None open in `OPEN_BUGS.md`. Deferred work is in `TODO.md`.
 
 ## Auto walls
 
-The owner's ruling is in `C:/Users/emper/.claude/work/map-markup/user-words.md` (2026-12-03 evening and 2026-12-04):
+The owner's ruling is in `~/.claude/work/map-markup/user-words.md` (2026-12-03 evening and 2026-12-04):
 turn the draft tool into an automated function that runs from a button, a macro or an agent, where agents marking up on
 their own do not start from it, and end it in a confirmation dialog, for when you want to do it by hand but want
 something to start with.
@@ -91,7 +91,7 @@ something to start with.
 
 Wiretap numbers this milestone M25. Design: `specs/2026-12-05-wiretap-markup-m2-multilevel-design.md`; plan:
 `plans/2026-12-10-wiretap-markup-m2-multilevel.md`. The owner's words are in
-`C:/Users/emper/.claude/work/markup-m25/user-words.md`.
+`~/.claude/work/markup-m25/user-words.md`.
 
 ### The owner's rulings
 

@@ -19,13 +19,13 @@ vitest 4 (node environment), Playwright 1.60 (headless, Wiretap's e2e gate sidec
 
 **Spec:**
 `docs/specs/2026-12-04-wiretap-markup-auto-walls-design.md` in this repository (`R` below).
-Owner's words: `C:/Users/emper/.claude/work/map-markup/user-words.md` (sections from "2026-12-03 evening" on).
+Owner's words: `~/.claude/work/map-markup/user-words.md` (sections from "2026-12-03 evening" on).
 
 **Roots used below:**
 - `R` = `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap-markup` (this repository; branch `m1-map-markup`).
 - `W` = `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap` (Wiretap; read only except Task 8's one table row).
 - `FV` = `C:/FoundryVTT/V14/foundry` (Foundry v14 source; read only).
-- `SK` = `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup` (the codebase skill).
+- `SK` = `~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup` (the codebase skill).
 
 Every path in a task is relative to `R` unless it starts with `W/`, `FV/`, `SK/` or a drive letter.
 

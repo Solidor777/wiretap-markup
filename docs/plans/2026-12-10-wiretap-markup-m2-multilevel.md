@@ -29,7 +29,7 @@ markup's own renderer, lattice and encoder are removed.
 SDK client).
 
 **Spec:** `docs/specs/2026-12-05-wiretap-markup-m2-multilevel-design.md` in this repository (approved 2026-12-05; §6.4,
-§8 and §9 carry owner rulings of 2026-12-10). Owner's words: `C:/Users/emper/.claude/work/markup-m25/user-words.md`.
+§8 and §9 carry owner rulings of 2026-12-10). Owner's words: `~/.claude/work/markup-m25/user-words.md`.
 Wiretap numbers this milestone M25 (`W/docs/PLAN.md:1026`).
 
 **Roots used below:**
@@ -37,7 +37,7 @@ Wiretap numbers this milestone M25 (`W/docs/PLAN.md:1026`).
 - `W` = `C:/FoundryVTT/V14/dev/foundryuserdata/Data/modules/wiretap` (Wiretap; read only, except I6 runs its tests
   and I7 edits two of its documents).
 - `FV` = `C:/FoundryVTT/V14/foundry` (Foundry v14 source; read only).
-- `SK` = `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup` (the codebase skill).
+- `SK` = `~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-markup` (the codebase skill).
 
 Every path in a task is relative to `R` unless it starts with `W/`, `FV/`, `SK/` or a drive letter.
 
@@ -1024,7 +1024,7 @@ state; spec §6.5 names the README, PROGRESS, TODO and the `wiretap:wiretap-mark
   bugs or anomalies the run found
 - Modify (outside the repositories, not committed): `SK/SKILL.md`, `SK/references/commit.md`, a new
   `SK/references/levels.md` if `SKILL.md` would pass 20,000 characters; the "Other users" or renderer line of
-  `C:/Users/emper/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-view/SKILL.md` that says markup's
+  `~/.claude/plugins/local/personal-skills/wiretap/skills/wiretap-view/SKILL.md` that says markup's
   `map_view` draws the same way
 - Modify in `W`: `W/docs/PLAN.md` (the M25 section, line 1026, and the last sentence of D39, line 360),
   `W/docs/PROGRESS.md` (an M25 row)
