@@ -158,3 +158,49 @@ On `m25-multilevel` (`git log main..m25-multilevel`): `df9e5b1`, `118906c` (plan
 `a32e6c2`, `c65c261`, `620d926`, `1f4321f` (the bugs the full runs found); `603cb09` (README, progress and TODO);
 `cc44dea`, `3fa4e6b`, `b7abc6a`, `f6665cb` (the review bugs); and the docs commit that brings this file, `TODO.md`
 and the guide reference up to date after the final review.
+
+## Markup backlog
+
+Design: `specs/2026-12-20-markup-backlog-design.md`; plan: `plans/2026-12-20-markup-backlog.md`. The owner asked for
+the backlog closed and the module release ready.
+
+### What shipped
+
+- `map_commit` reads its deleted and kept counts from the scene after the delete loop, finished or failed, and its
+  note says so.
+- `map_check`: a left-open opening's cells stay open only against its own run near the opening (half the opening plus
+  two raster cells, wrapping across the start of a run whose ends lie within the weld distance), so a hairpin or a
+  second run still blocks them; a gap narrower than one cell at a room corner opens the room; the loose-end and flood
+  fill scans use a box prefilter, an end index and inline neighbours, checked against brute-force oracles.
+- `map_auto_walls` and auto walls say whether a background image is missing (with the HTTP status), cannot be decoded
+  or could not be loaded.
+- Tool handlers sit in their tool literals; `closeupDirection` is named; `thin.js` shares its pad helpers; the
+  detector's options and edge cases have tests; `package.json` states the Node floor; the PNG helper's CRC and the
+  `map_edit` store have tests; the `map_commit` approval buttons have e2e tests; the repository and every checkout
+  keep LF line endings.
+
+### Readings
+
+- Detector cost (`debug/dumps/markup-backlog-readings.md`): a 2,048 by 2,048 synthetic map of 16 by 16 rooms,
+  `spacePx` 32, three runs on Node v26.11.1. Median whole `detectRuns` 555.5 ms (555.5, 860.5, 508.0); the slowest
+  stage is `closeMask` + `openMask` at 308.7 ms, then `traceSkeleton` + `simplifyPolyline` 71.5 ms and `thin` 66.1 ms.
+  Under the plan's 1,000 ms threshold for a user-visible cost, so the per-pixel allocation item left `TODO.md`.
+- Guide room after LF: served `SKILL.md` 7,763 bytes (237 under Wiretap's 8,000-byte `read_skill` cap),
+  `reference.md` 7,563 bytes (437 under it). `.gitattributes` keeps every checkout LF, so the served size equals the
+  committed size.
+- Live run on Foundry (`debug/dumps/markup-backlog-live.json`): a second `map_commit` whose delete stopped after 2 of 3
+  documents (`WRITE_NOT_APPLIED`) returned `deleted` 2 and `keptRegions` 1, matching the scene; the hairpin room
+  read `sealed` 1; auto walls on a missing background returned "The background image is missing (HTTP 404)" and
+  on a file that is not an image "The background image could not be decoded".
+
+### Tests (fresh run, 2026-12-20)
+
+- Unit: `npm test`, 46 test files, 391 tests, all pass. `npx eslint src tests scripts`: no findings.
+- e2e: `npx playwright test tests/e2e/commit.spec.js` after its last change, 10 tests, all pass (the one e2e file the
+  backlog changed).
+- `npm run build` and `npm run check:release` pass.
+
+### Known problems
+
+None open in `OPEN_BUGS.md`. The two bugs fixed here and the corner gap are in `CLOSED_BUGS.md`. `TODO.md` holds three
+owner decisions (grids, lights, answer keys) and the tight-turn case of `map_check`.

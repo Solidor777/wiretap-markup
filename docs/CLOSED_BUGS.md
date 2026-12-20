@@ -144,3 +144,20 @@
   on each side of its middle (and the two cells between when that cell is a diagonal neighbour), so its gap joins the
   cells on both sides. Another run and far parts of the same run still block those cells. Guard: `checks.test.js` "a
   gap narrower than one raster cell that starts at a room corner still opens the room".
+- [map_commit counts after a failed delete] `map_commit`'s deleted and kept counts covered only the delete chunks that
+  finished, so walls Wiretap deleted inside a chunk that then stopped were counted as kept. Cause: the counts were
+  arithmetic on the finished chunks. Fixed: `commitDraft` reads the counts from the scene after the delete loop,
+  finished or failed (`countRemaining` over the ids still among the scene's walls and regions; Foundry's client removes
+  each deleted document from the scene before the delete call resolves), and `DELETE_NOTE` says the counts are read
+  from the scene. Guard: `commit.test.js` "counts the walls a failed delete removed before it stopped as deleted",
+  "counts every wall of a second chunk that stopped after removing its wall" and "counts hand-made walls a failed
+  delete removed". The live run confirmed it: a delete stopped after 2 of 3 documents and the result read 2 deleted and
+  1 region kept.
+- [map_check, hairpin hole] A left-open opening's middle cell was left unblocked by its whole run, so a run that turned
+  back over its own door (points 200,200 400,200 250,203) left the cell open and the sealed room read as open. Fixed:
+  `blockSegment` takes a `keepOpen` predicate, and an opening's cells stay open only where the segment's projected
+  offset lies in the opening's band (half the opening plus two raster cells around its middle; the band wraps across
+  the start of a run whose ends lie within the weld distance). Another run or a far part of the same run blocks them.
+  Guard: `checks.test.js` "a far part of the same run still blocks the middle cell of its left-open opening", "a
+  second run crossing the middle cell of a left-open opening still blocks it" and "a door at the seam of a loop whose
+  ends nearly meet still opens the room". The live run read the hairpin room as sealed.
