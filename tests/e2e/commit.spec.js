@@ -3,6 +3,7 @@ import { login } from './fixtures.js';
 import { callTool, connectMcp } from './mcp.js';
 import { startWiretapSidecar, stopWiretapSidecar } from './sidecar.js';
 import { deleteRecordedScenes } from './scenes.js';
+import { OTHER_WALLS_ASK_LIMIT } from '../../src/constants.js';
 import { createHandMadeWalls, readWalls, setMapDeletes, viewedScene } from './walls.js';
 import {
    enableModules,
@@ -22,11 +23,11 @@ const APPROVAL_WINDOW = '.wiretap-write-approval';
 /** @type {string} The selector of the approval window's "Approve this request" button, the first of three. */
 const APPROVE_THIS_REQUEST = APPROVAL_WINDOW + ' .wiretap-approval__buttons button:nth-child(1)';
 
+/** @type {string} The selector of the approval window's "Approve for this turn" button, the second of three. */
+const APPROVE_FOR_TURN = APPROVAL_WINDOW + ' .wiretap-approval__buttons button:nth-child(2)';
+
 /** @type {string} The selector of the approval window's "Deny" button, the third of three. */
 const DENY = APPROVAL_WINDOW + ' .wiretap-approval__buttons button:nth-child(3)';
-
-/** @type {number} How many hand-made walls a commit leaves unasked about; one more needs the user's word. */
-const OTHER_WALLS_ASK_LIMIT = 20;
 
 /** @type {import('node:child_process').ChildProcess | undefined} Wiretap's e2e sidecar of this spec file. */
 let sidecar;
@@ -46,12 +47,14 @@ let viewedBefore = null;
 /** @typedef {import('./walls.js').TestScene} TestScene */
 
 /**
- * Add one run along the top of the scene (the first run of the draft, id `r1`), with optional openings.
+ * Add one run along the top of the scene (the first run of the draft, id `r1`), with optional openings, and
+ * optionally a second run 100 px below it.
  * @param {TestScene} scene - The test scene.
  * @param {object[]} [openings] - The opening ops after the run, each without an id.
- * @returns {Promise<void>} Resolves once the draft holds the run and its openings.
+ * @param {boolean} [secondRun] - Whether the draft also gets a second run 100 px below the first.
+ * @returns {Promise<void>} Resolves once the draft holds the runs and the openings.
  */
-async function draftRun(scene, openings = []) {
+async function draftRun(scene, openings = [], secondRun = false) {
    /** @type {Awaited<ReturnType<typeof callTool>>} The edit result. */
    const edit = await callTool(client, 'wiretap-markup__map_edit', {
       scene: scene.id,
@@ -70,9 +73,80 @@ async function draftRun(scene, openings = []) {
             id: 'r1',
             ...opening,
          })),
+         ...(secondRun ? [secondRunOp(scene)] : []),
       ],
    });
    expect(edit.isError, edit.text).toBe(false);
+}
+
+/**
+ * Build the `add` op of a run 100 px below the run `draftRun` adds first.
+ * @param {TestScene} scene - The test scene.
+ * @returns {{ op: string, points: number[] }} The add op.
+ */
+function secondRunOp(scene) {
+   return {
+      op: 'add',
+      points: [
+         scene.sceneX + 100,
+         scene.sceneY + 200,
+         scene.sceneX + 900,
+         scene.sceneY + 200,
+      ],
+   };
+}
+
+/**
+ * Deny the approval window when one is open and wait for the pending call to end. A failure here is swallowed: the
+ * test's own error is the reported failure, so a failing clean-up is not allowed to replace it.
+ * @param {import('@playwright/test').Page} page - The GM page.
+ * @param {Promise<unknown>} pending - The tool call waiting on the window.
+ * @returns {Promise<void>} Resolves once the window is answered or gone and the call has ended.
+ */
+async function denyOpenWindow(page, pending) {
+   try {
+      if ((await page.locator(APPROVAL_WINDOW).count()) > 0) {
+         await page.locator(DENY).click({ timeout: POLL_MS });
+      }
+      await pending.catch(() => undefined);
+   } catch {
+      // The window is already gone or the page is closed; there is nothing left to answer.
+   }
+}
+
+/**
+ * Wait until a pending tool call settles or the approval window opens, whichever comes first. Each look at the page
+ * is a single count, so no wait inside the page is longer than one poll step.
+ * @param {import('@playwright/test').Page} page - The GM page.
+ * @param {Promise<Awaited<ReturnType<typeof callTool>>>} pending - The pending tool call.
+ * @returns {Promise<{ result?: Awaited<ReturnType<typeof callTool>>, windowOpened: boolean }>} The call's result, or
+ * `windowOpened` true when the approval window opened before the call settled.
+ */
+async function settleOrWindow(page, pending) {
+   /** @type {{ result?: Awaited<ReturnType<typeof callTool>> } | undefined} The settled call, once it has settled. */
+   let settled;
+   /** @type {Promise<void>} Resolves when the call settles; a rejection is rethrown by the final await of pending. */
+   const done = pending.then(
+      (result) => {
+         settled = { result };
+      },
+      () => {
+         settled = {};
+      },
+   );
+   while (settled === undefined) {
+      if ((await page.locator(APPROVAL_WINDOW).count()) > 0) {
+         return { windowOpened: true };
+      }
+      await Promise.race([
+         done,
+         page.waitForTimeout(50),
+      ]);
+   }
+   return {
+      result: await pending,
+      windowOpened: false,
+   };
 }
 
 test.describe('wiretap-markup map_commit', () => {
@@ -265,10 +339,12 @@ test.describe('wiretap-markup map_commit', () => {
    test('under Ask the approval window opens and approving deletes the old walls', async ({ page }) => {
       /** @type {TestScene} The viewed test scene. */
       const scene = await viewedScene(page, 'Ask');
-      await draftRun(scene);
+      await draftRun(scene, [], true);
       /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
       const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
       expect(first.isError, first.text).toBe(false);
+      // Two runs give at least two old walls, so the one window below carries every one of them.
+      expect(first.json.created).toBeGreaterThanOrEqual(2);
       /** @type {string[]} The ids of the walls the first commit wrote. */
       const firstIds = (await readWalls(page, scene.id)).map((wall) => wall.id);
       await setMapDeletes(page, 'ask');
@@ -301,15 +377,7 @@ test.describe('wiretap-markup map_commit', () => {
          second = await pending;
       } finally {
          if (!approved) {
-            // The test's own error is the reported failure, so a failing clean-up here is not allowed to replace it.
-            try {
-               if ((await page.locator(APPROVAL_WINDOW).count()) > 0) {
-                  await page.locator(DENY).click({ timeout: POLL_MS });
-               }
-               await pending.catch(() => undefined);
-            } catch {
-               // The window is already gone or the page is closed; there is nothing left to answer.
-            }
+            await denyOpenWindow(page, pending);
          }
       }
       expect(second.isError, second.text).toBe(false);
@@ -319,6 +387,111 @@ test.describe('wiretap-markup map_commit', () => {
       const nowIds = (await readWalls(page, scene.id)).map((wall) => wall.id);
       expect(nowIds).toHaveLength(second.json.created);
       expect(nowIds.filter((id) => firstIds.includes(id))).toEqual([]);
+   });
+
+   test('approve for this turn lets a later commit of the same session delete without a window', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'Turn');
+      await draftRun(scene);
+      // A turn grant covers the asking MCP session for five minutes, so this test asks from its own session and
+      // closes it: the grant then answers no window another test expects.
+      const turnClient = await connectMcp();
+      try {
+         await expect
+            .poll(async () => (await turnClient.listTools()).tools.map((tool) => tool.name), { timeout: POLL_MS })
+            .toContain('wiretap-markup__map_commit');
+         /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
+         const first = await callTool(turnClient, 'wiretap-markup__map_commit', { scene: scene.id });
+         expect(first.isError, first.text).toBe(false);
+         await setMapDeletes(page, 'ask');
+         await useHumanEndpoint(page);
+         await page.evaluate(() => canvas.app.ticker.stop());
+         /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The second commit, waiting on the GM. */
+         const pending = callTool(turnClient, 'wiretap-markup__map_commit', { scene: scene.id });
+         pending.catch(() => undefined);
+         /** @type {Awaited<ReturnType<typeof callTool>>} The second commit's result. */
+         let second;
+         /** @type {boolean} True once the approve click starts, so the finally never denies an approved window. */
+         let approved = false;
+         try {
+            await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
+            approved = true;
+            await page.locator(APPROVE_FOR_TURN).click({ timeout: POLL_MS });
+            second = await pending;
+         } finally {
+            if (!approved) {
+               await denyOpenWindow(page, pending);
+            }
+         }
+         expect(second.isError, second.text).toBe(false);
+         expect(second.json.deleted).toBe(first.json.created);
+         expect(second.json.deleteError).toBeUndefined();
+         // The answered window closes with Foundry's close animation; it is gone before the third commit starts, so a
+         // window seen below is the third commit's own.
+         await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(0, { timeout: POLL_MS });
+
+         /** @type {Awaited<ReturnType<typeof callTool>>} The edit that gives the third commit a changed draft. */
+         const edit = await callTool(client, 'wiretap-markup__map_edit', {
+            scene: scene.id,
+            ops: [secondRunOp(scene)],
+         });
+         expect(edit.isError, edit.text).toBe(false);
+         /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The third commit, covered by the grant. */
+         const third = callTool(turnClient, 'wiretap-markup__map_commit', { scene: scene.id });
+         third.catch(() => undefined);
+         /** @type {Awaited<ReturnType<typeof settleOrWindow>>} The third commit's outcome. */
+         let outcome;
+         try {
+            outcome = await settleOrWindow(page, third);
+         } finally {
+            if (outcome === undefined || outcome.windowOpened) {
+               await denyOpenWindow(page, third);
+            }
+         }
+         expect(outcome.windowOpened, 'the third commit opened an approval window').toBe(false);
+         await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(0, { timeout: POLL_MS });
+         expect(outcome.result.isError, outcome.result.text).toBe(false);
+         expect(outcome.result.json.deleted).toBe(second.json.created);
+         expect(outcome.result.json.deleteError).toBeUndefined();
+      } finally {
+         await turnClient.close();
+      }
+   });
+
+   test('deny in the approval window keeps both sets and names APPROVAL_DENIED', async ({ page }) => {
+      /** @type {TestScene} The viewed test scene. */
+      const scene = await viewedScene(page, 'WindowDeny');
+      await draftRun(scene);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
+      const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      expect(first.isError, first.text).toBe(false);
+      await setMapDeletes(page, 'ask');
+      await useHumanEndpoint(page);
+      await page.evaluate(() => canvas.app.ticker.stop());
+      /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The second commit, waiting on the GM. */
+      const pending = callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
+      pending.catch(() => undefined);
+      /** @type {Awaited<ReturnType<typeof callTool>>} The second commit's result. */
+      let second;
+      /** @type {boolean} True once the deny click starts, so the finally block does not click it again. */
+      let denied = false;
+      try {
+         await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
+         denied = true;
+         await page.locator(DENY).click({ timeout: POLL_MS });
+         second = await pending;
+      } finally {
+         if (!denied) {
+            await denyOpenWindow(page, pending);
+         }
+      }
+      expect(second.isError, second.text).toBe(false);
+      expect(second.json.deleteError.startsWith('APPROVAL_DENIED'), second.json.deleteError).toBe(true);
+      expect(second.json).toMatchObject({
+         deleted: 0,
+         keptModule: first.json.created,
+      });
+      expect(await readWalls(page, scene.id)).toHaveLength(first.json.created + second.json.created);
    });
 
    test('under Always deny the commit keeps both sets and names the problem', async ({ page }) => {
