@@ -115,6 +115,47 @@ async function denyOpenWindow(page, pending) {
 }
 
 /**
+ * Put map deletes under Ask on a human endpoint, start a tool call and answer the approval window it opens with one
+ * button. When the click never happens (the window does not open, or a check before the click fails), the window is
+ * denied, so a failed test leaves no call waiting on the GM.
+ * @param {import('@playwright/test').Page} page - The GM page.
+ * @param {() => Promise<Awaited<ReturnType<typeof callTool>>>} startCall - Starts the tool call that waits on the
+ * window; it runs after the endpoint and the setting are in place.
+ * @param {string} button - The selector of the window button to click.
+ * @param {() => Promise<void>} [onOpen] - Checks to run once the window is open, before the click.
+ * @returns {Promise<Awaited<ReturnType<typeof callTool>>>} The result of the answered call.
+ */
+async function answerApprovalWindow(page, startCall, button, onOpen) {
+   await setMapDeletes(page, 'ask');
+   // An agent endpoint asks the MCP client, which answers no approval question; the approval window opens only on a
+   // human endpoint, and map_commit does not need the DOM, so it routes there.
+   await useHumanEndpoint(page);
+   // A drawn canvas renders often enough to hold the page's main thread for over 1,000 ms per click; the window and
+   // the deletes do not use the render loop, so it is paused and the afterEach restarts it.
+   await page.evaluate(() => canvas.app.ticker.stop());
+   /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The call waiting on the GM. */
+   const pending = startCall();
+   // A failed check below must not leave the call unanswered, so a rejection is observed here and the window is
+   // denied in the finally block.
+   pending.catch(() => undefined);
+   /** @type {boolean} True once the click starts, so the finally block never answers the window a second time. */
+   let clicked = false;
+   try {
+      await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
+      if (onOpen !== undefined) {
+         await onOpen();
+      }
+      clicked = true;
+      await page.locator(button).click({ timeout: POLL_MS });
+      return await pending;
+   } finally {
+      if (!clicked) {
+         await denyOpenWindow(page, pending);
+      }
+   }
+}
+
+/**
  * Wait until a pending tool call settles or the approval window opens, whichever comes first. Each look at the page
  * is a single count, so no wait inside the page is longer than one poll step.
  * @param {import('@playwright/test').Page} page - The GM page.
@@ -347,39 +388,22 @@ test.describe('wiretap-markup map_commit', () => {
       expect(first.json.created).toBeGreaterThanOrEqual(2);
       /** @type {string[]} The ids of the walls the first commit wrote. */
       const firstIds = (await readWalls(page, scene.id)).map((wall) => wall.id);
-      await setMapDeletes(page, 'ask');
-      // An agent endpoint asks the MCP client, which answers no approval question; the approval window opens only on
-      // a human endpoint, and map_commit does not need the DOM, so it routes there.
-      await useHumanEndpoint(page);
-      // A drawn canvas renders often enough to hold the page's main thread for over 1,000 ms per click; the window
-      // and the deletes do not use the render loop, so it is paused and the afterEach restarts it.
-      await page.evaluate(() => canvas.app.ticker.stop());
-      /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The second commit, waiting on the GM. */
-      const pending = callTool(client, 'wiretap-markup__map_commit', {
-         scene: scene.id,
-         reason: 'E2E replace of earlier markup walls',
-      });
-      // A failed assertion below must not leave the call unanswered, so a rejection is observed here and the window
-      // is denied in the finally block.
-      pending.catch(() => undefined);
       /** @type {Awaited<ReturnType<typeof callTool>>} The second commit's result. */
-      let second;
-      /** @type {boolean} True once the approve click starts, so the finally block never denies an approved window. */
-      let approved = false;
-      try {
-         await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
-         /** @type {string} The window's visible text. */
-         const windowText = await page.locator(APPROVAL_WINDOW).innerText({ timeout: POLL_MS });
-         expect(windowText).toContain('Maps');
-         expect(windowText).toContain('E2E replace of earlier markup walls');
-         approved = true;
-         await page.locator(APPROVE_THIS_REQUEST).click({ timeout: POLL_MS });
-         second = await pending;
-      } finally {
-         if (!approved) {
-            await denyOpenWindow(page, pending);
-         }
-      }
+      const second = await answerApprovalWindow(
+         page,
+         () =>
+            callTool(client, 'wiretap-markup__map_commit', {
+               scene: scene.id,
+               reason: 'E2E replace of earlier markup walls',
+            }),
+         APPROVE_THIS_REQUEST,
+         async () => {
+            /** @type {string} The window's visible text. */
+            const windowText = await page.locator(APPROVAL_WINDOW).innerText({ timeout: POLL_MS });
+            expect(windowText).toContain('Maps');
+            expect(windowText).toContain('E2E replace of earlier markup walls');
+         },
+      );
       expect(second.isError, second.text).toBe(false);
       expect(second.json.deleted).toBe(first.json.created);
       expect(second.json.deleteError).toBeUndefined();
@@ -403,26 +427,12 @@ test.describe('wiretap-markup map_commit', () => {
          /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
          const first = await callTool(turnClient, 'wiretap-markup__map_commit', { scene: scene.id });
          expect(first.isError, first.text).toBe(false);
-         await setMapDeletes(page, 'ask');
-         await useHumanEndpoint(page);
-         await page.evaluate(() => canvas.app.ticker.stop());
-         /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The second commit, waiting on the GM. */
-         const pending = callTool(turnClient, 'wiretap-markup__map_commit', { scene: scene.id });
-         pending.catch(() => undefined);
          /** @type {Awaited<ReturnType<typeof callTool>>} The second commit's result. */
-         let second;
-         /** @type {boolean} True once the approve click starts, so the finally never denies an approved window. */
-         let approved = false;
-         try {
-            await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
-            approved = true;
-            await page.locator(APPROVE_FOR_TURN).click({ timeout: POLL_MS });
-            second = await pending;
-         } finally {
-            if (!approved) {
-               await denyOpenWindow(page, pending);
-            }
-         }
+         const second = await answerApprovalWindow(
+            page,
+            () => callTool(turnClient, 'wiretap-markup__map_commit', { scene: scene.id }),
+            APPROVE_FOR_TURN,
+         );
          expect(second.isError, second.text).toBe(false);
          expect(second.json.deleted).toBe(first.json.created);
          expect(second.json.deleteError).toBeUndefined();
@@ -465,28 +475,14 @@ test.describe('wiretap-markup map_commit', () => {
       /** @type {Awaited<ReturnType<typeof callTool>>} The first commit. */
       const first = await callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
       expect(first.isError, first.text).toBe(false);
-      await setMapDeletes(page, 'ask');
-      await useHumanEndpoint(page);
-      await page.evaluate(() => canvas.app.ticker.stop());
-      /** @type {Promise<Awaited<ReturnType<typeof callTool>>>} The second commit, waiting on the GM. */
-      const pending = callTool(client, 'wiretap-markup__map_commit', { scene: scene.id });
-      pending.catch(() => undefined);
       /** @type {Awaited<ReturnType<typeof callTool>>} The second commit's result. */
-      let second;
-      /** @type {boolean} True once the deny click starts, so the finally block does not click it again. */
-      let denied = false;
-      try {
-         await expect(page.locator(APPROVAL_WINDOW)).toHaveCount(1, { timeout: POLL_MS });
-         denied = true;
-         await page.locator(DENY).click({ timeout: POLL_MS });
-         second = await pending;
-      } finally {
-         if (!denied) {
-            await denyOpenWindow(page, pending);
-         }
-      }
+      const second = await answerApprovalWindow(
+         page,
+         () => callTool(client, 'wiretap-markup__map_commit', { scene: scene.id }),
+         DENY,
+      );
       expect(second.isError, second.text).toBe(false);
-      expect(second.json.deleteError.startsWith('APPROVAL_DENIED'), second.json.deleteError).toBe(true);
+      expect(second.json.deleteError).toMatch(/^APPROVAL_DENIED/);
       expect(second.json).toMatchObject({
          deleted: 0,
          keptModule: first.json.created,
