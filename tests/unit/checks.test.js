@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ISSUE_ROWS_MAX, runChecks } from '~/check/checks.js';
+import { pointAtOffset, polylineLength, projectOnPolyline, slicePolyline } from '~/draft/geometry.js';
 
 /** @type {import('~/scene/target.js').MapTarget} The target: a 1000 by 1000 rectangle, 50 px spaces. */
 const target = {
@@ -198,6 +199,154 @@ function offRectRoom(withGap) {
          kind: 'gap',
       }] : []),
    ]);
+}
+
+/**
+ * Make a seeded pseudo-random number generator. Algorithm: mulberry32 (Tommy Ettinger, public domain), a 32-bit
+ * state advanced by a fixed odd step and mixed by two multiply-xorshift rounds.
+ * @param {number} seed - The starting state.
+ * @returns {() => number} A function that returns the next number in [0, 1).
+ */
+function mulberry32(seed) {
+   /** @type {number} The generator state. */
+   let t = seed >>> 0;
+   return () => {
+      t = (t + 0x6D2B79F5) >>> 0;
+      /** @type {number} The mixed value. */
+      let r = Math.imul(t ^ (t >>> 15), t | 1);
+      r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+   };
+}
+
+/** @type {number} The weld distance of `target`: max(4, 50 / 8). */
+const WELD = 6.25;
+
+/**
+ * Build a seeded random draft: 2 to 12 wall runs of 2 to 6 points inside `target`, about one run in five of zero
+ * length, some runs ending within the weld distance of an earlier run, and one door per run at random offsets.
+ * @param {number} seed - The generator seed.
+ * @returns {import('~/draft/model.js').Draft} The random draft with fresh id counters.
+ */
+function randomDraft(seed) {
+   /** @type {() => number} The seeded generator. */
+   const random = mulberry32(seed);
+   /** @type {number} The number of runs. */
+   const count = 2 + Math.floor(random() * 11);
+   /** @type {import('~/draft/model.js').Run[]} The runs built so far. */
+   const runs = [];
+   for (let i = 0; i < count; i += 1) {
+      /** @type {number[]} The run's flat points. */
+      const points = [];
+      if (random() < 0.2) {
+         /** @type {number} The x of both points. */
+         const x = Math.round(random() * 1000);
+         /** @type {number} The y of both points. */
+         const y = Math.round(random() * 1000);
+         points.push(x, y, x, y);
+      } else {
+         /** @type {number} The number of points. */
+         const pointCount = 2 + Math.floor(random() * 5);
+         for (let p = 0; p < pointCount; p += 1) {
+            points.push(Math.round(random() * 1000), Math.round(random() * 1000));
+         }
+         if (runs.length > 0 && random() < 0.4) {
+            /** @type {number[]} The points of the earlier run this one ends near. */
+            const host = runs[Math.floor(random() * runs.length)].points;
+            /** @type {{ x: number, y: number }} A point on the earlier run. */
+            const near = pointAtOffset(host, random() * polylineLength(host));
+            /** @type {number} The direction of the small offset from that point. */
+            const angle = random() * 2 * Math.PI;
+            /** @type {number} The offset's length, either side of the weld distance. */
+            const shift = random() * 2 * WELD;
+            points[points.length - 2] = near.x + Math.cos(angle) * shift;
+            points[points.length - 1] = near.y + Math.sin(angle) * shift;
+         }
+      }
+      /** @type {number} The run's length. */
+      const length = polylineLength(points);
+      /** @type {number} The door's start offset. */
+      const from = random() * length;
+      runs.push(wall('r' + (i + 1), points, [{
+         id: 'o' + (i + 1),
+         from,
+         to: Math.min(length, from + random() * 60),
+         kind: 'door',
+      }]));
+   }
+   return draftOf(runs);
+}
+
+/**
+ * Compute the loose and unhosted rows of a draft on `target` by brute force: every end against the rectangle edge,
+ * its own run beyond two weld distances and every other run, with no prefilter.
+ * @param {import('~/draft/model.js').Draft} draft - The draft whose run ends and openings are examined.
+ * @returns {(string | number)[][]} The loose rows, then the unhosted rows, in run order.
+ */
+function oracleRows(draft) {
+   /** @type {import('~/check/checks.js').RunEnd[]} Every run end with its loose flag, in run order. */
+   const ends = [];
+   for (const run of draft.runs) {
+      /** @type {number} The run's length. */
+      const length = polylineLength(run.points);
+      /** @type {number} The index of the last coordinate pair. */
+      const last = run.points.length - 2;
+      for (const start of [
+         true,
+         false,
+      ]) {
+         /** @type {number} The end's x. */
+         const x = run.points[start ? 0 : last];
+         /** @type {number} The end's y. */
+         const y = run.points[start ? 1 : last + 1];
+         /** @type {boolean} Whether the end is within the weld distance of an edge of the rectangle. */
+         const edge = Math.abs(x) <= WELD || Math.abs(x - 1000) <= WELD || Math.abs(y) <= WELD ||
+            Math.abs(y - 1000) <= WELD;
+         /** @type {boolean} Whether the own run beyond two weld distances meets the end. */
+         const own = length > 2 * WELD && projectOnPolyline(start
+            ? slicePolyline(run.points, 2 * WELD, length)
+            : slicePolyline(run.points, 0, length - 2 * WELD), x, y).distance <= WELD;
+         /** @type {boolean} Whether another run meets the end. */
+         const other = draft.runs.some((candidate) => candidate !== run &&
+            projectOnPolyline(candidate.points, x, y).distance <= WELD);
+         ends.push({
+            run,
+            start,
+            x,
+            y,
+            loose: !(edge || own || other),
+         });
+      }
+   }
+   /** @type {(string | number)[][]} The loose rows. */
+   const loose = ends.filter((end) => end.loose).map((end) => [
+      'loose',
+      end.run.id,
+      Math.round(end.x),
+      Math.round(end.y),
+   ]);
+   /** @type {(string | number)[][]} The unhosted rows. */
+   const unhosted = [];
+   for (const run of draft.runs) {
+      /** @type {number} The run's length. */
+      const length = polylineLength(run.points);
+      /** @type {boolean} Whether the run's start is loose. */
+      const startLoose = ends.find((end) => end.run === run && end.start).loose;
+      /** @type {boolean} Whether the run's last point is loose. */
+      const endLoose = ends.find((end) => end.run === run && !end.start).loose;
+      for (const opening of run.openings) {
+         if ((startLoose && opening.from <= WELD) || (endLoose && opening.to >= length - WELD)) {
+            unhosted.push([
+               'unhosted',
+               opening.id,
+            ]);
+         }
+      }
+   }
+   return [
+      ...loose,
+      ...unhosted,
+   ];
 }
 
 describe('runChecks', () => {
@@ -590,9 +739,114 @@ describe('runChecks', () => {
       expect(runChecks(seamLoop, target100, context).counts.sealed).toBe(0);
    });
 
-   it('an opening whose middle lies off the scene rectangle changes no row', () => {
+   it('a gap narrower than one raster cell that starts at a room corner still opens the room', () => {
+      const cornerLoop = draftOf([wall('r1', [
+         200,
+         200,
+         600,
+         200,
+         600,
+         600,
+         200,
+         600,
+         200,
+         200,
+      ], [{
+         id: 'o1',
+         from: 5,
+         to: 15,
+         kind: 'gap',
+      }])]);
+      expect(runChecks(cornerLoop, target100, context).counts.sealed).toBe(0);
+   });
+
+   it('an opening whose middle lies off the scene rectangle neither throws nor changes a row', () => {
       expect(runChecks(offRectRoom(true), target100, context).issues)
          .toEqual(runChecks(offRectRoom(false), target100, context).issues);
    });
 
+   it('a room whose only opening is a secret door is not sealed', () => {
+      const draft = room();
+      draft.runs[0].openings.push({
+         id: 'o1',
+         from: 75,
+         to: 125,
+         kind: 'secret',
+      });
+      const report = runChecks(draft, target, context);
+      expect(report.counts.sealed).toBe(0);
+   });
+
+   it('a room whose only opening is a window is sealed, since windows block with doors open', () => {
+      expect(runChecks(room({ window: true }), target, context).counts.sealed).toBe(1);
+   });
+
+   it('a window whose two sides join with everything shut gives a leak row', () => {
+      expect(runChecks(room({
+         window: true,
+         gap: 30,
+      }), target, context).issues).toContainEqual([
+         'leak',
+         'o2',
+      ]);
+   });
+
+   it('a window between two enclosed rooms gets no inside row', () => {
+      const draft = room({ window: true });
+      draft.runs.push(wall('r5', [
+         400,
+         200,
+         600,
+         200,
+         600,
+         400,
+         400,
+         400,
+      ]));
+      const report = runChecks(draft, target, context);
+      expect(report.counts.inside).toBe(0);
+   });
+
+   it('a window with both sides outside gets no inside row', () => {
+      const draft = draftOf([wall('r1', [
+         200,
+         500,
+         600,
+         500,
+      ], [{
+         id: 'o1',
+         from: 175,
+         to: 225,
+         kind: 'window',
+      }])]);
+      const report = runChecks(draft, target, context);
+      expect(report.counts.inside).toBe(0);
+   });
+
+   it('a second run crossing the middle cell of a left-open opening still blocks it', () => {
+      const draft = room();
+      draft.runs[0].openings.push({
+         id: 'o1',
+         from: 95,
+         to: 105,
+         kind: 'gap',
+      });
+      draft.runs.push(wall('r5', [
+         300,
+         190,
+         300,
+         210,
+      ]));
+      expect(runChecks(draft, target, context).counts.sealed).toBe(1);
+   });
+
+   it('loose and unhosted rows equal a brute-force oracle on 50 seeded random drafts', () => {
+      for (let seed = 1; seed <= 50; seed += 1) {
+         const draft = randomDraft(seed);
+         const report = runChecks(draft, target, context);
+         const rows = report.issues.filter((issue) => issue[0] === 'loose' || issue[0] === 'unhosted');
+         expect(rows, 'seed ' + seed).toEqual(oracleRows(draft));
+         expect(report.counts.loose + report.counts.unhosted, 'seed ' + seed).toBe(rows.length);
+      }
+   });
 });

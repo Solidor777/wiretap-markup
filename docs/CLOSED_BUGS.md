@@ -133,3 +133,14 @@
   `finally` after `close()`, then restores the world state. Checked by the e2e run only (a live Foundry is needed).
 - [commit.spec.js, draftRun JSDoc] The description said it returns the run id; it returns nothing. Fixed: the
   description says what it does.
+
+## Closed in the markup backlog (2026-12-20)
+
+- [map_check] A gap narrower than one raster cell that starts at a room corner read as sealed when the walls lie on
+  raster cell lines (a closed run 200,200 → 600,200 → 600,600 → 200,600 → 200,200 with a `gap` from offset 5 to 15,
+  1000 by 1000 rectangle, 100 px spaces: `counts.sealed` 1). The gap's middle cell is the corner cell; it was left
+  open, but the other leg of the corner blocked its inside neighbour, so the room's first open cell touched it only by
+  a corner. Fixed: a left-open opening also leaves open, within its own run's band, the cell one cell across the run
+  on each side of its middle (and the two cells between when that cell is a diagonal neighbour), so its gap joins the
+  cells on both sides. Another run and far parts of the same run still block those cells. Guard: `checks.test.js` "a
+  gap narrower than one raster cell that starts at a room corner still opens the room".

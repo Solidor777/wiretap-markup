@@ -173,19 +173,26 @@ export function components(raster) {
          if (column === 0 || row === 0 || column === raster.columns - 1 || row === raster.rows - 1) {
             border = true;
          }
-         /** @type {number[]} The four neighbours; -1 where one lies outside. */
-         const neighbours = [
-            column > 0 ? index - 1 : -1,
-            column < raster.columns - 1 ? index + 1 : -1,
-            row > 0 ? index - raster.columns : -1,
-            row < raster.rows - 1 ? index + raster.columns : -1,
-         ];
-         for (const neighbour of neighbours) {
-            if (neighbour >= 0 && labels[neighbour] === -2) {
-               labels[neighbour] = label;
-               stack[top] = neighbour;
-               top += 1;
-            }
+         // The four neighbours are checked inline: this loop runs once per open cell.
+         if (column > 0 && labels[index - 1] === -2) {
+            labels[index - 1] = label;
+            stack[top] = index - 1;
+            top += 1;
+         }
+         if (column < raster.columns - 1 && labels[index + 1] === -2) {
+            labels[index + 1] = label;
+            stack[top] = index + 1;
+            top += 1;
+         }
+         if (row > 0 && labels[index - raster.columns] === -2) {
+            labels[index - raster.columns] = label;
+            stack[top] = index - raster.columns;
+            top += 1;
+         }
+         if (row < raster.rows - 1 && labels[index + raster.columns] === -2) {
+            labels[index + raster.columns] = label;
+            stack[top] = index + raster.columns;
+            top += 1;
          }
       }
       sizes.push(size);

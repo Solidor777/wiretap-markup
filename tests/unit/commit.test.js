@@ -257,6 +257,7 @@ function wallsThenFail(scene, core, failAt = 0) {
             scene.regions,
          ];
       for (const list of lists) {
+         /** @type {number} The index of the entry being checked, walked from the end so a splice skips nothing. */
          for (let i = list.length - 1; i >= 0; i--) {
             if (input.uuids.includes(list[i].uuid)) {
                list.splice(i, 1);
