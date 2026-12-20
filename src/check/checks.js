@@ -231,7 +231,10 @@ function openingCells(raster, run, middle, half) {
  * neighbouring stretches (a cell diagonal is about 1.41 cells) and the other leg of a corner next to the opening. So
  * an opening narrower than two cells still leaves a gap, while another run, or a far part of the same run (a hairpin or
  * a stub crossing the cell), still blocks it. A run whose ends lie within the weld distance is closed, and the band
- * wraps across its start.
+ * wraps across its start. When the band reaches past an end of the opening's run, every other run with an end within
+ * the weld distance of that end gets a band over its own stretch within the same overshoot of its welded end: a room
+ * built from separate welded runs has the other leg of the corner on another run. Leaving those cells open can open a
+ * closed room by a cell, which is the safe side; an open room is never reported as sealed.
  * @param {import('~/check/raster.js').Raster} raster - The raster that is changed.
  * @param {import('~/draft/model.js').Draft} draft - The draft whose runs and openings are drawn into the raster.
  * @param {string[]} blockingKinds - The opening kinds that block in this pass.
@@ -297,19 +300,69 @@ function blockDraft(raster, draft, blockingKinds, weld) {
          start += span;
       }
    };
-   for (const run of draft.runs) {
-      if (run.kind === 'curtain') {
-         continue;
-      }
-      /** @type {number} The run length. */
-      const length = polylineLength(run.points);
+   /** @type {import('~/draft/model.js').Run[]} The runs that block: every run but the curtains. */
+   const runs = draft.runs.filter((run) => run.kind !== 'curtain');
+   /** @type {number[]} The length of each blocking run. */
+   const lengths = runs.map((run) => polylineLength(run.points));
+   /** @type {boolean[]} Whether each blocking run's ends meet within the weld distance, so the run is a loop. */
+   const loops = runs.map((run, index) => {
       /** @type {number} The index of the last coordinate pair. */
       const last = run.points.length - 2;
-      /** @type {boolean} Whether the run's ends meet within the weld distance, so the run is a loop. */
-      const closed =
-         length > 0 && Math.hypot(run.points[last] - run.points[0], run.points[last + 1] - run.points[1]) <= weld;
-      /** @type {Map<number, OpeningExemption[]>} The run's left-open opening bands, by the cells they leave open. */
-      const exemptions = new Map();
+      /** @type {number} The distance between the run's first and last points. */
+      const apart = Math.hypot(run.points[last] - run.points[0], run.points[last + 1] - run.points[1]);
+      return lengths[index] > 0 && apart <= weld;
+   });
+   /** @type {Map<number, OpeningExemption[]>[]} Each blocking run's opening bands, by the cells they leave open. */
+   const exemptions = runs.map(() => new Map());
+   /**
+    * Add a band to a run's exemptions for each of the given cells.
+    * @param {number} index - The blocking run's index.
+    * @param {Set<number>} cells - The cells the band leaves open.
+    * @param {OpeningExemption} band - The run offsets, on that run, where the cells stay open.
+    * @returns {void}
+    */
+   const addBand = (index, cells, band) => {
+      for (const cell of cells) {
+         exemptions[index].set(cell, [
+            ...(exemptions[index].get(cell) ?? []),
+            band,
+         ]);
+      }
+   };
+   /**
+    * Give a band to every other blocking run with an end within the weld distance of a point, covering the stretch of
+    * that run within `overshoot` of its welded end. This is the other leg of a corner built from separate runs.
+    * @param {number} owner - The index of the opening's run, which gets no band here.
+    * @param {number} x - The scene x of the opening's run end.
+    * @param {number} y - The scene y of the opening's run end.
+    * @param {number} overshoot - How far the opening's band reaches past that run end.
+    * @param {Set<number>} cells - The opening's cells.
+    * @returns {void}
+    */
+   const addWeldedBands = (owner, x, y, overshoot, cells) => {
+      runs.forEach((other, index) => {
+         if (index === owner) {
+            return;
+         }
+         /** @type {number} The index of the other run's last coordinate pair. */
+         const last = other.points.length - 2;
+         if (Math.hypot(other.points[0] - x, other.points[1] - y) <= weld) {
+            addBand(index, cells, {
+               from: -overshoot,
+               to: overshoot,
+            });
+         }
+         if (Math.hypot(other.points[last] - x, other.points[last + 1] - y) <= weld) {
+            addBand(index, cells, {
+               from: lengths[index] - overshoot,
+               to: lengths[index] + overshoot,
+            });
+         }
+      });
+   };
+   runs.forEach((run, index) => {
+      /** @type {number} The index of the last coordinate pair. */
+      const last = run.points.length - 2;
       for (const opening of run.openings) {
          if (!blockingKinds.includes(opening.kind)) {
             /** @type {number} The offset of the opening's middle. */
@@ -318,30 +371,33 @@ function blockDraft(raster, draft, blockingKinds, weld) {
             const half = (opening.to - opening.from) / 2;
             /** @type {number} How far along the run from the middle the cells stay open. */
             const reach = half + 2 * raster.cell;
-            /** @type {OpeningExemption} The opening's band. */
-            const band = {
+            /** @type {Set<number>} The cells the opening leaves open. */
+            const cells = new Set(openingCells(raster, run, middle, half));
+            addBand(index, cells, {
                from: middle - reach,
                to: middle + reach,
-            };
-            for (const cell of new Set(openingCells(raster, run, middle, half))) {
-               exemptions.set(cell, [
-                  ...(exemptions.get(cell) ?? []),
-                  band,
-               ]);
+            });
+            if (middle - reach < 0) {
+               addWeldedBands(index, run.points[0], run.points[1], reach - middle, cells);
+            }
+            if (middle + reach > lengths[index]) {
+               addWeldedBands(index, run.points[last], run.points[last + 1], middle + reach - lengths[index], cells);
             }
          }
       }
+   });
+   runs.forEach((run, index) => {
       /** @type {number} The offset where the unblocked-by-openings stretch starts. */
       let cursor = 0;
       for (const opening of run.openings) {
-         blockPiece(run.points, cursor, opening.from, exemptions, length, closed);
+         blockPiece(run.points, cursor, opening.from, exemptions[index], lengths[index], loops[index]);
          if (blockingKinds.includes(opening.kind)) {
-            blockPiece(run.points, opening.from, opening.to, exemptions, length, closed);
+            blockPiece(run.points, opening.from, opening.to, exemptions[index], lengths[index], loops[index]);
          }
          cursor = opening.to;
       }
-      blockPiece(run.points, cursor, length, exemptions, length, closed);
-   }
+      blockPiece(run.points, cursor, lengths[index], exemptions[index], lengths[index], loops[index]);
+   });
 }
 
 /**
