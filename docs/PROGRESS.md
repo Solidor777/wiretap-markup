@@ -201,7 +201,7 @@ the backlog closed and the module release ready.
 
 ### Tests (2026-12-20)
 
-- Unit: `npm test`, 46 test files, 391 tests, all pass. `npx eslint src tests scripts`: no findings.
+- Unit: `npm test`, 46 test files, 408 tests, all pass. `npx eslint src tests scripts`: no findings.
 - e2e: `npx playwright test tests/e2e/commit.spec.js` after its last change, 10 tests, all pass (the one e2e file the
   backlog changed).
 - `npm run build` and `npm run check:release` pass.
