@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { integralImage, inkMask, luminance } from '../../src/detect/ink.js';
 import { blankImage, fillRect } from '../helpers/syntheticImage.js';
+import { mulberry32 } from '../helpers/random.js';
 
 describe('ink', () => {
    test('luminance weights the channels by BT.601 and reads transparency as floor', () => {
@@ -74,5 +75,42 @@ describe('ink', () => {
       /** @type {import('../helpers/syntheticImage.js').RgbaImage} A uniformly dark area. */
       const image = blankImage(100, 100, 40);
       expect(inkMask(luminance(image.data, 100, 100), 100, 100, { window: 25 }).every((v) => v === 0)).toBe(true);
+   });
+
+   test('applies the ratio override', () => {
+      // A 15 x 15 field at 150 with 120 in the middle: 120 is 0.8007 of the box mean (33,720 / 225).
+      const g = new Uint8Array(225).fill(150);
+      g[7 * 15 + 7] = 120;
+      expect(inkMask(g, 15, 15, { window: 15 })[7 * 15 + 7]).toBe(0);
+      expect(inkMask(g, 15, 15, {
+         window: 15,
+         ratio: 0.85,
+      })[7 * 15 + 7]).toBe(1);
+   });
+
+   test('applies the luminance override', () => {
+      // A 15 x 15 field at 250 with 220 in the middle. At the default ratio no pixel above 0.72 * 255 can be ink,
+      // so both calls use ratio 0.9 (220 is 0.88 of the box mean) and differ only in maxLuma.
+      const g = new Uint8Array(225).fill(250);
+      g[7 * 15 + 7] = 220;
+      expect(inkMask(g, 15, 15, {
+         window: 15,
+         ratio: 0.9,
+      })[7 * 15 + 7]).toBe(0);
+      expect(inkMask(g, 15, 15, {
+         window: 15,
+         ratio: 0.9,
+         maxLuma: 230,
+      })[7 * 15 + 7]).toBe(1);
+   });
+
+   test('rounds an even window up to the next odd box', () => {
+      const random = mulberry32(5);
+      const w = 40;
+      const h = 30;
+      const g = Uint8Array.from({ length: w * h }, () => Math.floor(random() * 256));
+      const odd = inkMask(g, w, h, { window: 17 });
+      expect(odd.some((v) => v === 1)).toBe(true);
+      expect(inkMask(g, w, h, { window: 16 })).toEqual(odd);
    });
 });

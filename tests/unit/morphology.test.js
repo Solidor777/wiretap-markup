@@ -161,4 +161,25 @@ describe('morphology', () => {
       expect(cleared[2 * 10 + 2]).toBe(1);
       expect(cleared[1 * 10 + 5]).toBe(0);
    });
+
+   test('dilate and erode with radius 0 or -1 return an equal new array', () => {
+      const input = maskOf(10, 10, [[
+         2,
+         3,
+         4,
+         5,
+      ]]);
+      for (const r of [
+         0,
+         -1,
+      ]) {
+         for (const out of [
+            dilate(input, 10, 10, r),
+            erode(input, 10, 10, r),
+         ]) {
+            expect(out).toEqual(input);
+            expect(out).not.toBe(input);
+         }
+      }
+   });
 });

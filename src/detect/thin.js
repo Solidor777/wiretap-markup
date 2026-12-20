@@ -142,41 +142,15 @@ function dropSimplePoints(padded, stride, rows) {
 }
 
 /**
- * Delete the simple points of a skeleton, leaving a minimal 8-connected skeleton.
- * @param {Uint8Array} skeleton - The skeleton mask.
- * @param {number} width - The number of pixel columns.
- * @param {number} height - The number of pixel rows.
- * @returns {Uint8Array} A new mask without the simple points.
- */
-export function dropSimplePixels(skeleton, width, height) {
-   /** @type {number} The padded row length. */
-   const stride = width + 2;
-   /** @type {Uint8Array} The mask with a one-pixel unset border. */
-   const padded = new Uint8Array(stride * (height + 2));
-   for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-         padded[(y + 1) * stride + x + 1] = skeleton[y * width + x] ? 1 : 0;
-      }
-   }
-   dropSimplePoints(padded, stride, height + 2);
-   /** @type {Uint8Array} The unpadded result. */
-   const out = new Uint8Array(width * height);
-   for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-         out[y * width + x] = padded[(y + 1) * stride + x + 1];
-      }
-   }
-   return out;
-}
-
-/**
- * Thin a mask to a one-pixel skeleton.
+ * Copy a mask into a new one with a one-pixel unset border, so the eight neighbours of every image pixel can be read
+ * without bounds checks.
  * @param {Uint8Array} mask - The input mask; any non-zero entry is set.
  * @param {number} width - The width in pixels.
  * @param {number} height - The height in pixels.
- * @returns {Uint8Array} A new mask holding the skeleton.
+ * @returns {{padded: Uint8Array, stride: number, rows: number}} The padded mask (entries 0 or 1), its row length
+ * (width + 2) and its row count (height + 2).
  */
-export function thin(mask, width, height) {
+export function padMask(mask, width, height) {
    /** @type {number} The padded row length. */
    const stride = width + 2;
    /** @type {number} The padded row count. */
@@ -188,6 +162,57 @@ export function thin(mask, width, height) {
          padded[(y + 1) * stride + x + 1] = mask[y * width + x] ? 1 : 0;
       }
    }
+   return {
+      padded,
+      stride,
+      rows,
+   };
+}
+
+/**
+ * Copy the image pixels of a padded mask (from `padMask`) back into a mask without the border.
+ * @param {Uint8Array} padded - The mask with its one-pixel border, row length width + 2.
+ * @param {number} width - The width of the image in pixels, without the border.
+ * @param {number} height - The height of the image in pixels, without the border.
+ * @returns {Uint8Array} A new mask of width * height entries.
+ */
+export function unpadMask(padded, width, height) {
+   /** @type {number} The padded row length. */
+   const stride = width + 2;
+   /** @type {Uint8Array} The unpadded mask. */
+   const out = new Uint8Array(width * height);
+   for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+         out[y * width + x] = padded[(y + 1) * stride + x + 1];
+      }
+   }
+   return out;
+}
+
+/**
+ * Delete the simple points of a skeleton, leaving a minimal 8-connected skeleton.
+ * @param {Uint8Array} skeleton - The skeleton mask.
+ * @param {number} width - The number of pixel columns.
+ * @param {number} height - The number of pixel rows.
+ * @returns {Uint8Array} A new mask without the simple points.
+ */
+export function dropSimplePixels(skeleton, width, height) {
+   /** @type {{padded: Uint8Array, stride: number, rows: number}} The padded skeleton, its row length and row count. */
+   const { padded, stride, rows } = padMask(skeleton, width, height);
+   dropSimplePoints(padded, stride, rows);
+   return unpadMask(padded, width, height);
+}
+
+/**
+ * Thin a mask to a one-pixel skeleton.
+ * @param {Uint8Array} mask - The input mask; any non-zero entry is set.
+ * @param {number} width - The width in pixels.
+ * @param {number} height - The height in pixels.
+ * @returns {Uint8Array} A new mask holding the skeleton.
+ */
+export function thin(mask, width, height) {
+   /** @type {{padded: Uint8Array, stride: number, rows: number}} The padded mask, its row length and row count. */
+   const { padded, stride, rows } = padMask(mask, width, height);
    /** @type {number[]} The pixels the current sub-iteration deletes. */
    const removals = [];
    /** @type {boolean} Whether the last full iteration deleted a pixel. */
@@ -250,14 +275,7 @@ export function thin(mask, width, height) {
       }
    }
    dropSimplePoints(padded, stride, rows);
-   /** @type {Uint8Array} The unpadded skeleton. */
-   const out = new Uint8Array(width * height);
-   for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-         out[y * width + x] = padded[(y + 1) * stride + x + 1];
-      }
-   }
-   return out;
+   return unpadMask(padded, width, height);
 }
 
 /**

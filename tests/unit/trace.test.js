@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { thin } from '../../src/detect/thin.js';
 import { simplifyPolyline, traceSkeleton } from '../../src/detect/trace.js';
+import { setPixels } from '../helpers/mask.js';
 
 /**
  * Make a mask with a filled rectangle.
@@ -18,59 +19,6 @@ function barMask(width, height, rect) {
       }
    }
    return mask;
-}
-
-/**
- * List the set pixels of a mask.
- * @param {Uint8Array} mask - The mask to read.
- * @param {number} width - The mask width in pixels.
- * @returns {number[][]} The set pixels as [x, y].
- */
-function setPixels(mask, width) {
-   /** @type {number[][]} The pixels found. */
-   const found = [];
-   for (let i = 0; i < mask.length; i++) {
-      if (mask[i]) {
-         found.push([
-            i % width,
-            Math.floor(i / width),
-         ]);
-      }
-   }
-   return found;
-}
-
-/**
- * Whether all set pixels form one 8-connected component.
- * @param {Uint8Array} mask - The mask to read.
- * @param {number} width - The mask width in pixels.
- * @param {number} height - The mask height in pixels.
- * @returns {boolean} True when the set pixels are connected.
- */
-function isConnected(mask, width, height) {
-   /** @type {number[][]} The set pixels. */
-   const pixels = setPixels(mask, width);
-   /** @type {Set<number>} The pixels reached. */
-   const seen = new Set([pixels[0][1] * width + pixels[0][0]]);
-   /** @type {number[][]} The pixels to expand. */
-   const stack = [pixels[0]];
-   while (stack.length > 0) {
-      const [x, y] = stack.pop();
-      for (let dy = -1; dy <= 1; dy++) {
-         for (let dx = -1; dx <= 1; dx++) {
-            /** @type {number} The neighbour index. */
-            const n = (y + dy) * width + x + dx;
-            if (x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height && mask[n] && !seen.has(n)) {
-               seen.add(n);
-               stack.push([
-                  x + dx,
-                  y + dy,
-               ]);
-            }
-         }
-      }
-   }
-   return seen.size === pixels.length;
 }
 
 /**
@@ -186,6 +134,34 @@ describe('traceSkeleton', () => {
       const lines = traceSkeleton(skeleton, 60, 20);
       expect(lines.length).toBe(1);
       expect(lines[0].length / 2).toBe(setPixels(skeleton, 60).length);
+   });
+
+   test('the three polylines of a T share one end point', () => {
+      const tee = traceSkeleton(
+         runsMask(40, 30, [
+            [
+               5,
+               10,
+               35,
+               10,
+            ],
+            [
+               20,
+               11,
+               20,
+               25,
+            ],
+         ]),
+         40,
+         30,
+      );
+      expect(tee.length).toBe(3);
+      const ends = tee.map((line) => [
+         line.slice(0, 2).join(','),
+         line.slice(-2).join(','),
+      ]);
+      const shared = ends[0].filter((point) => ends.every((pair) => pair.includes(point)));
+      expect(shared).toHaveLength(1);
    });
 
    test('traceSkeleton returns nothing for an empty skeleton', () => {
