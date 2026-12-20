@@ -163,7 +163,8 @@ and the guide reference up to date after the final review.
 
 ### Commits
 
-`a85794c`..`ae11caa` on branch `markup-backlog` (19 commits).
+`a85794c` to `2c8c7e2` on branch `markup-backlog` (26 commits, both ends included), then the docs commit that brings
+this range up to date.
 
 Design: `specs/2026-12-20-markup-backlog-design.md`; plan: `plans/2026-12-20-markup-backlog.md`. The owner asked for
 the backlog closed and the module release ready.
@@ -174,8 +175,9 @@ the backlog closed and the module release ready.
   note says so.
 - `map_check`: a left-open opening's cells stay open only against its own run near the opening (half the opening plus
   two raster cells, wrapping across the start of a run whose ends lie within the weld distance), so a hairpin or a
-  second run still blocks them; a gap narrower than one cell at a room corner opens the room; the loose-end and flood
-  fill scans use a box prefilter, an end index and inline neighbours, checked against brute-force oracles.
+  second run still blocks them; a gap narrower than one cell at a room corner opens the room, on one closed run or on
+  separate runs welded at the corner (a welded run gets the band past the corner); the loose-end and flood fill scans
+  use a box prefilter, an end index and inline neighbours, checked against brute-force oracles.
 - `map_auto_walls` and auto walls say whether a background image is missing (with the HTTP status), cannot be decoded
   or could not be loaded.
 - Tool handlers sit in their tool literals; `closeupDirection` is named; `thin.js` shares its pad helpers; the
