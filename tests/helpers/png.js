@@ -34,7 +34,7 @@ for (let n = 0; n < 256; n++) {
  * @param {Buffer} bytes - The bytes to check.
  * @returns {number} The unsigned 32-bit CRC.
  */
-function crc32(bytes) {
+export function crc32(bytes) {
    /** @type {number} The running CRC. */
    let crc = 0xffffffff;
    for (const byte of bytes) {

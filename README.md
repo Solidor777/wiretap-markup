@@ -159,6 +159,8 @@ The agent tools write through Wiretap, so Wiretap's permission settings apply to
 
 ## Development
 
+Node ^20.19.0, ^22.12.0 or 24 and later (the dev tools' floor).
+
 ```
 npm install
 npm test               unit tests (vitest)
