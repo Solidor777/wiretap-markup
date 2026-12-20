@@ -208,5 +208,6 @@ the backlog closed and the module release ready.
 
 ### Known problems
 
-None open in `OPEN_BUGS.md`. The two bugs fixed here and the corner gap are in `CLOSED_BUGS.md`. `TODO.md` holds three
-owner decisions (grids, lights, answer keys) and the tight-turn case of `map_check`.
+`OPEN_BUGS.md` holds the e2e server reuse race (harness). The two bugs fixed here and the corner gap are in
+`CLOSED_BUGS.md`. `TODO.md` holds three owner decisions (grids, lights, answer keys) and the tight-turn case of
+`map_check`.

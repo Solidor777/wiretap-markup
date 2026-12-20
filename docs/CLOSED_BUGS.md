@@ -137,19 +137,28 @@
 ## Closed in the markup backlog (2026-12-20)
 
 - [map_check] A gap narrower than one raster cell that starts at a room corner read as sealed when the walls lie on
-  raster cell lines (a closed run 200,200 → 600,200 → 600,600 → 200,600 → 200,200 with a `gap` from offset 5 to 15,
-  1000 by 1000 rectangle, 100 px spaces: `counts.sealed` 1). The same room built from four welded runs read as sealed
-  for gaps 5-15, 0-20 and 5-30 at its top-left corner. The gap's middle cell is the corner cell; it was left open, but
-  the other leg of the corner blocked its inside neighbour, so the room's first open cell touched it only by a corner;
-  on the four-run room that leg is another run, which also blocked the corner cell itself. Fixed: a left-open opening
-  also leaves open the cell one cell across the run on each side of its middle (and the two cells between when that
-  cell is a diagonal neighbour), within its own run's band; when the band reaches past an end of its run, every other
-  run with an end within the weld distance of that end leaves those cells open over its own stretch within the same
-  overshoot of the welded end. A run that is not welded there, and far parts of the same run, still block those cells.
-  An open room is never reported as sealed; a closed room can read open by a cell, the safe side. Guard:
-  `checks.test.js` "a 5-15 px gap that starts at the corner of a one-run room opens the room", "... of a four-run room
-  opens the room" (gaps 5-15, 0-20 and 5-30 for each) and "a gap as wide as ... in the middle of a four-run room wall
-  opens the room".
+  raster cell lines (a closed run 200,200 → 600,200 → 600,600 → 200,600 → 200,200 with a `gap` from offset 5 to 15, 1000
+  by 1000 rectangle, 100 px spaces: `counts.sealed` 1). The same room built from four welded runs read as sealed for
+  gaps 5-15, 0-20 and 5-30 at its top-left corner. Narrow gaps whose middle lies about 13-24 px from that corner (for
+  example 15-20 on the top wall, or 375-386 on a left wall run up to the corner) read as sealed on both rooms in either
+  run direction: 1,152 of 185,040 swept gaps. The gap's middle cell is the corner cell; it was left open, but the other
+  leg of the corner blocked its inside neighbour, so the room's first open cell touched it only by a corner; on the
+  four-run room that leg is another run, which also blocked the corner cell itself. Fixed: a left-open opening also
+  leaves open the cell one cell across the run on each side of its middle (and the two cells between when that cell is a
+  diagonal neighbour) and the cell one cell along the run on each side (at the top-left corner both legs lie on cell
+  lines and block the corner cell's two inside neighbours, so the cell along the run is the way past it), within its own
+  run's band; when the band reaches past an end of its run, every other run with an end within the weld distance of that
+  end leaves those cells open over its own stretch within the same overshoot of the welded end. A run that is not welded
+  there, and far parts of the same run, still block those cells. A closed room can read open by a cell, the safe side.
+  What the tests show: every gap 1 to 30 px wide on a 1 px step of start and width, along every wall of the 200 to 600
+  room (one run and four runs, both directions, 100 px spaces), opens the room (185,040 gaps, measured once; 1,152 read
+  sealed before the fix), and closed rooms with no gap still read sealed. Other room shapes and wall positions are not
+  swept. Guard: `checks.test.js` "any narrow gap on a wall of the 1-run room ..." and "... 4-run room ..." (both
+  directions; every gap within 50 px of a corner on a 2 px start step and a 1 px width step, coarser along the rest of
+  the wall), "the closed ...-run room with no gap ... reads sealed", "a gap at the end of a four-run room top run, whose
+  right run is welded by its start, opens it", "a 5-15 px gap that starts at the corner of a one-run room opens the
+  room", "... of a four-run room opens the room" (gaps 5-15, 0-20 and 5-30 for each) and "a gap as wide as ... in the
+  middle of a four-run room wall opens the room".
 - [map_commit counts after a failed delete] `map_commit`'s deleted and kept counts covered only the delete chunks that
   finished, so walls Wiretap deleted inside a chunk that then stopped were counted as kept. Cause: the counts were
   arithmetic on the finished chunks. Fixed: `commitDraft` reads the counts from the scene after the delete loop,
