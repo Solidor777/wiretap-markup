@@ -119,6 +119,78 @@ const target100 = {
  * Build the three runs of a room from 200 to 600 other than its left wall: top, right and bottom.
  * @returns {import('~/draft/model.js').Run[]} The runs r2, r3 and r4.
  */
+/** @type {number[][]} The corners of the room from 200 to 600, clockwise from the top left. */
+const ROOM_CORNERS = [
+   [
+      200,
+      200,
+   ],
+   [
+      600,
+      200,
+   ],
+   [
+      600,
+      600,
+   ],
+   [
+      200,
+      600,
+   ],
+];
+
+/**
+ * Build the room from 200 to 600 as one closed run or as four welded runs, with at most one gap.
+ * @param {number} runs - How many runs make the room: 1 or 4.
+ * @param {boolean} reversed - Whether the walls run anticlockwise from the top left corner.
+ * @param {{ side: number, from: number, to: number }} [gap] - The wall that holds the gap (0 to 3, in run order) and
+ * the gap's offsets from that wall's start in px; no gap by default.
+ * @returns {import('~/draft/model.js').Draft} The draft.
+ */
+function squareRoom(runs, reversed, gap) {
+   /** @type {number[][]} The corners in run order. */
+   const corners = reversed ? [
+      ROOM_CORNERS[0],
+      ...ROOM_CORNERS.slice(1).reverse(),
+   ] : ROOM_CORNERS;
+   /**
+    * Build the gap opening on a wall, when that wall holds the gap.
+    * @param {number} side - The wall's index in run order.
+    * @param {number} start - The run offset of that wall's start.
+    * @returns {import('~/draft/model.js').Opening[]} The gap, or no opening.
+    */
+   const openingsOn = (side, start) => {
+      if (!gap || gap.side !== side) {
+         return [];
+      }
+      return [{
+         id: 'o1',
+         from: start + gap.from,
+         to: start + gap.to,
+         kind: 'gap',
+      }];
+   };
+   if (runs === 1) {
+      return draftOf([wall('r1', [
+         ...corners.flat(),
+         ...corners[0],
+      ], [
+         0,
+         1,
+         2,
+         3,
+      ].flatMap((side) => openingsOn(side, side * 400)))]);
+   }
+   return draftOf(corners.map((corner, side) => wall(`r${side + 1}`, [
+      ...corner,
+      ...corners[(side + 1) % 4],
+   ], openingsOn(side, 0))));
+}
+
+/**
+ * Build the three runs of a room from 200 to 600 other than its left wall: top, right and bottom.
+ * @returns {import('~/draft/model.js').Run[]} The runs r2, r3 and r4.
+ */
 function roomSides() {
    return [
       wall('r2', [
@@ -806,6 +878,63 @@ describe('runChecks', () => {
       ]);
       expect(runChecks(midWall, target100, context).counts.sealed).toBe(0);
    });
+
+   /** @type {(number | boolean)[][]} The room shapes: [runs, reversed]. */
+   const roomShapes = [
+      [
+         1,
+         false,
+      ],
+      [
+         1,
+         true,
+      ],
+      [
+         4,
+         false,
+      ],
+      [
+         4,
+         true,
+      ],
+   ];
+
+   it.each(roomShapes)('the closed %i-run room with no gap (anticlockwise: %s) reads sealed', (runs, reversed) => {
+      expect(runChecks(squareRoom(runs, reversed), target100, context).counts.sealed).toBe(1);
+   });
+
+   // Every gap 1 to 30 px wide whose ends lie within 50 px of a corner, on a 2 px step of its start and a 1 px step
+   // of its width; farther along the wall, every sixth px of start and fifth px of width, since the 25 px cells repeat.
+   it.each(roomShapes)('any narrow gap on a wall of the %i-run room (anticlockwise: %s) opens it', (runs, reversed) => {
+      const sealed = [];
+      for (let side = 0; side < 4; side++) {
+         for (let width = 1; width <= 30; width++) {
+            for (let from = 0; from + width <= 400; from += 2) {
+               const nearCorner = from < 50 || from + width > 350;
+               if (nearCorner || (from % 6 === 0 && width % 5 === 1)) {
+                  const draft = squareRoom(runs, reversed, {
+                     side,
+                     from,
+                     to: from + width,
+                  });
+                  if (runChecks(draft, target100, context).counts.sealed !== 0) {
+                     sealed.push(`side ${side}, ${from}-${from + width}`);
+                  }
+               }
+            }
+         }
+      }
+      expect(sealed).toEqual([]);
+   });
+
+   it('a gap at the end of a four-run room top run, whose right run is welded by its start, opens it', () => {
+      expect(runChecks(squareRoom(4, false, {
+         side: 0,
+         from: 385,
+         to: 395,
+      }), target100, context).counts.sealed).toBe(0);
+   });
+
    it('an opening whose middle lies off the scene rectangle neither throws nor changes a row', () => {
       expect(runChecks(offRectRoom(true), target100, context).issues)
          .toEqual(runChecks(offRectRoom(false), target100, context).issues);
@@ -869,7 +998,7 @@ describe('runChecks', () => {
       expect(report.counts.inside).toBe(0);
    });
 
-   it('a second run crossing the middle cell of a left-open opening still blocks it', () => {
+   it('a second run lying over the cells of a left-open opening still blocks them', () => {
       const draft = room();
       draft.runs[0].openings.push({
          id: 'o1',
@@ -878,10 +1007,10 @@ describe('runChecks', () => {
          kind: 'gap',
       });
       draft.runs.push(wall('r5', [
-         300,
-         190,
-         300,
-         210,
+         280,
+         200,
+         320,
+         200,
       ]));
       expect(runChecks(draft, target, context).counts.sealed).toBe(1);
    });

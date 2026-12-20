@@ -184,9 +184,13 @@ function inBand(exemption, offset, length, closed) {
 /**
  * List the cells a left-open opening must leave open so the cells on both sides of its gap join: the cell at its
  * middle, the cell one cell away across the run on each side, and, when that cell is a diagonal neighbour of the
- * middle cell, the two cells between them, so the passage is 4-connected. The cells across matter where the opening
- * starts at a corner of its run: the other leg of the corner blocks the cell beside the middle cell on the inside, and
- * the room's nearest open cell touches the middle cell only by a corner.
+ * middle cell, the two cells between them, so the passage is 4-connected, and the cell one cell away along the run on
+ * each side. The cells across matter where the opening starts at a corner of its run: the other leg of the corner
+ * blocks the cell beside the middle cell on the inside, and the room's nearest open cell touches the middle cell only
+ * by a corner. The cells along matter where the middle cell is the corner cell itself, which both legs block on the
+ * inside: a wall on a cell line blocks the cells right of or below it, so at a corner whose legs both lie on cell lines
+ * the cell inside both legs holds the gap's middle, and its two inside neighbours lie on the legs. The cell along the
+ * run joins the cells outside and inside that leg past the corner cell.
  * @param {import('~/check/raster.js').Raster} raster - The raster that places the cells.
  * @param {import('~/draft/model.js').Run} run - The run that holds the opening.
  * @param {number} middle - The run offset of the opening's middle.
@@ -219,6 +223,16 @@ function openingCells(raster, run, middle, half) {
          // (centre.x, y) the reverse: together they are the two cells between a diagonal pair, or repeat the pair.
          cells.push(cellAt(raster, x, y), cellAt(raster, x, centre.y), cellAt(raster, centre.x, y));
       }
+      for (const side of [
+         1,
+         -1,
+      ]) {
+         cells.push(cellAt(
+            raster,
+            centre.x + (side * (after.x - before.x) * raster.cell) / length,
+            centre.y + (side * (after.y - before.y) * raster.cell) / length,
+         ));
+      }
    }
    return cells.filter((cell) => cell >= 0);
 }
@@ -234,7 +248,9 @@ function openingCells(raster, run, middle, half) {
  * wraps across its start. When the band reaches past an end of the opening's run, every other run with an end within
  * the weld distance of that end gets a band over its own stretch within the same overshoot of its welded end: a room
  * built from separate welded runs has the other leg of the corner on another run. Leaving those cells open can open a
- * closed room by a cell, which is the safe side; an open room is never reported as sealed.
+ * closed room by a cell, which is the safe side. The unit tests show gaps 1 to 30 px wide opening a square room whose
+ * walls lie on cell lines, built as one run or four welded runs in either direction, near every corner and along every
+ * wall; other room shapes and wall positions are not swept.
  * @param {import('~/check/raster.js').Raster} raster - The raster that is changed.
  * @param {import('~/draft/model.js').Draft} draft - The draft whose runs and openings are drawn into the raster.
  * @param {string[]} blockingKinds - The opening kinds that block in this pass.
