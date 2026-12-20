@@ -39,13 +39,9 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 
 ## map_check
 
-- A left-open opening holds one cell open for its middle. When the same run also crosses that cell elsewhere (an
-  opening within about one cell of a tight turn of its own run), the pass is not blocked there either, so a sealed room
-  can read as open by a one-cell gap.
-- The loose-end and `ends.some` scans are quadratic in runs times points, and `components()` allocates an array per
-  cell: a detector draft with thousands of runs may stall the GM's browser (inferred, not measured).
-- No test for a secret door in the sealed and leak passes, a window that closes a room, a leak reported at a window, or
-  a window with both sides enclosed or both outside.
+- A left-open opening holds open its middle cell and the cells one cell across its run, against the part of its own
+  run within half the opening plus two cells. When the same run crosses those cells again within that stretch (a
+  tight turn next to the opening), it does not block them either, so a sealed room can read as open by a one-cell gap.
 
 ## Tests and harness
 

@@ -78,6 +78,28 @@ function nearRectEdge(rect, x, y, distance) {
  * @returns {RunEnd[]} Every run end, in run order, start before end, with its `loose` flag.
  */
 function findEnds(draft, target, weld) {
+   /** @type {number[][]} Each run's bounding box [left, top, right, bottom], grown by the weld distance. */
+   const boxes = draft.runs.map((run) => {
+      /** @type {number[]} The box so far. */
+      const box = [
+         Infinity,
+         Infinity,
+         -Infinity,
+         -Infinity,
+      ];
+      for (let i = 0; i < run.points.length; i += 2) {
+         box[0] = Math.min(box[0], run.points[i]);
+         box[1] = Math.min(box[1], run.points[i + 1]);
+         box[2] = Math.max(box[2], run.points[i]);
+         box[3] = Math.max(box[3], run.points[i + 1]);
+      }
+      return [
+         box[0] - weld,
+         box[1] - weld,
+         box[2] + weld,
+         box[3] + weld,
+      ];
+   });
    /** @type {RunEnd[]} Every run end found so far, appended in run order. */
    const ends = [];
    for (const run of draft.runs) {
@@ -102,11 +124,19 @@ function findEnds(draft, target, weld) {
                : slicePolyline(run.points, 0, length - 2 * weld);
             met = projectOnPolyline(far, x, y).distance <= weld;
          }
-         for (const other of draft.runs) {
-            if (met) {
-               break;
-            }
-            if (other !== run && projectOnPolyline(other.points, x, y).distance <= weld) {
+         for (let index = 0; index < draft.runs.length && !met; index += 1) {
+            /** @type {import('~/draft/model.js').Run} The run tested against this end. */
+            const other = draft.runs[index];
+            /** @type {number[]} The other run's grown bounding box; a point outside it is beyond the weld distance. */
+            const box = boxes[index];
+            if (
+               other !== run &&
+               x >= box[0] &&
+               x <= box[2] &&
+               y >= box[1] &&
+               y <= box[3] &&
+               projectOnPolyline(other.points, x, y).distance <= weld
+            ) {
                met = true;
             }
          }
@@ -124,8 +154,8 @@ function findEnds(draft, target, weld) {
 
 /**
  * @typedef {object} OpeningExemption
- * @property {number} cell - The raster cell at the middle of a left-open opening.
- * @property {number} from - The run offset where the band that leaves the cell open starts; below 0 near a run start.
+ * @property {number} from - The run offset where the band that leaves the opening's cells open starts; below 0 near a
+ * run start.
  * @property {number} to - The run offset where the band ends; past the run length near a run end.
  */
 
@@ -152,13 +182,56 @@ function inBand(exemption, offset, length, closed) {
 }
 
 /**
+ * List the cells a left-open opening must leave open so the cells on both sides of its gap join: the cell at its
+ * middle, the cell one cell away across the run on each side, and, when that cell is a diagonal neighbour of the
+ * middle cell, the two cells between them, so the passage is 4-connected. The cells across matter where the opening
+ * starts at a corner of its run: the other leg of the corner blocks the cell beside the middle cell on the inside, and
+ * the room's nearest open cell touches the middle cell only by a corner.
+ * @param {import('~/check/raster.js').Raster} raster - The raster that places the cells.
+ * @param {import('~/draft/model.js').Run} run - The run that holds the opening.
+ * @param {number} middle - The run offset of the opening's middle.
+ * @param {number} half - Half the opening's length.
+ * @returns {number[]} The cell indexes inside the raster; a cell may repeat.
+ */
+function openingCells(raster, run, middle, half) {
+   /** @type {{ x: number, y: number }} The opening's middle point. */
+   const centre = pointAtOffset(run.points, middle);
+   /** @type {number[]} The cells found, the middle cell first. */
+   const cells = [cellAt(raster, centre.x, centre.y)];
+   /** @type {number} Half the step used to read the run's direction. */
+   const step = Math.max(0.5, Math.min(half, raster.cell / 2));
+   /** @type {{ x: number, y: number }} The point before the middle. */
+   const before = pointAtOffset(run.points, middle - step);
+   /** @type {{ x: number, y: number }} The point after the middle. */
+   const after = pointAtOffset(run.points, middle + step);
+   /** @type {number} The direction's length. */
+   const length = Math.hypot(after.x - before.x, after.y - before.y);
+   if (length > 0) {
+      for (const side of [
+         1,
+         -1,
+      ]) {
+         /** @type {number} The x of the point one cell across the run on this side. */
+         const x = centre.x - (side * (after.y - before.y) * raster.cell) / length;
+         /** @type {number} The y of the point one cell across the run on this side. */
+         const y = centre.y + (side * (after.x - before.x) * raster.cell) / length;
+         // The cell of (x, centre.y) shares the across cell's column and the middle cell's row, and the cell of
+         // (centre.x, y) the reverse: together they are the two cells between a diagonal pair, or repeat the pair.
+         cells.push(cellAt(raster, x, y), cellAt(raster, x, centre.y), cellAt(raster, centre.x, y));
+      }
+   }
+   return cells.filter((cell) => cell >= 0);
+}
+
+/**
  * Rasterize the movement-blocking pieces of a draft. Wall and fence runs block; curtain runs never do. An opening
  * blocks only when its kind is in `blockingKinds`; every other opening, `unknown` and `gap` included, is left open.
- * The cell at the middle of a left-open opening is left unblocked only by the part of its own run within `reach` of
- * the opening: half the opening plus two raster cells, which covers the Bresenham end cells of the neighbouring
- * stretches (a cell diagonal is about 1.41 cells). So an opening narrower than two cells still leaves a gap, while
- * another run, or a far part of the same run (a hairpin or a stub crossing the cell), still blocks it. A run whose
- * ends lie within the weld distance is closed, and the band wraps across its start.
+ * The cells of a left-open opening (`openingCells`) are left unblocked only by the part of its own run within
+ * `reach` of the opening: half the opening plus two raster cells, which covers the Bresenham end cells of the
+ * neighbouring stretches (a cell diagonal is about 1.41 cells) and the other leg of a corner next to the opening. So
+ * an opening narrower than two cells still leaves a gap, while another run, or a far part of the same run (a hairpin or
+ * a stub crossing the cell), still blocks it. A run whose ends lie within the weld distance is closed, and the band
+ * wraps across its start.
  * @param {import('~/check/raster.js').Raster} raster - The raster that is changed.
  * @param {import('~/draft/model.js').Draft} draft - The draft whose runs and openings are drawn into the raster.
  * @param {string[]} blockingKinds - The opening kinds that block in this pass.
@@ -167,11 +240,12 @@ function inBand(exemption, offset, length, closed) {
  */
 function blockDraft(raster, draft, blockingKinds, weld) {
    /**
-    * Block one stretch of a run, leaving each exempt cell open where the segment lies in that cell's band.
+    * Block one stretch of a run, leaving each exempt cell open where the segment lies in one of that cell's bands.
     * @param {number[]} points - The run's points.
     * @param {number} from - The start offset.
     * @param {number} to - The end offset.
-    * @param {OpeningExemption[]} exemptions - The run's left-open opening bands.
+    * @param {Map<number, OpeningExemption[]>} exemptions - The bands of the run's left-open openings, by the cells
+    * they leave open.
     * @param {number} length - The run length.
     * @param {boolean} closed - Whether the run's first and last points meet.
     * @returns {void}
@@ -198,17 +272,17 @@ function blockDraft(raster, draft, blockingKinds, weld) {
          /** @type {number} The run offset of this segment's start, fixed for the predicate below. */
          const segmentStart = start;
          /**
-          * Tell whether this segment leaves a cell open: the cell is an exemption's cell and the cell centre,
-          * projected on the segment, lies in that exemption's band.
+          * Tell whether this segment leaves a cell open: the cell is an exempt cell and the cell centre, projected on
+          * the segment, lies in one of its bands.
           * @param {number} index - The cell index.
           * @param {number} column - The cell column.
           * @param {number} row - The cell row.
           * @returns {boolean} True when the cell stays open.
           */
          const keepOpen = (index, column, row) => {
-            /** @type {OpeningExemption[]} The exemptions whose cell this is. */
-            const matching = exemptions.filter((exemption) => exemption.cell === index);
-            if (matching.length === 0) {
+            /** @type {OpeningExemption[] | undefined} The bands that may leave this cell open. */
+            const matching = exemptions.get(index);
+            if (!matching) {
                return false;
             }
             /** @type {number} The scene x of the cell centre. */
@@ -219,7 +293,7 @@ function blockDraft(raster, draft, blockingKinds, weld) {
             const along = span === 0 ? 0 : Math.max(0, Math.min(span, ((cx - ax) * dx + (cy - ay) * dy) / span));
             return matching.some((exemption) => inBand(exemption, segmentStart + along, length, closed));
          };
-         blockSegment(raster, ax, ay, piece[i], piece[i + 1], exemptions.length > 0 ? keepOpen : undefined);
+         blockSegment(raster, ax, ay, piece[i], piece[i + 1], exemptions.size > 0 ? keepOpen : undefined);
          start += span;
       }
    };
@@ -234,21 +308,27 @@ function blockDraft(raster, draft, blockingKinds, weld) {
       /** @type {boolean} Whether the run's ends meet within the weld distance, so the run is a loop. */
       const closed =
          length > 0 && Math.hypot(run.points[last] - run.points[0], run.points[last + 1] - run.points[1]) <= weld;
-      /** @type {OpeningExemption[]} The bands of the run's left-open openings. */
-      const exemptions = [];
+      /** @type {Map<number, OpeningExemption[]>} The run's left-open opening bands, by the cells they leave open. */
+      const exemptions = new Map();
       for (const opening of run.openings) {
          if (!blockingKinds.includes(opening.kind)) {
             /** @type {number} The offset of the opening's middle. */
             const middle = (opening.from + opening.to) / 2;
-            /** @type {number} How far along the run from the middle the cell stays open. */
-            const reach = (opening.to - opening.from) / 2 + 2 * raster.cell;
-            /** @type {{ x: number, y: number }} The opening's middle point. */
-            const point = pointAtOffset(run.points, middle);
-            exemptions.push({
-               cell: cellAt(raster, point.x, point.y),
+            /** @type {number} Half the opening's length. */
+            const half = (opening.to - opening.from) / 2;
+            /** @type {number} How far along the run from the middle the cells stay open. */
+            const reach = half + 2 * raster.cell;
+            /** @type {OpeningExemption} The opening's band. */
+            const band = {
                from: middle - reach,
                to: middle + reach,
-            });
+            };
+            for (const cell of new Set(openingCells(raster, run, middle, half))) {
+               exemptions.set(cell, [
+                  ...(exemptions.get(cell) ?? []),
+                  band,
+               ]);
+            }
          }
       }
       /** @type {number} The offset where the unblocked-by-openings stretch starts. */
@@ -483,13 +563,14 @@ export function runChecks(draft, target, context) {
          ]);
       }
    }
-   for (const run of draft.runs) {
+   draft.runs.forEach((run, index) => {
       /** @type {number} The run's length. */
       const length = polylineLength(run.points);
+      // findEnds pushes each run's start, then its end, in run order.
       /** @type {boolean} Whether the run's start is loose. */
-      const startLoose = ends.some((end) => end.run === run && end.start && end.loose);
+      const startLoose = ends[2 * index].loose;
       /** @type {boolean} Whether the run's last point is loose. */
-      const endLoose = ends.some((end) => end.run === run && !end.start && end.loose);
+      const endLoose = ends[2 * index + 1].loose;
       for (const opening of run.openings) {
          if ((startLoose && opening.from <= weld) || (endLoose && opening.to >= length - weld)) {
             rows.unhosted.push([
@@ -498,7 +579,7 @@ export function runChecks(draft, target, context) {
             ]);
          }
       }
-   }
+   });
    /** @type {import('~/check/raster.js').Raster} The raster with doors and secret doors open. */
    const open = createRaster(target.rect, target.gridSize);
    blockDraft(open, draft, ['window'], weld);
