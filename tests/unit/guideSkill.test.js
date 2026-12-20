@@ -100,6 +100,11 @@ describe('the guide skill', () => {
       expect(Buffer.byteLength(servedText(path), 'utf8')).toBeLessThanOrEqual(RESULT_CAP_BYTES);
    });
 
+   it('holds no carriage return in either guide file', () => {
+      expect(SKILL.includes('\r')).toBe(false);
+      expect(REFERENCE.includes('\r')).toBe(false);
+   });
+
    it('holds nothing Wiretap treats as a power', () => {
       expect(SKILL).not.toMatch(/!`/);
       expect(LINES.some((line) => /^\s*(`{3,}|~{3,})\s*!/.test(line))).toBe(false);
