@@ -1,5 +1,5 @@
 import { MarkupError } from '~/errors.js';
-import { AUTO_SOURCE, FLAG_SCOPE } from '~/constants.js';
+import { AUTO_SOURCE, FLAG_SCOPE, OTHER_WALLS_ASK_LIMIT } from '~/constants.js';
 import { commitBlockers, runsToWallData } from '~/commit/wallData.js';
 import { linksToRegionData } from '~/commit/regionData.js';
 import { wallsOnLevel } from '~/view/walls.js';
@@ -21,8 +21,6 @@ import { wallsOnLevel } from '~/view/walls.js';
 
 /** @type {number} The most documents one create or delete call carries. */
 export const COMMIT_CHUNK = 500;
-/** @type {number} The most hand-made walls a commit leaves unasked about. */
-export const OTHER_WALLS_ASK_LIMIT = 20;
 /** @type {number} The most ids a refusal names. */
 const IDS_NAMED_MAX = 10;
 /** @type {number} The most UTF-8 bytes of a failure message the result repeats; Wiretap cuts an error text at 256. */
