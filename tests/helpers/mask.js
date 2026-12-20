@@ -55,3 +55,41 @@ export function isConnected(mask, width, height) {
    }
    return seen.size === pixels.length;
 }
+
+/**
+ * Make a mask with a filled rectangle.
+ * @param {number} width - The mask width in pixels.
+ * @param {number} height - The mask height in pixels.
+ * @param {{x: number, y: number, w: number, h: number}} rect - The rectangle.
+ * @returns {Uint8Array} The filled mask.
+ */
+export function barMask(width, height, rect) {
+   /** @type {Uint8Array} The mask being filled. */
+   const mask = new Uint8Array(width * height);
+   for (let y = rect.y; y < rect.y + rect.h; y++) {
+      for (let x = rect.x; x < rect.x + rect.w; x++) {
+         mask[y * width + x] = 1;
+      }
+   }
+   return mask;
+}
+
+/**
+ * Make a skeleton from pixel runs.
+ * @param {number} width - The mask width in pixels.
+ * @param {number} height - The mask height in pixels.
+ * @param {number[][]} runs - Runs as [x0, y0, x1, y1], horizontal or vertical.
+ * @returns {Uint8Array} The filled mask.
+ */
+export function runsMask(width, height, runs) {
+   /** @type {Uint8Array} The mask being filled. */
+   const mask = new Uint8Array(width * height);
+   for (const [x0, y0, x1, y1] of runs) {
+      for (let y = y0; y <= y1; y++) {
+         for (let x = x0; x <= x1; x++) {
+            mask[y * width + x] = 1;
+         }
+      }
+   }
+   return mask;
+}
