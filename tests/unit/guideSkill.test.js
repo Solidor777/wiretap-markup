@@ -14,7 +14,7 @@ const ENTRY = await captureSkillEntry();
 /** @type {string} The guide skill's reference file, as text. */
 const REFERENCE = readFileSync(new URL('../../skills/wiretap-markup/reference.md', import.meta.url), 'utf8');
 /** @type {string[]} The lines of SKILL.md. */
-const LINES = SKILL.split(/\r?\n/);
+const LINES = SKILL.split('\n');
 /** @type {number} The index of the closing frontmatter fence. */
 const FENCE_END = LINES.indexOf('---', 1);
 /** @type {string[]} The frontmatter lines between the fences. */
