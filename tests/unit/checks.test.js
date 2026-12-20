@@ -102,6 +102,104 @@ function room(options = {}) {
    ]);
 }
 
+/** @type {import('~/scene/target.js').MapTarget} The target: a 1000 by 1000 rectangle, 100 px spaces (25 px cells). */
+const target100 = {
+   rect: {
+      x: 0,
+      y: 0,
+      width: 1000,
+      height: 1000,
+   },
+   gridSize: 100,
+};
+
+/**
+ * Build the three runs of a room from 200 to 600 other than its left wall: top, right and bottom.
+ * @returns {import('~/draft/model.js').Run[]} The runs r2, r3 and r4.
+ */
+function roomSides() {
+   return [
+      wall('r2', [
+         200,
+         200,
+         600,
+         200,
+      ]),
+      wall('r3', [
+         600,
+         200,
+         600,
+         600,
+      ]),
+      wall('r4', [
+         600,
+         600,
+         200,
+         600,
+      ]),
+   ];
+}
+
+/**
+ * Build the room from 200 to 600 whose left wall runs on past its top corner and turns back into a stub. The stub
+ * ends inside the room along y 400 with a gap from offset 940 to 1060, whose middle, offset 1000, is the point 200,400
+ * where the left wall passes at offset 200, far outside the gap's reach of arc length.
+ * @returns {import('~/draft/model.js').Draft} The draft.
+ */
+function hairpinRoom() {
+   return draftOf([
+      wall('r1', [
+         200,
+         600,
+         200,
+         200,
+         200,
+         100,
+         100,
+         100,
+         100,
+         400,
+         300,
+         400,
+      ], [{
+         id: 'o1',
+         from: 940,
+         to: 1060,
+         kind: 'gap',
+      }]),
+      ...roomSides(),
+   ]);
+}
+
+/**
+ * Build the room from 200 to 600 with a plain left wall and a run r5 that crosses its right wall and leaves the scene
+ * rectangle, optionally with a gap whose middle, x 1150, lies off the rectangle.
+ * @param {boolean} withGap - Whether r5 holds the gap "o5" from offset 640 to 660.
+ * @returns {import('~/draft/model.js').Draft} The draft.
+ */
+function offRectRoom(withGap) {
+   return draftOf([
+      wall('r1', [
+         200,
+         600,
+         200,
+         200,
+      ]),
+      ...roomSides(),
+      wall('r5', [
+         500,
+         500,
+         1200,
+         500,
+      ], withGap ? [{
+         id: 'o5',
+         from: 640,
+         to: 660,
+         kind: 'gap',
+      }] : []),
+   ]);
+}
+
 describe('runChecks', () => {
    it('a closed room with a door has no loose end, no sealed room and no leak', () => {
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
@@ -464,4 +562,37 @@ describe('runChecks', () => {
       expect(report.counts.shared).toBe(45);
       expect(report.more).toBe(true);
    });
+
+   it('a far part of the same run still blocks the middle cell of its left-open opening', () => {
+      expect(runChecks(hairpinRoom(), target100, context).counts.sealed).toBe(1);
+   });
+
+   it('a narrow gap next to the seam of a closed run still opens the room', () => {
+      const seamLoop = draftOf([wall('r1', [
+         400,
+         200,
+         600,
+         200,
+         600,
+         600,
+         200,
+         600,
+         200,
+         200,
+         400,
+         200,
+      ], [{
+         id: 'o1',
+         from: 5,
+         to: 15,
+         kind: 'gap',
+      }])]);
+      expect(runChecks(seamLoop, target100, context).counts.sealed).toBe(0);
+   });
+
+   it('an opening whose middle lies off the scene rectangle changes no row', () => {
+      expect(runChecks(offRectRoom(true), target100, context).issues)
+         .toEqual(runChecks(offRectRoom(false), target100, context).issues);
+   });
+
 });

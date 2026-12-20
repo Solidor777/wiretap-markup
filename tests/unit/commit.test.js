@@ -233,6 +233,46 @@ function oldKeptClaims(note) {
 }
 
 /**
+ * Build a delete that records each call. The calls before `failAt` splice every document they name out of the scene
+ * and resolve; the call at `failAt` splices only the walls it names and then rejects, as Wiretap's delete does when a
+ * hook or the system cancels the regions of a call after its walls are gone.
+ * @param {object} scene - The fake scene whose walls and regions the delete splices.
+ * @param {object} core - The recording fake core whose calls the delete joins.
+ * @param {number} [failAt] - The zero-based index of the delete call that stops, the first by default.
+ * @returns {(input: { uuids: string[] }) => Promise<object[]>} The delete.
+ */
+function wallsThenFail(scene, core, failAt = 0) {
+   return async (input) => {
+      /** @type {boolean} Whether this call is the one that stops after its walls. */
+      const stops = core.calls.filter((c) => c.type === 'delete').length === failAt;
+      core.calls.push({
+         type: 'delete',
+         input,
+      });
+      /** @type {object[][]} The scene lists this call splices: the walls alone when it stops, else both. */
+      const lists = stops
+         ? [scene.walls]
+         : [
+            scene.walls,
+            scene.regions,
+         ];
+      for (const list of lists) {
+         for (let i = list.length - 1; i >= 0; i--) {
+            if (input.uuids.includes(list[i].uuid)) {
+               list.splice(i, 1);
+            }
+         }
+      }
+      if (stops) {
+         throw Object.assign(new Error('Some documents were deleted; a hook or the system cancelled the rest.'), {
+            code: 'WRITE_NOT_APPLIED',
+         });
+      }
+      return [];
+   };
+}
+
+/**
  * Commit with the common arguments.
  * @param {object} scene - The fake scene to commit to.
  * @param {object} draft - The draft to commit.
@@ -866,7 +906,10 @@ describe('commitDraft with level links and shared walls', () => {
       /** @type {object} A scene holding one own wall and one own region of home L1. */
       const scene = makeScene([makeWall('a', true)], undefined, [makeRegion('R1', 'L1')]);
       /** @type {object} The core, refusing the delete. */
-      const core = makeCore({ failDelete: true });
+      const core = makeCore({
+         failDelete: true,
+         removeFrom: scene,
+      });
       /** @type {object} The result the commit returned. */
       const result = await commit(scene, draftWithLinks(1, [makeLink()]), core);
       expect(core.calls.map((c) => c.input.documentName)).toEqual([
@@ -906,6 +949,57 @@ describe('commitDraft with level links and shared walls', () => {
       const result = await commit(scene, draftWithLinks(1, [makeLink()]), core);
       expect(result.deleteError).toMatch(/^WRITE_NOT_APPLIED: /);
       expect(oldKeptClaims(result.note)).toEqual([]);
+   });
+
+   it('counts the walls a failed delete removed before it stopped as deleted', async () => {
+      const scene = makeScene([makeWall('a', true)], undefined, [makeRegion('R1', 'L1')]);
+      const core = makeCore();
+      core.deleteDocuments = wallsThenFail(scene, core);
+      const result = await commit(scene, draftWithLinks(1, [makeLink()]), core);
+      expect(result.deleteError).toMatch(/^WRITE_NOT_APPLIED: /);
+      expect(result).toMatchObject({
+         deleted: 1,
+         keptModule: 0,
+         regionsDeleted: 0,
+         keptRegions: 1,
+      });
+   });
+
+   it('counts every wall of a second chunk that stopped after removing its wall', async () => {
+      const walls = [];
+      for (let i = 0; i < COMMIT_CHUNK + 1; i++) {
+         walls.push(makeWall(`w${i}`, true));
+      }
+      const scene = makeScene(walls);
+      const core = makeCore();
+      core.deleteDocuments = wallsThenFail(scene, core, 1);
+      const result = await commit(scene, makeDraft(1), core);
+      expect(result.deleteError).toMatch(/^WRITE_NOT_APPLIED: /);
+      expect(result.deleted).toBe(501);
+      expect(result.keptModule).toBe(0);
+      expect(core.calls.filter((c) => c.type === 'delete')).toHaveLength(2);
+   });
+
+   it('counts hand-made walls a failed delete removed', async () => {
+      const scene = makeScene([
+         makeWall('a', true),
+         makeWall('b', false),
+         makeWall('c', false),
+      ], undefined, [makeRegion('R1', 'L1')]);
+      const core = makeCore();
+      core.deleteDocuments = wallsThenFail(scene, core);
+      const result = await commit(scene, draftWithLinks(1, [makeLink()]), core, {
+         removeOtherWalls: true,
+         userAsked: true,
+      });
+      expect(result.deleteError).toMatch(/^WRITE_NOT_APPLIED: /);
+      expect(result).toMatchObject({
+         deleted: 3,
+         keptModule: 0,
+         keptOther: 0,
+         regionsDeleted: 0,
+         keptRegions: 1,
+      });
    });
 });
 
