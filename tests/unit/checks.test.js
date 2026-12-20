@@ -349,6 +349,33 @@ describe('runChecks', () => {
       ]);
    });
 
+   it('a door at the seam of a loop whose ends nearly meet still opens the room', () => {
+      /** @type {import('~/draft/model.js').Draft} One run around a square from 305 back to 300 on the top side. */
+      const draft = draftOf([wall('r1', [
+         305,
+         200,
+         400,
+         200,
+         400,
+         400,
+         200,
+         400,
+         200,
+         200,
+         300,
+         200,
+      ], [{
+         id: 'o1',
+         from: 0,
+         to: 4,
+         kind: 'door',
+      }])]);
+      /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
+      const report = runChecks(draft, target, context);
+      expect(report.counts.loose).toBe(0);
+      expect(report.counts.sealed).toBe(0);
+   });
+
    it('does not call a run end loose when it sits at the scene edge', () => {
       /** @type {import('~/check/checks.js').CheckReport} The issue rows, per-kind counts and inside total. */
       const report = runChecks(draftOf([wall('r1', [

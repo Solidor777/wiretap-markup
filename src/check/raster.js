@@ -71,14 +71,15 @@ export function cellAt(raster, x, y) {
 }
 
 /**
- * Block the cells a segment passes through. Cells outside the raster are skipped, and so are the cells in `keepOpen`:
- * a cell another segment already blocked stays blocked.
+ * Block the cells a segment passes through. Cells outside the raster are skipped, and so are the cells for which
+ * `keepOpen` returns true: a cell another segment already blocked stays blocked.
  * @param {Raster} raster - The raster that is changed.
  * @param {number} x0 - The scene x of the start.
  * @param {number} y0 - The scene y of the start.
  * @param {number} x1 - The scene x of the end.
  * @param {number} y1 - The scene y of the end.
- * @param {Set<number>} [keepOpen] - Cell indexes this segment never blocks.
+ * @param {(index: number, column: number, row: number) => boolean} [keepOpen] - Tells whether this segment leaves a
+ * cell, given by its index, column and row, unblocked.
  * @returns {void}
  */
 export function blockSegment(raster, x0, y0, x1, y1, keepOpen) {
@@ -106,7 +107,7 @@ export function blockSegment(raster, x0, y0, x1, y1, keepOpen) {
          column < raster.columns &&
          row >= 0 &&
          row < raster.rows &&
-         !keepOpen?.has(row * raster.columns + column)
+         !keepOpen?.(row * raster.columns + column, column, row)
       ) {
          raster.blocked[row * raster.columns + column] = 1;
       }
