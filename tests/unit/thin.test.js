@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { pruneSpurs, thin } from '../../src/detect/thin.js';
+import { dropSimplePixels, padMask, pruneSpurs, thin, unpadMask } from '../../src/detect/thin.js';
+import { isConnected, setPixels } from '../helpers/mask.js';
+import { mulberry32 } from '../helpers/random.js';
 
 /**
  * Make a mask with a filled rectangle.
@@ -17,59 +19,6 @@ function barMask(width, height, rect) {
       }
    }
    return mask;
-}
-
-/**
- * List the set pixels of a mask.
- * @param {Uint8Array} mask - The mask to read.
- * @param {number} width - The mask width in pixels.
- * @returns {number[][]} The set pixels as [x, y].
- */
-function setPixels(mask, width) {
-   /** @type {number[][]} The pixels found. */
-   const found = [];
-   for (let i = 0; i < mask.length; i++) {
-      if (mask[i]) {
-         found.push([
-            i % width,
-            Math.floor(i / width),
-         ]);
-      }
-   }
-   return found;
-}
-
-/**
- * Whether all set pixels form one 8-connected component.
- * @param {Uint8Array} mask - The mask to read.
- * @param {number} width - The mask width in pixels.
- * @param {number} height - The mask height in pixels.
- * @returns {boolean} True when the set pixels are connected.
- */
-function isConnected(mask, width, height) {
-   /** @type {number[][]} The set pixels. */
-   const pixels = setPixels(mask, width);
-   /** @type {Set<number>} The pixels reached. */
-   const seen = new Set([pixels[0][1] * width + pixels[0][0]]);
-   /** @type {number[][]} The pixels to expand. */
-   const stack = [pixels[0]];
-   while (stack.length > 0) {
-      const [x, y] = stack.pop();
-      for (let dy = -1; dy <= 1; dy++) {
-         for (let dx = -1; dx <= 1; dx++) {
-            /** @type {number} The neighbour index. */
-            const n = (y + dy) * width + x + dx;
-            if (x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height && mask[n] && !seen.has(n)) {
-               seen.add(n);
-               stack.push([
-                  x + dx,
-                  y + dy,
-               ]);
-            }
-         }
-      }
-   }
-   return seen.size === pixels.length;
 }
 
 /**
@@ -329,5 +278,121 @@ describe('thin', () => {
          2,
       ]]);
       expect(setPixels(pruneSpurs(skeleton, 20, 5, 10), 20).length).toBe(6);
+   });
+
+   test('padMask and unpadMask round-trip thin and tiny masks', () => {
+      const random = mulberry32(11);
+      for (const [w, h] of [
+         [
+            5,
+            4,
+         ],
+         [
+            1,
+            1,
+         ],
+         [
+            1,
+            6,
+         ],
+         [
+            6,
+            1,
+         ],
+      ]) {
+         const m = Uint8Array.from({ length: w * h }, () => [
+            0,
+            1,
+            255,
+         ][Math.floor(random() * 3)]);
+         const { padded, stride, rows } = padMask(m, w, h);
+         expect(stride).toBe(w + 2);
+         expect(rows).toBe(h + 2);
+         expect(padded.length).toBe(stride * rows);
+         expect(Array.from(unpadMask(padded, w, h))).toEqual(Array.from(m, (v) => (v ? 1 : 0)));
+         for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < stride; x++) {
+               if (x === 0 || y === 0 || x === stride - 1 || y === rows - 1) {
+                  expect(padded[y * stride + x], `${w}x${h} border ${x},${y}`).toBe(0);
+               }
+            }
+         }
+      }
+   });
+
+   test('dropSimplePixels leaves thin output unchanged', () => {
+      const bar = barMask(60, 20, {
+         x: 5,
+         y: 8,
+         w: 50,
+         h: 5,
+      });
+      const ell = barMask(60, 60, {
+         x: 5,
+         y: 5,
+         w: 5,
+         h: 45,
+      });
+      for (let y = 45; y < 50; y++) {
+         for (let x = 5; x < 50; x++) {
+            ell[y * 60 + x] = 1;
+         }
+      }
+      for (const [m, w, h] of [
+         [
+            bar,
+            60,
+            20,
+         ],
+         [
+            ell,
+            60,
+            60,
+         ],
+      ]) {
+         expect(dropSimplePixels(thin(m, w, h), w, h)).toEqual(thin(m, w, h));
+      }
+   });
+
+   test('dropSimplePixels removes only the corner pixel of a 4-connected one-pixel L', () => {
+      // The elbow, where the two arms meet, is the one place the line is two pixels thick across its diagonal.
+      const ell = runsMask(20, 20, [
+         [
+            5,
+            5,
+            5,
+            14,
+         ],
+         [
+            5,
+            14,
+            14,
+            14,
+         ],
+      ]);
+      const out = dropSimplePixels(ell, 20, 20);
+      const expected = Uint8Array.from(ell);
+      expected[14 * 20 + 5] = 0;
+      expect(out).toEqual(expected);
+      expect(isConnected(out, 20, 20)).toBe(true);
+   });
+
+   test('pruneSpurs applied twice equals once', () => {
+      const skeleton = runsMask(50, 20, [
+         [
+            5,
+            10,
+            45,
+            10,
+         ],
+         [
+            25,
+            11,
+            25,
+            14,
+         ],
+      ]);
+      const once = pruneSpurs(skeleton, 50, 20, 5);
+      expect(pruneSpurs(once, 50, 20, 5)).toEqual(once);
    });
 });

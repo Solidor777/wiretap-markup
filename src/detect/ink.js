@@ -61,13 +61,14 @@ export function integralImage(gray, width, height) {
 
 /**
  * Mark ink pixels with an adaptive threshold: a pixel is ink when its luminance is at most `ratio` times the mean of
- * the `window` x `window` box centred on it (clipped at the image edges) and below `maxLuma`. The box means come
- * from a summed-area table. Source: Bradley and Roth 2007, "Adaptive Thresholding Using the Integral Image".
+ * the square box centred on it (clipped at the image edges) and below `maxLuma`. The box is `2 * floor(window / 2) + 1`
+ * pixels a side, so an even `window` gives the next odd size. The box means come from a summed-area table. Source:
+ * Bradley and Roth 2007, "Adaptive Thresholding Using the Integral Image".
  * @param {Uint8Array} gray - The luminance of each pixel.
  * @param {number} width - The width in pixels.
  * @param {number} height - The height in pixels.
- * @param {{window: number, ratio?: number, maxLuma?: number}} options - The box side in pixels, the ratio to the
- * local mean (default 0.72) and the luminance bound (default 200).
+ * @param {{window: number, ratio?: number, maxLuma?: number}} options - The nominal box side in pixels, the ratio to
+ * the local mean (default 0.72) and the luminance bound (default 200).
  * @returns {Uint8Array} A mask with 1 where the pixel is ink.
  */
 export function inkMask(gray, width, height, options) {
