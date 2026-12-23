@@ -211,3 +211,21 @@ the backlog closed and the module release ready.
 `OPEN_BUGS.md` holds the e2e server reuse race (harness). The two bugs fixed here and the corner gap are in
 `CLOSED_BUGS.md`. `TODO.md` holds three owner decisions (grids, lights, answer keys) and the tight-turn case of
 `map_check`.
+
+## Release pipeline
+
+Design: `docs/specs/2026-12-20-wiretap-release-design.md` in the Wiretap repository.
+
+### What was built
+
+- `.github/workflows/release.yml`: a version tag `v<version>` on `main` runs lint, the unit tests, the build and the
+  release check on Linux, stages and zips the module and publishes `wiretap-markup.zip` and `module.json`. A manual
+  run does the same without publishing and keeps the zip as the artifact `wiretap-markup-dry-run`.
+- `scripts/stage-release.mjs` holds the list of files a release ships (`RELEASE_FILES`, `NOTICE.md` among them).
+  `scripts/lib/releaseStage.mjs`, `tests/unit/releaseStage.test.js` and `tests/unit/noPersonalPaths.test.js` are the
+  same files as in Wiretap: change the copies together.
+- `module.json`: Foundry 14.370 as the minimum and verified build, the licence address, and Wiretap 1.0.0 as the minimum
+  with its manifest address, so Foundry can install it. `CHANGELOG.md` supplies the release notes.
+- `tests/unit/releaseFiles.test.js` checks the list against the manifest and the folders that must not ship.
+
+The workflow has not run on GitHub: a manual run needs the file on `main` first.
