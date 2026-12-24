@@ -228,6 +228,6 @@ Design: `docs/specs/2026-12-20-wiretap-release-design.md` in the Wiretap reposit
   with its manifest address, so Foundry can install it. `CHANGELOG.md` supplies the release notes.
 - `tests/unit/releaseFiles.test.js` checks the list against the manifest and the folders that must not ship.
 
-Dry run (measured, run 51494678923 on `main` at `ac15e27`, started by hand, nothing published): every step passed, with 49
-unit test files green on Linux. The zip holds 9 files, `module.json` at its root and nothing from `src/`, `tests/` or
-`docs/`.
+Dry run (measured, run 51494678923 on `main` at `ac15e27`, started by hand, nothing published): every step passed, with
+49 unit test files green on Linux. The zip holds 9 files, `module.json` at its root and nothing from `src/`, `tests/`
+or `docs/`.
