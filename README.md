@@ -163,7 +163,7 @@ Node ^20.19.0, ^22.12.0 or 24 and later (the dev tools' floor).
 
 ```
 npm install
-npm test               unit tests (vitest)
+npm test               unit tests (vitest); needs a build (npm run build) first
 npm run eslint
 npm run build          writes dist/index.js and dist/index.js.map
 npm run check:release  fails when dist/ holds any other file
