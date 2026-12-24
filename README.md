@@ -10,8 +10,8 @@ Every tool runs in the GM's browser through Wiretap's plugin API. Nothing runs o
 
 ## Requirements
 
-- Foundry VTT v14.
-- The Wiretap module, enabled in the world.
+- Foundry VTT v14, build 14.370 or later.
+- The Wiretap module, version 1.0.0 or later, enabled in the world.
 - A GM user signed in to the world: the tools run in the GM's browser and are not offered without one.
 - `wiretap-markup` listed in Wiretap's **Risk gate: plugin modules** setting (id `allowedPluginModules`). Until it is
   listed, Wiretap hides this module's tools and its guide skill from agents.
@@ -20,7 +20,7 @@ Every tool runs in the GM's browser through Wiretap's plugin API. Nothing runs o
 
 1. In Foundry, open **Add-on Modules**, choose **Install Module** and paste the manifest URL:
    `https://github.com/Solidor777/wiretap-markup/releases/latest/download/module.json`.
-   Or copy this folder into `Data/modules/wiretap-markup`.
+   To run from a clone: `npm ci` then `npm run build`.
 2. Enable **Wiretap** and **Wiretap Markup** in the world.
 3. Add `wiretap-markup` to Wiretap's **Risk gate: plugin modules** setting (id `allowedPluginModules`).
 
@@ -163,7 +163,7 @@ Node ^20.19.0, ^22.12.0 or 24 and later (the dev tools' floor).
 
 ```
 npm install
-npm test               unit tests (vitest)
+npm test               unit tests (vitest); needs a build (npm run build) first
 npm run eslint
 npm run build          writes dist/index.js and dist/index.js.map
 npm run check:release  fails when dist/ holds any other file
