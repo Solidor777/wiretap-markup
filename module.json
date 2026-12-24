@@ -2,7 +2,7 @@
    "id": "wiretap-markup",
    "title": "Wiretap Markup",
    "description": "Agent tools that mark up a scene map with walls, doors and windows through Wiretap.",
-   "version": "0.1.0",
+   "version": "1.0.0",
    "compatibility": {
       "minimum": "14.370",
       "verified": "14.370",

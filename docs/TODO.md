@@ -4,7 +4,7 @@ Deferred work only. Bugs are in `OPEN_BUGS.md`. The code holds no `TODO:` marker
 
 ## Owner decisions
 
-- Square and hex grids: the module is built for gridless maps. Recommendation: keep them out of 0.1.0 and keep the
+- Square and hex grids: the module is built for gridless maps. Recommendation: keep them out of 1.0.0 and keep the
   README's statement of the limit.
 - Lights: `wiretap-lumen` holds lights. Recommendation: drop the item here.
 - Answer keys and automatic scoring from walls the owner corrected. Recommendation: drop the item here; if it is wanted,

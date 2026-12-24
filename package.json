@@ -1,6 +1,6 @@
 {
    "name": "wiretap-markup",
-   "version": "0.1.0",
+   "version": "1.0.0",
    "description": "Agent tools that mark up a scene map with walls, doors and windows through Wiretap.",
    "license": "MIT",
    "private": true,

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0
+## 1.0.0
 
 The first public release. It needs Foundry VTT 14.370 or later and Wiretap 1.0.0 or later.
 

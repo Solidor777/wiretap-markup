@@ -152,18 +152,18 @@ report deleted walls as kept; the guide `SKILL.md` is near the cap).
 
 ### Commits
 
-On `m25-multilevel` (`git log main..m25-multilevel`): `df9e5b1`, `118906c` (plan); `66d4f32`, `40f5254`, `4cd8aa9`,
-`ef707f5`, `0acb6ca`, `4d51b26`, `6a2f559`, `bad3481` (failing tests first); `0ceb7bb`, `d9ac53c`, `701d175`,
-`35659c0`, `979c48e`, `b147b54` (features and guide skill); `2dd7fcc`, `57851bc`, `81c1bd7`, `6c07b9b`, `b597c0e`,
-`a32e6c2`, `c65c261`, `620d926`, `1f4321f` (the bugs the full runs found); `603cb09` (README, progress and TODO);
-`cc44dea`, `3fa4e6b`, `b7abc6a`, `f6665cb` (the review bugs); and the docs commit that brings this file, `TODO.md`
+On `m25-multilevel` (`git log main..m25-multilevel`): `3308a05`, `92050d7` (plan); `795a265`, `5fd15d0`, `bcc4b6d`,
+`b34f764`, `b750800`, `919785a`, `5a54897`, `bd4688c` (failing tests first); `6f300d9`, `a1a5d5d`, `0bd3bc4`,
+`66f3a86`, `43f2490`, `4e03694` (features and guide skill); `fa28944`, `4b1774e`, `26658ab`, `fe985ac`, `9b36223`,
+`409108a`, `b1df30e`, `2ab3bb6`, `69a644e` (the bugs the full runs found); `54c5d1c` (README, progress and TODO);
+`f0f132b`, `2cbb9f0`, `e6dfdcd`, `34d6748` (the review bugs); and the docs commit that brings this file, `TODO.md`
 and the guide reference up to date after the final review.
 
 ## Markup backlog
 
 ### Commits
 
-`a85794c` to `2c8c7e2` on branch `markup-backlog` (26 commits, both ends included), then the docs commit that brings
+`e3808f1` to `6ce5e8e` on branch `markup-backlog` (26 commits, both ends included), then the docs commit that brings
 this range up to date.
 
 Design: `specs/2026-12-20-markup-backlog-design.md`; plan: `plans/2026-12-20-markup-backlog.md`. The owner asked for
@@ -228,6 +228,6 @@ Design: `docs/specs/2026-12-20-wiretap-release-design.md` in the Wiretap reposit
   with its manifest address, so Foundry can install it. `CHANGELOG.md` supplies the release notes.
 - `tests/unit/releaseFiles.test.js` checks the list against the manifest and the folders that must not ship.
 
-Dry run (measured, run 51494678923 on `main` at `a1f3555`, started by hand, nothing published): every step passed, with 49
+Dry run (measured, run 51494678923 on `main` at `ac15e27`, started by hand, nothing published): every step passed, with 49
 unit test files green on Linux. The zip holds 9 files, `module.json` at its root and nothing from `src/`, `tests/` or
 `docs/`.
